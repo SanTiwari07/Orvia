@@ -1,0 +1,269 @@
+﻿suite,case,expected,observed,result
+pickup_grid,mine=0 other=0,review_empty,review_empty,pass
+pickup_grid,mine=0 other=1,review,review,pass
+pickup_grid,mine=0 other=2,review,review,pass
+pickup_grid,mine=0 other=3,review,review,pass
+pickup_grid,mine=0 other=4,short,short,pass
+pickup_grid,mine=0 other=5,review,review,pass
+pickup_grid,mine=0 other=6,review,review,pass
+pickup_grid,mine=0 other=7,review,review,pass
+pickup_grid,mine=0 other=8,review,review,pass
+pickup_grid,mine=0 other=9,review,review,pass
+pickup_grid,mine=0 other=10,review,review,pass
+pickup_grid,mine=0 other=11,review,review,pass
+pickup_grid,mine=0 other=12,review,review,pass
+pickup_grid,mine=1 other=0,review,review,pass
+pickup_grid,mine=1 other=1,review,review,pass
+pickup_grid,mine=1 other=2,review,review,pass
+pickup_grid,mine=1 other=3,review,review,pass
+pickup_grid,mine=1 other=4,short,short,pass
+pickup_grid,mine=1 other=5,review,review,pass
+pickup_grid,mine=1 other=6,review,review,pass
+pickup_grid,mine=1 other=7,review,review,pass
+pickup_grid,mine=1 other=8,review,review,pass
+pickup_grid,mine=1 other=9,review,review,pass
+pickup_grid,mine=1 other=10,review,review,pass
+pickup_grid,mine=1 other=11,review,review,pass
+pickup_grid,mine=1 other=12,review,review,pass
+pickup_grid,mine=2 other=0,review,review,pass
+pickup_grid,mine=2 other=1,review,review,pass
+pickup_grid,mine=2 other=2,review,review,pass
+pickup_grid,mine=2 other=3,review,review,pass
+pickup_grid,mine=2 other=4,short,short,pass
+pickup_grid,mine=2 other=5,review,review,pass
+pickup_grid,mine=2 other=6,review,review,pass
+pickup_grid,mine=2 other=7,review,review,pass
+pickup_grid,mine=2 other=8,review,review,pass
+pickup_grid,mine=2 other=9,review,review,pass
+pickup_grid,mine=2 other=10,review,review,pass
+pickup_grid,mine=2 other=11,review,review,pass
+pickup_grid,mine=2 other=12,review,review,pass
+pickup_grid,mine=3 other=0,review,review,pass
+pickup_grid,mine=3 other=1,review,review,pass
+pickup_grid,mine=3 other=2,review,review,pass
+pickup_grid,mine=3 other=3,review,review,pass
+pickup_grid,mine=3 other=4,short,short,pass
+pickup_grid,mine=3 other=5,review,review,pass
+pickup_grid,mine=3 other=6,review,review,pass
+pickup_grid,mine=3 other=7,review,review,pass
+pickup_grid,mine=3 other=8,review,review,pass
+pickup_grid,mine=3 other=9,review,review,pass
+pickup_grid,mine=3 other=10,review,review,pass
+pickup_grid,mine=3 other=11,review,review,pass
+pickup_grid,mine=3 other=12,review,review,pass
+pickup_grid,mine=4 other=0,review,review,pass
+pickup_grid,mine=4 other=1,review,review,pass
+pickup_grid,mine=4 other=2,review,review,pass
+pickup_grid,mine=4 other=3,review,review,pass
+pickup_grid,mine=4 other=4,short,short,pass
+pickup_grid,mine=4 other=5,review,review,pass
+pickup_grid,mine=4 other=6,review,review,pass
+pickup_grid,mine=4 other=7,review,review,pass
+pickup_grid,mine=4 other=8,review,review,pass
+pickup_grid,mine=4 other=9,review,review,pass
+pickup_grid,mine=4 other=10,review,review,pass
+pickup_grid,mine=4 other=11,review,review,pass
+pickup_grid,mine=4 other=12,review,review,pass
+pickup_grid,mine=5 other=0,review,review,pass
+pickup_grid,mine=5 other=1,review,review,pass
+pickup_grid,mine=5 other=2,review,review,pass
+pickup_grid,mine=5 other=3,review,review,pass
+pickup_grid,mine=5 other=4,short,short,pass
+pickup_grid,mine=5 other=5,review,review,pass
+pickup_grid,mine=5 other=6,review,review,pass
+pickup_grid,mine=5 other=7,review,review,pass
+pickup_grid,mine=5 other=8,review,review,pass
+pickup_grid,mine=5 other=9,review,review,pass
+pickup_grid,mine=5 other=10,review,review,pass
+pickup_grid,mine=5 other=11,review,review,pass
+pickup_grid,mine=5 other=12,review,review,pass
+pickup_grid,mine=6 other=0,review,review,pass
+pickup_grid,mine=6 other=1,review,review,pass
+pickup_grid,mine=6 other=2,review,review,pass
+pickup_grid,mine=6 other=3,review,review,pass
+pickup_grid,mine=6 other=4,short,short,pass
+pickup_grid,mine=6 other=5,review,review,pass
+pickup_grid,mine=6 other=6,review,review,pass
+pickup_grid,mine=6 other=7,review,review,pass
+pickup_grid,mine=6 other=8,review,review,pass
+pickup_grid,mine=6 other=9,review,review,pass
+pickup_grid,mine=6 other=10,review,review,pass
+pickup_grid,mine=6 other=11,review,review,pass
+pickup_grid,mine=6 other=12,review,review,pass
+pickup_grid,mine=7 other=0,review,review,pass
+pickup_grid,mine=7 other=1,review,review,pass
+pickup_grid,mine=7 other=2,review,review,pass
+pickup_grid,mine=7 other=3,review,review,pass
+pickup_grid,mine=7 other=4,short,short,pass
+pickup_grid,mine=7 other=5,review,review,pass
+pickup_grid,mine=7 other=6,review,review,pass
+pickup_grid,mine=7 other=7,review,review,pass
+pickup_grid,mine=7 other=8,review,review,pass
+pickup_grid,mine=7 other=9,review,review,pass
+pickup_grid,mine=7 other=10,review,review,pass
+pickup_grid,mine=7 other=11,review,review,pass
+pickup_grid,mine=7 other=12,review,review,pass
+pickup_grid,mine=8 other=0,review,review,pass
+pickup_grid,mine=8 other=1,review,review,pass
+pickup_grid,mine=8 other=2,review,review,pass
+pickup_grid,mine=8 other=3,review,review,pass
+pickup_grid,mine=8 other=4,as_planned,as_planned,pass
+pickup_grid,mine=8 other=5,review,review,pass
+pickup_grid,mine=8 other=6,review,review,pass
+pickup_grid,mine=8 other=7,review,review,pass
+pickup_grid,mine=8 other=8,review,review,pass
+pickup_grid,mine=8 other=9,review,review,pass
+pickup_grid,mine=8 other=10,review,review,pass
+pickup_grid,mine=8 other=11,review,review,pass
+pickup_grid,mine=8 other=12,review,review,pass
+pickup_grid,mine=9 other=0,review,review,pass
+pickup_grid,mine=9 other=1,review,review,pass
+pickup_grid,mine=9 other=2,review,review,pass
+pickup_grid,mine=9 other=3,review,review,pass
+pickup_grid,mine=9 other=4,review,review,pass
+pickup_grid,mine=9 other=5,review,review,pass
+pickup_grid,mine=9 other=6,review,review,pass
+pickup_grid,mine=9 other=7,review,review,pass
+pickup_grid,mine=9 other=8,review,review,pass
+pickup_grid,mine=9 other=9,review,review,pass
+pickup_grid,mine=9 other=10,review,review,pass
+pickup_grid,mine=9 other=11,review,review,pass
+pickup_grid,mine=9 other=12,review,review,pass
+pickup_grid,mine=10 other=0,review,review,pass
+pickup_grid,mine=10 other=1,review,review,pass
+pickup_grid,mine=10 other=2,review,review,pass
+pickup_grid,mine=10 other=3,review,review,pass
+pickup_grid,mine=10 other=4,review,review,pass
+pickup_grid,mine=10 other=5,review,review,pass
+pickup_grid,mine=10 other=6,review,review,pass
+pickup_grid,mine=10 other=7,review,review,pass
+pickup_grid,mine=10 other=8,review,review,pass
+pickup_grid,mine=10 other=9,review,review,pass
+pickup_grid,mine=10 other=10,review,review,pass
+pickup_grid,mine=10 other=11,review,review,pass
+pickup_grid,mine=10 other=12,review,review,pass
+pickup_grid,mine=11 other=0,review,review,pass
+pickup_grid,mine=11 other=1,review,review,pass
+pickup_grid,mine=11 other=2,review,review,pass
+pickup_grid,mine=11 other=3,review,review,pass
+pickup_grid,mine=11 other=4,review,review,pass
+pickup_grid,mine=11 other=5,review,review,pass
+pickup_grid,mine=11 other=6,review,review,pass
+pickup_grid,mine=11 other=7,review,review,pass
+pickup_grid,mine=11 other=8,review,review,pass
+pickup_grid,mine=11 other=9,review,review,pass
+pickup_grid,mine=11 other=10,review,review,pass
+pickup_grid,mine=11 other=11,review,review,pass
+pickup_grid,mine=11 other=12,review,review,pass
+pickup_grid,mine=12 other=0,review,review,pass
+pickup_grid,mine=12 other=1,review,review,pass
+pickup_grid,mine=12 other=2,review,review,pass
+pickup_grid,mine=12 other=3,review,review,pass
+pickup_grid,mine=12 other=4,review,review,pass
+pickup_grid,mine=12 other=5,review,review,pass
+pickup_grid,mine=12 other=6,review,review,pass
+pickup_grid,mine=12 other=7,review,review,pass
+pickup_grid,mine=12 other=8,review,review,pass
+pickup_grid,mine=12 other=9,review,review,pass
+pickup_grid,mine=12 other=10,review,review,pass
+pickup_grid,mine=12 other=11,review,review,pass
+pickup_grid,mine=12 other=12,review,review,pass
+pickup_edges,mine=None,clarify,clarify,pass
+pickup_edges,mine=False,clarify,clarify,pass
+pickup_edges,total=10.0,clarify,clarify,pass
+pickup_edges,other=-1,clarify,clarify,pass
+pickup_edges,labelled=False,clarify,clarify,pass
+pickup_edges,scope=ten_more,clarify,clarify,pass
+pickup_edges,units=kg,clarify,clarify,pass
+pickup_edges,source=unknown,clarify,clarify,pass
+pickup_edges,other=3,clarify,clarify,pass
+pickup_edges,total=12,clarify,clarify,pass
+pickup_edges,mine=six,clarify,clarify,pass
+pickup_edges,source=not_attempted,not_attempted,not_attempted,pass
+pickup_edges,run=R8,stale,stale,pass
+pickup_edges,plan_version=0,stale,stale,pass
+pickup_session,first statement reads plan,as_planned,as_planned,pass
+pickup_session,late first result,obsolete,obsolete,pass
+pickup_session,new draft,short,short,pass
+pickup_session,early keypad,rejected,rejected,pass
+pickup_session,old playback event,rejected,rejected,pass
+pickup_session,invalid digit clears draft,cleared,cleared,pass
+pickup_session,key after clearing,rejected,rejected,pass
+pickup_session,transaction rollback,"(0, 0)","(0, 0)",pass
+pickup_session,retry confirmed draft,filed,filed,pass
+pickup_session,repeat digit,rejected,rejected,pass
+pickup_session,conflicting new count on same rescue,conflict,conflict,pass
+pickup_session,report and event counts,"(1, 1)","(1, 1)",pass
+pickup_session,stored values,"(6, 4, 10)","(6, 4, 10)",pass
+pickup_session,manifest unchanged,"(8, 4)","(8, 4)",pass
+pickup_session,changed plan,stale,stale,pass
+pickup_session,no write after stale manifest,"(0, 0)","(0, 0)",pass
+return_fixture,out9 policy=False confirmed=False version=False repeat=False,[],[],pass
+return_fixture,out9 policy=False confirmed=False version=False repeat=True,[],[],pass
+return_fixture,out9 policy=False confirmed=False version=True repeat=False,[],[],pass
+return_fixture,out9 policy=False confirmed=False version=True repeat=True,[],[],pass
+return_fixture,out9 policy=False confirmed=True version=False repeat=False,[],[],pass
+return_fixture,out9 policy=False confirmed=True version=False repeat=True,[],[],pass
+return_fixture,out9 policy=False confirmed=True version=True repeat=False,[],[],pass
+return_fixture,out9 policy=False confirmed=True version=True repeat=True,[],[],pass
+return_fixture,out9 policy=True confirmed=False version=False repeat=False,[],[],pass
+return_fixture,out9 policy=True confirmed=False version=False repeat=True,[],[],pass
+return_fixture,out9 policy=True confirmed=False version=True repeat=False,[],[],pass
+return_fixture,out9 policy=True confirmed=False version=True repeat=True,[],[],pass
+return_fixture,out9 policy=True confirmed=True version=False repeat=False,[],[],pass
+return_fixture,out9 policy=True confirmed=True version=False repeat=True,[],[],pass
+return_fixture,out9 policy=True confirmed=True version=True repeat=False,['out9'],['out9'],pass
+return_fixture,out9 policy=True confirmed=True version=True repeat=True,['out9'],['out9'],pass
+return_fixture,both policy=False confirmed=False version=False repeat=False,[],[],pass
+return_fixture,both policy=False confirmed=False version=False repeat=True,[],[],pass
+return_fixture,both policy=False confirmed=False version=True repeat=False,[],[],pass
+return_fixture,both policy=False confirmed=False version=True repeat=True,[],[],pass
+return_fixture,both policy=False confirmed=True version=False repeat=False,[],[],pass
+return_fixture,both policy=False confirmed=True version=False repeat=True,[],[],pass
+return_fixture,both policy=False confirmed=True version=True repeat=False,[],[],pass
+return_fixture,both policy=False confirmed=True version=True repeat=True,[],[],pass
+return_fixture,both policy=True confirmed=False version=False repeat=False,[],[],pass
+return_fixture,both policy=True confirmed=False version=False repeat=True,[],[],pass
+return_fixture,both policy=True confirmed=False version=True repeat=False,[],[],pass
+return_fixture,both policy=True confirmed=False version=True repeat=True,[],[],pass
+return_fixture,both policy=True confirmed=True version=False repeat=False,[],[],pass
+return_fixture,both policy=True confirmed=True version=False repeat=True,[],[],pass
+return_fixture,both policy=True confirmed=True version=True repeat=False,[],[],pass
+return_fixture,both policy=True confirmed=True version=True repeat=True,[],[],pass
+return_fixture,unclear policy=False confirmed=False version=False repeat=False,[],[],pass
+return_fixture,unclear policy=False confirmed=False version=False repeat=True,[],[],pass
+return_fixture,unclear policy=False confirmed=False version=True repeat=False,[],[],pass
+return_fixture,unclear policy=False confirmed=False version=True repeat=True,[],[],pass
+return_fixture,unclear policy=False confirmed=True version=False repeat=False,[],[],pass
+return_fixture,unclear policy=False confirmed=True version=False repeat=True,[],[],pass
+return_fixture,unclear policy=False confirmed=True version=True repeat=False,[],[],pass
+return_fixture,unclear policy=False confirmed=True version=True repeat=True,[],[],pass
+return_fixture,unclear policy=True confirmed=False version=False repeat=False,[],[],pass
+return_fixture,unclear policy=True confirmed=False version=False repeat=True,[],[],pass
+return_fixture,unclear policy=True confirmed=False version=True repeat=False,[],[],pass
+return_fixture,unclear policy=True confirmed=False version=True repeat=True,[],[],pass
+return_fixture,unclear policy=True confirmed=True version=False repeat=False,[],[],pass
+return_fixture,unclear policy=True confirmed=True version=False repeat=True,[],[],pass
+return_fixture,unclear policy=True confirmed=True version=True repeat=False,[],[],pass
+return_fixture,unclear policy=True confirmed=True version=True repeat=True,[],[],pass
+return_fixture,back16 policy=False confirmed=False version=False repeat=False,[],[],pass
+return_fixture,back16 policy=False confirmed=False version=False repeat=True,[],[],pass
+return_fixture,back16 policy=False confirmed=False version=True repeat=False,[],[],pass
+return_fixture,back16 policy=False confirmed=False version=True repeat=True,[],[],pass
+return_fixture,back16 policy=False confirmed=True version=False repeat=False,[],[],pass
+return_fixture,back16 policy=False confirmed=True version=False repeat=True,[],[],pass
+return_fixture,back16 policy=False confirmed=True version=True repeat=False,[],[],pass
+return_fixture,back16 policy=False confirmed=True version=True repeat=True,[],[],pass
+return_fixture,back16 policy=True confirmed=False version=False repeat=False,[],[],pass
+return_fixture,back16 policy=True confirmed=False version=False repeat=True,[],[],pass
+return_fixture,back16 policy=True confirmed=False version=True repeat=False,[],[],pass
+return_fixture,back16 policy=True confirmed=False version=True repeat=True,[],[],pass
+return_fixture,back16 policy=True confirmed=True version=False repeat=False,[],[],pass
+return_fixture,back16 policy=True confirmed=True version=False repeat=True,[],[],pass
+return_fixture,back16 policy=True confirmed=True version=True repeat=False,[],[],pass
+return_fixture,back16 policy=True confirmed=True version=True repeat=True,[],[],pass
+puzzle,no clues,6,6,pass
+puzzle,A alone,4,4,pass
+puzzle,B alone,2,2,pass
+puzzle,A and B,['bell / train / rain'],['bell / train / rain'],pass
+puzzle,clue order independent,['bell / train / rain'],['bell / train / rain'],pass

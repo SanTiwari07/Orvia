@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Pickup | Offline call rehearsal</title>
+<style>
+:root{--ink:#142f38;--sub:#53676a;--paper:#f7f6f0;--rule:#ced8d4;--a:#006957;--al:#d9eee6;--b:#8e5007;--bl:#ffe7b9;--warn:#a23e28;--wl:#fae8de;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.5 "Segoe UI",Arial,sans-serif;color:var(--ink)}
+a{color:var(--a);text-underline-offset:3px}header,main,footer{width:min(1130px,93%);margin:auto}
+nav{background:var(--ink);color:#e2f2ee}.nav{width:min(1130px,93%);margin:auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:14px 0;gap:10px}.nav a{color:#e2f2ee;text-decoration:none;font-size:.9rem;margin-left:12px}
+.tag,.role,.chip,small{font:600 12px/1.45 Consolas,monospace;letter-spacing:.055em;text-transform:uppercase}
+header{display:flex;align-items:center;justify-content:space-between;padding:30px 0 23px;gap:26px}header p{max-width:590px;margin:5px 0;color:var(--sub)}h1{font:normal clamp(2.2rem,4.3vw,3.6rem)/1.08 Georgia,serif;margin:3px 0 9px;letter-spacing:-.035em}h2{font:normal 1.63rem/1.2 Georgia,serif;letter-spacing:-.015em;margin:4px 0 8px}p{margin:.6em 0}.tag{color:var(--a)}
+.explain{width:340px;max-width:100%;padding:13px 16px;border-left:3px solid var(--a);background:#e5efea;font-size:.94rem}
+aside{display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding:13px 0;border-top:1px solid var(--rule);margin-bottom:7px}
+button,select,input{font:inherit;color:var(--ink)}button,select{max-width:100%;background:#fff;cursor:pointer;padding:10px 14px;border-radius:6px;border:1px solid #b7c7c2;font-size:.93rem;font-weight:600;line-height:1.32;min-height:42px}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #bd5e33;outline-offset:3px}
+button:hover,select:hover{border-color:var(--a);background:#edf6f2}button.primary{background:var(--a);color:white;border-color:var(--a)}button.primary:hover{background:#014b3e}button.danger{color:#99402b}
+aside .end{margin-left:auto}
+.split{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:20px;align-items:start}
+section,.log{background:var(--white);border:1px solid var(--rule);border-radius:10px;padding:clamp(16px,2.25vw,27px);min-width:0}
+summary{cursor:pointer;font-weight:600}summary:focus-visible{outline:2px solid var(--a)}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.chip{font-size:11px;letter-spacing:.035em;padding:4px 8px;background:var(--al);color:var(--a);border-radius:4px}.chip.warn{background:var(--wl);color:var(--warn)}
+.transcript{margin:16px 0 10px;background:#eef3f1;border-radius:8px;padding:16px 18px 19px}.role{color:var(--a);font-size:11px}
+blockquote{padding:0;margin:7px 0 17px;font-size:1.12rem;line-height:1.4}blockquote:last-child{margin-bottom:0}blockquote.cut{color:#647878;text-decoration:line-through;text-decoration-thickness:1px;font-size:1rem}
+.choices{display:flex;flex-wrap:wrap;gap:9px;margin:9px 0 0}.caption{color:var(--sub);font-size:.91rem}.result{margin-top:13px;min-height:40px;color:var(--sub);font-size:.94rem}.result.warn{color:var(--warn);font-weight:600}
+.counts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}label{display:grid;gap:5px;font-size:.9rem;font-weight:600;min-width:0}
+input{min-width:0;width:100%;font-size:1.18rem;border-radius:5px;border:1px solid #8da7a2;padding:6px 8px;font-variant-numeric:tabular-nums;background:#fff}
+.track{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:9px 0}.box{border:1px solid #8eb9ae;background:var(--al);color:var(--a);display:flex;align-items:center;justify-content:center;font:600 12px/1 Consolas,monospace;height:32px;border-radius:3px}.box.cedar{background:var(--bl);border-color:#e3ba77;color:var(--b)}.box.short{background:var(--wl);color:var(--warn);border:1px dashed var(--warn)}.box.unknown{background:#f0f3f1;border-color:#d1d9d6;color:#788785}
+.dot{vertical-align:middle;display:inline-block;width:9px;height:9px;border-radius:1px;background:var(--a);margin-right:5px}.dot.b{background:#bc781d}.dot.d{background:#bd553a}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.86rem;color:var(--sub);margin-bottom:17px}
+.plan{padding-top:12px}hr{border:0;border-top:1px solid var(--rule);margin:16px 0}
+.summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:19px 0}.summary b{display:block;font-size:1.65rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.22}.summary div{font-size:.8rem;color:var(--sub)}.summary b{color:var(--ink)}
+.receipt{background:var(--ink);color:#e5f4ee;padding:16px;border-radius:6px;min-height:100px}.receipt small{color:#a8e4ce}.receipt p{margin-bottom:0}.stamp{font-size:.85rem;color:var(--sub);margin-top:15px}
+.log{margin:18px 0;padding:15px 23px}ol{list-style-position:inside;font-size:.95rem;padding:0;margin:8px 0}li{padding:9px 0;border-bottom:1px solid #e8edea}li::marker{color:var(--a);font:600 .85rem/1.2 Consolas,monospace}footer{padding:7px 0 38px;color:var(--sub);font-size:.9rem}
+[hidden]{display:none!important}
+@media(max-width:780px){header{align-items:flex-start;flex-direction:column;gap:8px;padding:18px 0}.explain{width:100%}.split{grid-template-columns:1fr}aside{gap:8px}.nav{justify-content:flex-start}.nav a{margin:0 12px 0 0}aside .end{margin-left:0}.track{gap:2px}.box{height:25px}.summary{gap:6px}aside select{max-width:100%}}
+</style></head>
+<body>
+<nav><div class="nav"><span class="tag" style="color:#a8e4ce">TWILIO VOICE AI &nbsp; / &nbsp; TEAM REHEARSAL</span><div><a href="../START_HERE.html">Research home</a><a href="../output/pdf/Twilio_Voice_AI_Research.pdf#page=26">Dossier</a><a href="../strategy/Judge_Brief.html">Judge brief</a><a href="Build_Playbook.md">Playbook</a></div></div></nav>
+<header><div><div class="tag">Track 1 &nbsp; / &nbsp; Interactive storyboard</div><h1>Second Pickup</h1><p>Eight boxes are listed for Oak. Four more belong to Cedar. Try changing the count while the agent is speaking.</p></div>
+<div class="explain"><strong>Offline simulation</strong><br>Use the buttons to play both sides. All data is invented. No microphone, Twilio call, AI, database or real dispatch service is connected.</div></header>
+<main>
+<aside><label for="scenario">Start a scenario</label><select id="scenario"><option value="correct">Short pickup</option><option value="none">Unlabelled boxes</option><option value="stale">Plan changes mid-call</option><option value="extra">Wrong units</option></select><button id="reset" class="end">Reset case</button></aside>
+<div class="split">
+<section aria-label="Call script"><div class="row"><div class="tag">01 &nbsp; / &nbsp; Call script</div><span class="chip" id="revision"></span></div>
+<h2 id="heading">Interrupt the readback</h2>
+<div class="transcript" id="dialog" aria-live="polite"></div>
+<div id="form" hidden>
+<p class="caption">Enter the values you can actually verify. No quantity is filled in by subtracting from the total.</p>
+<div class="counts"><label>Visible total<input type="number" inputmode="numeric" id="total" min="0" max="99" step="1" value="10"></label>
+<label>Oak label<input type="number" inputmode="numeric" id="mine" min="0" max="99" step="1" placeholder="?"></label>
+<label>Cedar label<input type="number" inputmode="numeric" id="other" min="0" max="99" step="1" value="4"></label></div>
+<button type="button" id="six">Use “six marked Oak”</button>
+</div>
+<div id="actions" class="choices"></div>
+<div id="feedback" class="result" role="status"></div>
+</section>
+<section aria-label="Dispatch preview">
+<div class="row"><div class="tag">02 &nbsp; / &nbsp; Dispatch preview</div><span id="status" class="chip"></span></div>
+<h2>Route R7</h2><div class="row plan"><strong>Saved allocation</strong><span id="plan" class="caption"></span></div>
+<div class="track" id="baseline" aria-label="Eight boxes for Oak and four for Cedar"></div>
+<div class="row plan"><strong id="obslabel">Observed lots</strong><span id="obs" class="caption"></span></div>
+<div id="observed" class="track"></div>
+<div class="legend"><span><i class="dot"></i>O &nbsp;Oak</span><span><i class="dot b"></i>C &nbsp;Cedar</span><span><i class="dot d"></i>– &nbsp;Short</span><span>? &nbsp;Unverified</span></div>
+<hr><div class="summary"><div><b id="shortage">?</b>Oak shortfall</div><div><b>4</b>Cedar reserved</div><div><b id="reports">0</b>Reports filed</div></div>
+<div class="receipt"><small>Case receipt &nbsp; / &nbsp; synthetic</small><p id="receipt"></p></div>
+<div class="stamp">The board records a discrepancy. Only a person can change a reservation. The phone journey must work even if the caller never sees this view.</div>
+</section>
+</div>
+<details class="log" open><summary>Step log</summary><ol id="events"></ol></details>
+<noscript>Enable JavaScript to use the rehearsal, or read the printed call sequence on page 28 of the PDF.</noscript>
+</main><footer>Try a different total, an early key or a second confirmation. Reloading clears this illustration. Only the separate Python checks exercise SQLite. <a href="../evidence/Methods.md">See methods</a>.</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let stage,rev,version,draft,record,log,feedback,warn,scenario;
+const labels={begin:"Interrupt the readback",counts:"Verify both labels",playing:"Check the new readback",ready:"Confirm this revision",saved:"Check the receipt",review:"Leave the plan alone",stale:"Read the new plan",normal:"No shortfall",stop:"End without a report"};
+const scenarioText={correct:"Wait. Ten boxes total. Four are marked for Cedar.",none:"Wait. Ten total, but none of the boxes have labels.",stale:"Wait. Ten boxes total. Four say Cedar.",extra:"Wait. Ten kilograms here and four boxes for Cedar."};
+function setFeedback(message,alert=false){feedback=message;warn=alert}
+function reset(){
+ scenario=$("scenario").value;rev=1;version=1;draft=record=null;stage="begin";log=["Isolated synthetic case opened. Demo consent is assumed for this storyboard only.","First statement is provisional. Nothing has been written."];
+ $("total").value="10";$("mine").value="";$("other").value="4";
+ setFeedback("The first count is still provisional. Choose an interruption to continue.");render();
+}
+function line(label,body,cut=false){
+ const n=document.createElement("div");n.className="role";n.textContent=label;
+ const t=document.createElement("blockquote");t.textContent="“"+body+"”";if(cut)t.className="cut";$("dialog").append(n,t)
+}
+function btn(label,command,main=false,danger=false){
+ const a=document.createElement("button");a.type="button";a.textContent=label;a.dataset.command=command;a.className=main?"primary":danger?"danger":"";a.onclick=()=>act(command);$("actions").append(a)
+}
+function count(id){const raw=$(id).value.trim();return /^(0|[1-9]\d?)$/.test(raw)?Number(raw):null}
+function readback(d){return d.mine+" for Oak, "+(8-d.mine)+" short. Four remain reserved for Cedar. Press 1 to file or tell me what changed."}
+function act(cmd){
+ if(cmd==="reset"){reset();return}
+ if(cmd==="cut"&&stage==="begin"){
+   rev++;log.push("Interruption invalidates revision 1. A late answer from it can no longer be used.");
+   if(scenario==="none"||scenario==="extra"){stage="review";setFeedback(scenario==="none"?"The other lot cannot be verified.":"The unit of measure does not match the plan.",true);log.push("No numeric report allowed. A person must check the evidence.")}
+   else{stage="counts";setFeedback("The total and Cedar count are known. Ask how many actually say Oak.")}}
+ else if(cmd==="correct"&&(stage==="playing"||stage==="ready"||stage==="counts")){
+   rev++;draft=null;stage="counts";$("mine").value=$("other").value=$("total").value="";setFeedback("Earlier approval cleared. Enter all three observations again.");log.push("A new turn started. The old draft and confirmation are invalid.")}
+ else if(cmd==="verify"&&stage==="counts"){
+   const t=count("total"),m=count("mine"),o=count("other");
+   if([t,m,o].includes(null)){setFeedback("All three observations must be whole, non-negative box counts. Ask again.",true)}
+   else if(t!==m+o){setFeedback("Those counts disagree. Check the total and both labels before continuing.",true);log.push("Conflicting arithmetic. No write.")}
+   else if(t===0){stage="review";setFeedback("A completely empty pickup needs separate review. Do not file an ordinary shortfall.",true);log.push("Empty pickup. No standard report.")}
+   else if(o!==4||m>8){stage="review";setFeedback("The protected amount or this route’s limit cannot be verified. Refer to staff.",true);log.push("Proposed split is outside the permitted range. No write.")}
+   else if(m===8){stage="normal";log.push("Observed values match the plan. No shortfall report.");setFeedback("Leave the normal quantity process in the app.")}
+   else{draft={total:t,mine:m,other:o,version,rev};stage="playing";setFeedback("A valid draft is still unconfirmed. Complete the spoken readback first.");log.push("Draft "+rev+" reconciles "+m+" + "+o+" = "+t+". The plan is still "+version+".")}}
+ else if(cmd==="early"&&stage==="playing"){setFeedback("Early key rejected. Finish an uninterrupted replay before trying again.",true);log.push("A key during the readback had no effect. Simulate a fresh uninterrupted replay.")}
+ else if(cmd==="finish"&&stage==="playing"){stage="ready";log.push("Readback complete for revision "+rev+". Only this revision is armed.");setFeedback("The current readback has finished. The next key must match this revision.");if(scenario==="stale"){version++;log.push("A staff edit changes the plan version while the caller is deciding. The count stays the same.");setFeedback("A staff edit changed the plan version. Try confirming the earlier draft.",true)}}
+ else if(cmd==="change"&&stage==="ready"){version++;log.push("Plan version advanced to "+version+".");setFeedback("The saved plan version is now different. Try the confirmation.",true)}
+ else if(cmd==="confirm"&&stage==="ready"){
+   if(!draft||draft.rev!==rev||draft.version!==version){stage="stale";draft=null;rev++;log.push("Freshness check failed before filing. No write.");setFeedback("Plan changed. Read a new plan and confirm again before filing.",true)}
+   else if(!record){record={...draft,id:"DEMO-R7-"+rev};stage="saved";log.push("One discrepancy and one event represented by a single simulated receipt.");setFeedback("Press 1 again to check whether the report is duplicated.")}}
+ else if(cmd==="retry"&&stage==="saved"){log.push("Duplicate confirmation ignored. The existing receipt remains "+record.id+".");setFeedback("Duplicate prevented. The original report and reservation are unchanged.")}
+ else if(cmd==="stop"&&stage!=="saved"){draft=null;stage="stop";setFeedback("This simulation has ended without a report.");log.push("Caller stopped. No standard report filed.")}
+ render()
+}
+function strip(el,d){
+ const tar=$(el);tar.replaceChildren();for(let i=0;i<12;i++){let b=document.createElement("span");b.className="box";b.setAttribute("aria-hidden","true");if(!d){b.className+=" unknown";b.textContent="?"}else if(i>=8){b.className+=" cedar";b.textContent="C"}else if(i>=d.mine){b.className+=" short";b.textContent="–"}else b.textContent="O";tar.append(b)}
+}
+function render(){
+ $("heading").textContent=labels[stage];$("dialog").replaceChildren();$("actions").replaceChildren();$("form").hidden=stage!=="counts";
+ $("revision").textContent="Revision "+rev;$("status").textContent=({saved:"Filed once",stale:"Expired",review:"Check needed",ready:"Ready",playing:"Draft",counts:"Verifying",normal:"On plan",stop:"Closed",begin:"Waiting"})[stage];
+ $("status").className="chip"+(["stale","review"].includes(stage)?" warn":"");
+ if(stage==="begin"){
+   line("Volunteer","I’m at the donor. I see twelve boxes.");line("Agent · speaking","You see twelve boxes in total. How many are…");btn("Interrupt with a correction","cut",true);btn("End without filing","stop")
+ }else if(stage==="counts"){
+   line("Volunteer · correction",rev===2?scenarioText[scenario]:"Let me check those labels again.");line("Agent","How many are actually marked Oak for your route?");btn("Check these counts","verify",true);btn("End without filing","stop")
+ }else if(stage==="playing"||stage==="ready"){
+   line("Volunteer","I see "+draft.mine+" marked Oak and four marked Cedar. That’s "+draft.total+" total.");line("Agent · "+(stage==="playing"?"speaking":"finished"),readback(draft));
+   if(stage==="playing"){btn("Finish readback","finish",true);btn("Try an early 1","early")}else{btn("Press 1 to file","confirm",true);if(version===draft.version)btn("Simulate staff edit","change")}
+   btn("Correct again","correct");btn("End without filing","stop")
+ }else if(stage==="saved"){
+   line("Agent","Your demo report is filed. "+record.mine+" at Oak and four still reserved for Cedar. Reference "+record.id+".");btn("Press 1 again","retry",true);btn("New case","reset")
+ }else if(stage==="review"){
+   line("Volunteer",scenario==="none"||scenario==="extra"?scenarioText[scenario]:"The marked quantities don’t match the plan.");line("Agent","I can’t verify both lots safely. Please check with dispatch. I haven’t changed either reservation.");btn("New case","reset",true)
+ }else if(stage==="stale"){
+   line("Agent","The plan changed. I haven’t filed this count. Let’s review the latest version before making a report.");btn("Reset and rehearse again","reset",true)
+ }else{
+   line("Agent",stage==="normal"?"The count matches both reservations. No shortage was reported.":"I haven’t filed a report. Both reservations are unchanged.");btn("New case","reset",true)
+ }
+ $("feedback").textContent=feedback;$("feedback").className="result"+(warn?" warn":"");
+ $("plan").textContent="v"+version+" · 8 Oak + 4 Cedar";strip("baseline",{mine:8});const d=record||draft||(stage==="normal"?{mine:8,total:12,other:4}:null);strip("observed",d);
+ $("obslabel").textContent=record?"Reported lots":draft?"Unfiled draft":"Observed lots";$("obs").textContent=d?d.mine+" Oak + 4 Cedar = "+d.total:"Awaiting verified labels";$("observed").setAttribute("aria-label",$("obs").textContent);
+ $("shortage").textContent=d?String(8-d.mine):"?";$("reports").textContent=record?"1":"0";
+ $("receipt").textContent=record?record.id+" · "+(8-record.mine)+" short for Oak. Cedar’s four boxes remain reserved. One event for staff review.":"No report filed. Planned quantities remain eight and four.";
+ $("events").replaceChildren();log.forEach(msg=>{const li=document.createElement("li");li.textContent=msg;$("events").append(li)});
+}
+$("six").onclick=()=>{$("mine").value="6";$("mine").focus()};$("scenario").onchange=reset;$("reset").onclick=reset;reset();
+</script></body></html>
+

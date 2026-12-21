@@ -1,0 +1,97 @@
+﻿Concept,Perspective,Focus,Question,Assessment
+Second Pickup,Peter Thiel,Differentiation,Which part is overlooked?,"Protect the next pickup, the person absent from the call."
+Second Pickup,Alex Karp,Institutions,Who owns the operational consequence?,Dispatch owns the exception. A recipient sets capacity.
+Second Pickup,Warren Buffett,Economics,What would pay for it?,"Count minutes spent on repeat contacts, then subtract review cost."
+Second Pickup,Elon Musk,First principles,What is the smallest mechanism?,"One observed split, one plan and one transaction suffice."
+Second Pickup,Jeff Bezos,Customer need,What is the job at this moment?,A volunteer needs to distinguish visible stock from their own.
+Second Pickup,Steve Jobs,Simplicity,What should the caller hear or see?,"Say “six here, four reserved” in one breath."
+Second Pickup,Jensen Huang,Computing,Where is inference actually needed?,Parse ambiguous words once. Check quantities in code.
+Second Pickup,Charlie Munger,Inversion,What would make the idea unnecessary or unsafe?,No labelled split or existing app friction means no case.
+Second Pickup,Naval Ravikant,Leverage,What can be reused at low marginal cost?,Reuse a manifest adapter and correction tests across sites.
+Second Pickup,Satya Nadella,Adoption,How would it enter an existing workflow?,Export to the dispatcher’s inbox with the current route ID.
+Second Pickup,Ray Dalio,System forces,Which external conditions change the result?,Volume spikes may concentrate at a few donors. Test there first.
+Second Pickup,Brian Chesky,Experience,What makes the exchange feel trustworthy?,A calm readback makes correcting yourself feel ordinary.
+Keep My Return,Peter Thiel,Differentiation,Which part is overlooked?,Prove the trip home is intact after a changed request.
+Keep My Return,Alex Karp,Institutions,Who owns the operational consequence?,An operator owns the record and service continuity.
+Keep My Return,Warren Buffett,Economics,What would pay for it?,Compare repeat confirmation calls with the agency baseline.
+Keep My Return,Elon Musk,First principles,What is the smallest mechanism?,Update one trip ID and independently re-read both legs.
+Keep My Return,Jeff Bezos,Customer need,What is the job at this moment?,The rider wants certainty about getting home.
+Keep My Return,Steve Jobs,Simplicity,What should the caller hear or see?,"Name the direction, the time and the remaining ride."
+Keep My Return,Jensen Huang,Computing,Where is inference actually needed?,Resolve references by voice. Keep cutoffs in a policy table.
+Keep My Return,Charlie Munger,Inversion,What would make the idea unnecessary or unsafe?,"If the existing IVR is clearer, ship only the regression test."
+Keep My Return,Naval Ravikant,Leverage,What can be reused at low marginal cost?,Reuse the paired-leg test across agency adapters.
+Keep My Return,Satya Nadella,Adoption,How would it enter an existing workflow?,Start in a scheduling sandbox with a rider advisory group.
+Keep My Return,Ray Dalio,System forces,Which external conditions change the result?,Local cutoff and no-show rules vary by operator and date.
+Keep My Return,Brian Chesky,Experience,What makes the exchange feel trustworthy?,Speak the preserved ride last so it is easy to remember.
+The Third Bell,Peter Thiel,Differentiation,Which part is overlooked?,Each player knows a fact the other needs.
+The Third Bell,Alex Karp,Institutions,Who owns the operational consequence?,A host should support equal participation across visual access.
+The Third Bell,Warren Buffett,Economics,What would pay for it?,Test a hosted episode fee against two calls and authoring time.
+The Third Bell,Elon Musk,First principles,What is the smallest mechanism?,Six permutations and two clues make one verifiable answer.
+The Third Bell,Jeff Bezos,Customer need,What is the job at this moment?,Both players should contribute without a sighted helper.
+The Third Bell,Steve Jobs,Simplicity,What should the caller hear or see?,Name every sound and let “again” repeat just one clue.
+The Third Bell,Jensen Huang,Computing,Where is inference actually needed?,Constrain improvisation to authorized scene facts.
+The Third Bell,Charlie Munger,Inversion,What would make the idea unnecessary or unsafe?,"If a player can skip the partner, co-operation disappears."
+The Third Bell,Naval Ravikant,Leverage,What can be reused at low marginal cost?,A reusable solver supports new original sound sets.
+The Third Bell,Satya Nadella,Adoption,How would it enter an existing workflow?,Hand the host a dial-in code and optional text instructions.
+The Third Bell,Ray Dalio,System forces,Which external conditions change the result?,Call charges and cross-region access can limit group play.
+The Third Bell,Brian Chesky,Experience,What makes the exchange feel trustworthy?,Let Moss admit a mistake and pay it off with a shared motif.
+Dock Clock,Peter Thiel,Differentiation,Which part is overlooked?,Expose a mismatch between the gate log and the report.
+Dock Clock,Alex Karp,Institutions,Who owns the operational consequence?,A fleet clerk owns evidence before any payment dispute.
+Dock Clock,Warren Buffett,Economics,What would pay for it?,"Value fewer missing-document contacts, never assumed fees won."
+Dock Clock,Elon Musk,First principles,What is the smallest mechanism?,Keep three times distinct and show their sources.
+Dock Clock,Jeff Bezos,Customer need,What is the job at this moment?,A parked driver needs a record before details fade.
+Dock Clock,Steve Jobs,Simplicity,What should the caller hear or see?,"Ask for one conflicting time, then stop."
+Dock Clock,Jensen Huang,Computing,Where is inference actually needed?,Parse a self-correction. Compare intervals deterministically.
+Dock Clock,Charlie Munger,Inversion,What would make the idea unnecessary or unsafe?,A geofenced portal may already settle the same question.
+Dock Clock,Naval Ravikant,Leverage,What can be reused at low marginal cost?,Reuse a small site-log adapter and discrepancy template.
+Dock Clock,Satya Nadella,Adoption,How would it enter an existing workflow?,Attach to a claim portal only with carrier permission.
+Dock Clock,Ray Dalio,System forces,Which external conditions change the result?,Different detention contracts change what counts as evidence.
+Dock Clock,Brian Chesky,Experience,What makes the exchange feel trustworthy?,Tell the driver what remains unverified without implying fault.
+Relief Shift,Peter Thiel,Differentiation,Which part is overlooked?,Make the trainee catch an intentional misunderstanding.
+Relief Shift,Alex Karp,Institutions,Who owns the operational consequence?,A trainer decides which check-back belongs in the drill.
+Relief Shift,Warren Buffett,Economics,What would pay for it?,Compare facilitator time per successful second attempt.
+Relief Shift,Elon Musk,First principles,What is the smallest mechanism?,Seed one harmless reversed fact in one script.
+Relief Shift,Jeff Bezos,Customer need,What is the job at this moment?,A learner needs practice correcting someone politely.
+Relief Shift,Steve Jobs,Simplicity,What should the caller hear or see?,One audible error and one corrected recap are enough.
+Relief Shift,Jensen Huang,Computing,Where is inference actually needed?,"Recognize equivalent phrasing, then compare the answer card."
+Relief Shift,Charlie Munger,Inversion,What would make the idea unnecessary or unsafe?,A scripted read-through may teach the same lesson faster.
+Relief Shift,Naval Ravikant,Leverage,What can be reused at low marginal cost?,Reuse graded facts with new instructor-authored cards.
+Relief Shift,Satya Nadella,Adoption,How would it enter an existing workflow?,Run during an existing workshop without linking HR records.
+Relief Shift,Ray Dalio,System forces,Which external conditions change the result?,A new packing process can invalidate the scenario.
+Relief Shift,Brian Chesky,Experience,What makes the exchange feel trustworthy?,A fallible fictional teammate lets learners practice without shame.
+Field Brief,Peter Thiel,Differentiation,Which part is overlooked?,Keep unresolved local units visible through a handoff.
+Field Brief,Alex Karp,Institutions,Who owns the operational consequence?,An advisor desk owns final interpretation and advice.
+Field Brief,Warren Buffett,Economics,What would pay for it?,Count return calls avoided per complete intake.
+Field Brief,Elon Musk,First principles,What is the smallest mechanism?,Pair a verbatim unit with a separate reviewed interpretation.
+Field Brief,Jeff Bezos,Customer need,What is the job at this moment?,A farmer should only need to explain the situation once.
+Field Brief,Steve Jobs,Simplicity,What should the caller hear or see?,Ask directly about one unclear term.
+Field Brief,Jensen Huang,Computing,Where is inference actually needed?,Use a local glossary before any model-based translation.
+Field Brief,Charlie Munger,Inversion,What would make the idea unnecessary or unsafe?,"If field terminology varies, an automatic conversion is dangerous."
+Field Brief,Naval Ravikant,Leverage,What can be reused at low marginal cost?,Review one glossary for many calls in a district.
+Field Brief,Satya Nadella,Adoption,How would it enter an existing workflow?,Test an export with a local advisor before seeking an API.
+Field Brief,Ray Dalio,System forces,Which external conditions change the result?,Seasonal peaks and public language support affect need.
+Field Brief,Brian Chesky,Experience,What makes the exchange feel trustworthy?,Repeat the original word and invite a correction without blame.
+Break the Script,Peter Thiel,Differentiation,Which part is overlooked?,Practice the independent action after ending a conversation.
+Break the Script,Alex Karp,Institutions,Who owns the operational consequence?,A facilitator must set consent and support boundaries.
+Break the Script,Warren Buffett,Economics,What would pay for it?,Measure cost per learner who later chooses a safe channel.
+Break the Script,Elon Musk,First principles,What is the smallest mechanism?,One fictional pause followed by an independent choice.
+Break the Script,Jeff Bezos,Customer need,What is the job at this moment?,The learner wants a way to end a pressured exchange.
+Break the Script,Steve Jobs,Simplicity,What should the caller hear or see?,Explain that this is practice and make stop immediate.
+Break the Script,Jensen Huang,Computing,Where is inference actually needed?,Only classify the learner’s stated verification decision.
+Break the Script,Charlie Munger,Inversion,What would make the idea unnecessary or unsafe?,A distressing simulation destroys the intended trust.
+Break the Script,Naval Ravikant,Leverage,What can be reused at low marginal cost?,Share reviewed scene cards without storing identities.
+Break the Script,Satya Nadella,Adoption,How would it enter an existing workflow?,An educator can run the exercise after a safety review.
+Break the Script,Ray Dalio,System forces,Which external conditions change the result?,Public awareness and changing fraud patterns date examples.
+Break the Script,Brian Chesky,Experience,What makes the exchange feel trustworthy?,"Praise a deliberate pause. Avoid fear, shame and surprise."
+Slot Steward,Peter Thiel,Differentiation,Which part is overlooked?,Make a losing hold visible and explain what was preserved.
+Slot Steward,Alex Karp,Institutions,Who owns the operational consequence?,The scheduler owns access and ordering policy.
+Slot Steward,Warren Buffett,Economics,What would pay for it?,Compare cost per filled slot with existing text offers.
+Slot Steward,Elon Musk,First principles,What is the smallest mechanism?,Use one expiring claim and an atomic uniqueness constraint.
+Slot Steward,Jeff Bezos,Customer need,What is the job at this moment?,A caller needs certainty that an existing appointment remains.
+Slot Steward,Steve Jobs,Simplicity,What should the caller hear or see?,Give a precise remaining time and a clear release option.
+Slot Steward,Jensen Huang,Computing,Where is inference actually needed?,Parse accept or defer. A server clock owns expiry.
+Slot Steward,Charlie Munger,Inversion,What would make the idea unnecessary or unsafe?,Unfair ordering or an existing calendar feature defeats it.
+Slot Steward,Naval Ravikant,Leverage,What can be reused at low marginal cost?,A reusable hold test may outlive the voice front end.
+Slot Steward,Satya Nadella,Adoption,How would it enter an existing workflow?,Use an approved queue and sandbox before calendar access.
+Slot Steward,Ray Dalio,System forces,Which external conditions change the result?,Rules and availability change faster than static scripts.
+Slot Steward,Brian Chesky,Experience,What makes the exchange feel trustworthy?,Explain an expired hold gently and confirm the original time.

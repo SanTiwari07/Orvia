@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Decision lab | Twilio Voice AI research</title><style>
+:root{--paper:#f8f7f2;--white:#fff;--ink:#132f3a;--teal:#006957;--muted:#50636a;--rust:#9f3e28;--line:#ccd7d4;--soft:#e3eee8;--pale:#f8e9dc}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:6rem}
+body{background:var(--paper);margin:0;font:16px/1.55 "Segoe UI",Arial,sans-serif;color:var(--ink)}
+main,header,footer,.nav{width:min(1180px,92%);margin:auto}
+header{padding:48px 0 30px}
+.eyebrow,.tag,.ref,small,.index,output,.meta{font:600 .8rem/1.4 Consolas,monospace;letter-spacing:.025em}
+.eyebrow,.tag,.meta{color:var(--teal);text-transform:uppercase}
+.ln{height:6px;background:linear-gradient(90deg,var(--teal) 0 76%,#c45335 76% 86%,var(--ink) 86%)}
+h1,h2,h3,p{margin:0 0 .7em}h1,h2{font:normal clamp(2.6rem,5vw,4rem)/1.1 Georgia,serif;letter-spacing:-.03em;margin:.34em 0}h2{font-size:clamp(2rem,4vw,2.7rem);margin-top:.8em}h3{font-size:1.2rem;margin:1.25em 0 .6em}p{max-width:83ch}header p{font-size:1.15rem;color:var(--muted)}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:3px;overflow-wrap:anywhere}
+a:hover{color:var(--rust)}a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #ac461f;outline-offset:3px}
+nav{background:var(--ink);color:white}nav a{color:#f2f7f5;text-decoration:none;font-weight:600;font-size:.92rem;padding:15px 4px}
+nav a:hover{color:#9ce7d3}.nav,.cluster{display:flex;gap:.5rem 1.3rem;flex-wrap:wrap;align-items:center}
+button[aria-pressed="true"]{color:white;background:var(--teal);border-color:var(--teal)}select{max-width:100%} .controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:15px 0;background:var(--paper);border-bottom:2px solid var(--ink);position:sticky;top:0;z-index:2}
+input,select,button,.button{background:var(--white);color:var(--ink);padding:10px 13px;font:inherit;border:1px solid #9aadac;border-radius:5px}
+button,.button{cursor:pointer;display:inline-block;font-weight:600;text-decoration:none;font-size:.95rem}button:hover,.button:hover{background:var(--soft);border-color:var(--teal)}
+input[type=search]{flex:1;min-width:190px}input[type=range]{padding:0;accent-color:var(--teal);min-width:80px;width:100%}input[type=number]{width:64px;font-weight:600;text-align:center;padding:5px}
+.paper,article,details{background:white;border:1px solid var(--line);border-radius:6px;margin:14px 0;padding:clamp(16px,2.4vw,28px)}
+article{display:grid;grid-template-columns:60px 1fr;gap:10px;padding:23px}article h3{margin:0 0 6px;line-height:1.3}article .meta{margin:5px 0 12px;line-height:1.6}article p{max-width:100ch}
+article .index{font-size:1.05rem;color:var(--rust)}article .detail{min-width:0}article .detail p:last-child{margin-bottom:0}
+.mute,small{color:var(--muted)}.advice{border-left:5px solid var(--teal);background:var(--soft);padding:18px 22px;margin:20px 0;line-height:1.5}
+.caveat{border-left-color:var(--rust);background:var(--pale)}.ref{display:inline-block;padding:2px 5px;margin:0 1px;border-radius:4px;background:var(--soft);font-weight:700;text-decoration:none}
+.wrap{overflow:auto}table{width:100%;border-spacing:0;font-size:.93rem;background:var(--white);min-width:570px;line-height:1.44}
+th,td{padding:12px;vertical-align:top;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:.86rem;background:var(--ink);color:white}tr:nth-child(even){background:#f1f6f3}tbody td:first-child{font-weight:600}
+details{padding:0}summary{cursor:pointer;font-weight:600;list-style-position:inside;padding:17px 22px}
+details > div{padding:7px 20px 22px}dl{display:grid;grid-template-columns:minmax(130px,22%) auto;gap:0 20px;margin:0}dt,dd{margin:0;border-bottom:1px solid var(--line);padding:.65em .2em}dt{font-weight:600}
+section{padding:16px 0;border-top:2px solid var(--ink);margin-top:32px}.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.bar{grid-column:1/-1;background:#e8eeec;border-radius:2px;height:9px;overflow:hidden}.bar b{display:block;height:100%;background:#588484}.leader .bar b{background:var(--teal)}
+.rankrow,.weightrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:8px 0 16px;align-items:center}
+.weightrow {grid-template-columns:minmax(115px,1fr) minmax(80px,1fr) 55px}output{font-size:1rem;text-align:right}
+.panelcap{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.chip{border-radius:4px;text-decoration:none;background:var(--soft);padding:6px 10px}
+footer{padding:30px 0 55px;font-size:.92rem;color:var(--muted);margin-top:20px;border-top:1px solid #bec9c9}
+[hidden]{display:none!important}
+@media(max-width:760px){.columns{grid-template-columns:1fr;gap:3px}article{grid-template-columns:1fr;padding:16px}dl{display:block}dt{border:0;padding-bottom:.1em}.controls{position:static}nav a{padding:8px 3px}.nav{gap:.1em .8em;padding:.5em 0}body{font-size:15px}header{padding:28px 0 20px}}
+@media(max-width:450px){.weightrow{grid-template-columns:minmax(0,1fr) 54px;gap:5px 10px}.weightrow input{grid-row:2;grid-column:1/-1}.weightrow output{grid-column:2;grid-row:1}.panelcap{flex-wrap:wrap}.tag, .meta{overflow-wrap:anywhere}input[type=search]{width:100%}.rankrow{gap:6px}th,td{padding:9px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.ln,nav,.controls,button,.cluster,.button{display:none}body,article{background:white;font-size:9pt}header{padding-top:0}header,footer,main{width:100%}.wrap{overflow:visible}table{min-width:0;font-size:8pt}tr,article{break-inside:avoid}section{break-before:page}summary{font-weight:bold}}
+</style></head><body id="top"><div class="ln"></div>
+    <nav aria-label="Research files"><div class="nav"><a href="../START_HERE.html">Home</a><a href="../output/pdf/Twilio_Voice_AI_Research.pdf">Research PDF</a><a href="../strategy/Decision_Lab.html">Decision lab</a><a href="../strategy/Field_Guide.html">Full concept reviews</a><a href="../strategy/Judge_Brief.html">Public judge record</a><a href="../evidence/Source_Register.html">Source register</a><a href="../team/Call_Rehearsal.html">Call rehearsal</a><a href="../team/Build_Playbook.md">Build playbook</a></div></nav>
+    <header><div class="eyebrow">Twilio Voice AI Hackathon &nbsp; / &nbsp; Research file 01 &nbsp; / &nbsp; 21 Dec 2026</div><h1>Decision lab</h1><p>Reweight the eight ideas, challenge individual scores and budget the live line. Start with the base case or test a failure of the main assumption.</p></header><main><div class="cluster" role="group" aria-label="Scenarios"><button id="base">Reset team case</button><button id="weak">No verified split workflow</button><button id="rubric">Official criteria scenario</button><button id="short">Prioritize a short build</button></div>
+    <div class="advice" id="explain"></div>
+    <div class="columns">
+      <div class="paper"><div class="panelcap"><b id="wtitle">Relative weights</b><span id="wtotal" class="tag"></span></div><div id="weights"></div><small id="hint"></small></div>
+      <div class="paper"><div class="panelcap"><b>Ranked concepts</b><span class="tag">Points / 100</span></div><div id="ranking" aria-live="polite"></div></div>
+    </div><noscript>Enable JavaScript for the adjustable model. The CSV scores and PDF include the fixed results.</noscript>
+    <h2>Change the evidence</h2><p>Edit a mark from 1 to 10. Selecting a scenario replaces those edits. This page stores nothing and sends nothing. The baseline reasoning stays available in the full concept reviews.</p>
+    <div class="wrap"><table id="matrix"></table></div><br>
+    <div class="cluster"><a class="button" href="Field_Guide.html">Read the reasons</a><a href="../evidence/scores.csv">Scores</a><a href="../evidence/weight_shifts.csv">56 weight changes</a><a href="../evidence/score_reasons.csv">Individual reasons</a></div>
+    <section><div class="tag">Planning example &nbsp; / &nbsp; US dollars</div><h2>What the phone line could cost</h2><p>One US local number, inbound voice and Conversation Relay. The defaults allow 150 development minutes and a separate 90-minute judging reserve. They also include paid web hosting and a 1 GB persistent disk. Costs below are planning estimates.</p>
+    <div class="columns"><div class="paper" id="binputs"></div><div class="paper" id="costs" aria-live="polite"></div></div>
+    <p>Voice $0.0085 plus Relay $0.07 per minute. Rent $1.15 per month. Hosting $7 plus disk $0.25 per month. Per two-minute call assume 8,000 total input and 1,000 output tokens, including repeated context, at $0.25 and $1.50 per million. <a class="ref" title="Programmable Voice Pricing in United States" target="_blank" rel="noreferrer" href="https://www.twilio.com/en-us/voice/pricing/us">T07</a> <a class="ref" title="Conversational AI solutions pricing" target="_blank" rel="noreferrer" href="https://www.twilio.com/en-us/products/conversational-ai/pricing">T08</a> <a class="ref" title="Gemini Developer API pricing" target="_blank" rel="noreferrer" href="https://aistudio.google.com/docs/pricing">T12</a> <a class="ref" title="Pricing | Render" target="_blank" rel="noreferrer" href="https://render.com/pricing">T17</a> <a class="ref" title="Persistent Disks" target="_blank" rel="noreferrer" href="https://render.com/docs/disks">T20</a></p><p class="mute">Includes full rental periods as entered, with no assumed free units. Rates may change. The credit box assumes a usable balance and applies to eligible Twilio minutes only as a conservative case. Verify charge eligibility, currency, tax, carrier charges, caller costs, usage rounding, number availability, model availability and hosting requirements. A credit request is not a credit award.</p></section>
+    <section><h2>Read a close result honestly</h2><p>One mark on a 20% criterion changes the total by two points. The 1-point gap between the second and third options is smaller than one such judgment. The software ranks the displayed inputs and does not predict the panel. The first gate is still a working, eligible voice project.</p><p>The five named criteria are equally weighted by the competition. The second model uses independent hypothetical marks, with the official criterion order as a tie-breaker. <a class="ref" title="Twilio Voice AI Hackathon (the “Hackathon”) Official Rules" target="_blank" rel="noreferrer" href="https://twilio.devpost.com/rules">H02</a></p></section></main><footer><a href="#top">Back to top</a> &nbsp; / &nbsp; Independent team research. Source links open externally. No tracker or remote script is loaded.</footer><script>const d={"names": ["Second Pickup", "Keep My Return", "The Third Bell", "Dock Clock", "Relief Shift", "Field Brief", "Break the Script", "Slot Steward"], "letters": ["A", "B", "C", "D", "E", "F", "G", "H"], "weight": [20, 15, 15, 15, 15, 10, 5, 5], "criteria": ["Official fit", "Problem evidence", "Differentiation", "Demo clarity", "Feasibility", "Technical depth", "Adoption", "Reliability & trust"], "rates": [[9, 8, 8, 10, 8, 9, 7, 8], [9, 9, 6, 9, 9, 8, 6, 6], [9, 7, 9, 9, 7, 8, 5, 8], [7, 8, 5, 7, 8, 7, 5, 6], [8, 7, 7, 8, 8, 7, 6, 8], [8, 7, 6, 8, 5, 7, 6, 5], [8, 8, 5, 8, 7, 7, 5, 5], [7, 8, 4, 7, 5, 8, 5, 4]], "official": ["Implementation", "Design", "Impact", "Innovation", "Presentation"], "shadow": [[9, 9, 8, 8, 10], [8, 9, 9, 6, 9], [8, 9, 7, 9, 9], [7, 7, 7, 5, 7], [7, 8, 7, 7, 8], [7, 8, 7, 6, 8], [7, 8, 7, 5, 8], [8, 7, 7, 4, 7]], "tracks": [1, 1, 2, 1, 2, 1, 2, 1], "hours": [54, 50, 60, 52, 47, 68, 55, 72]};
+const $=id=>document.getElementById(id), list=(a,f)=>a.map(f).join("");
+let mode='base',marks=[],weights=[],labels=[];
+const notes={
+ base:'Team case. The score weights in the research brief favor a strong demonstration and a build that fits 64 person-hours. All marks are analyst judgments.',
+ weak:'If an operator cannot identify the split or gain time, reduce A’s fit, evidence, novelty, demo and adoption scores. This is a hypothetical stress case. It is enough to change the recommended project.',
+ rubric:'Five equally weighted official criteria. Our illustrative marks are independent of the team model. No score comes from a judge. The viability gate still applies.',
+ short:'Illustrative delivery pressure. Feasibility rises to 30%. These estimates still assume a dialable account and one approved deployment. An unfunded phone line is a shared blocker.'};
+function choose(m){
+ mode=m;const off=m==='rubric';marks=(off?d.shadow:d.rates).map(r=>r.slice());weights=off?Array(5).fill(20):m==='short'?[15,10,10,15,30,10,5,5]:d.weight.slice();
+ if(m==='weak')marks[0]=[8,6,7,9,8,9,5,8];
+ labels=off?d.official:d.criteria;
+ $('explain').textContent=notes[m];
+ for(const id of Object.keys(notes)) $(id).setAttribute("aria-pressed",String(m===id));
+ $('weights').innerHTML=list(labels,(label,i)=>'<label class="weightrow"><span>'+label+'</span><input id="w'+i+'" aria-label="'+label+' weight" type="range" min="0" max="50" value="'+weights[i]+'" '+(off?'disabled':'')+'><output id="v'+i+'"></output></label>');
+ $('hint').textContent=off?'Weights fixed by the event. Only the example marks are editable.':'Weights are normalized to 100%. To reproduce the study move five units from one slider to another.';
+ $('matrix').innerHTML='<thead><tr><th>Concept</th>'+list(labels,l=>'<th>'+l+'</th>')+'<th>Total</th></tr></thead><tbody>'+list(marks,(row,i)=>'<tr><td><a href="Field_Guide.html#'+d.letters[i]+'">'+d.names[i]+'</a></td>'+list(row,(r,j)=>'<td><input type="number" step="1" min="1" max="10" aria-label="'+d.names[i]+' '+labels[j]+'" value="'+r+'" id="m'+i+'_'+j+'"></td>')+'<td id="total'+i+'"></td></tr>')+'</tbody>';
+ labels.forEach((l,i)=>$('w'+i).oninput=e=>{weights[i]=+e.target.value;compute()});
+ marks.forEach((r,i)=>r.forEach((v,j)=>$('m'+i+'_'+j).onchange=e=>{let n=+e.target.value;n=Number.isFinite(n)?Math.min(10,Math.max(1,Math.round(n))):v;e.target.value=n;marks[i][j]=n;compute()}));compute();
+}
+function compare(a,b){
+ let diff=b.val-a.val;
+ if(diff||mode!=='rubric')return diff;
+ for(let i=0;i<labels.length;i++){diff=marks[b.i][i]-marks[a.i][i];if(diff)return diff}
+ return 0;
+}
+function compute(){
+ const sum=weights.reduce((a,b)=>a+b,0);
+ $('wtotal').textContent=sum+' units';
+ weights.forEach((w,i)=>$('v'+i).textContent=sum?(w*100/sum).toFixed(1)+'%':'–');
+ const rr=marks.map((r,i)=>({i,val:sum?10*r.reduce((a,n,j)=>a+n*weights[j],0)/sum:0})).sort(compare);
+ rr.forEach(t=>$('total'+t.i).textContent=sum?t.val.toFixed(1):'–');
+ if(!sum){$('ranking').textContent='Add weight to at least one criterion.';return}
+ $('ranking').innerHTML=list(rr,({i,val},ix)=>'<div class="rankrow '+(val===rr[0].val?'leader':'')+'"><span><b>'+d.letters[i]+' &nbsp;'+d.names[i]+'</b> &nbsp; <small>T'+d.tracks[i]+' · '+d.hours[i]+' h</small></span><output>'+val.toFixed(1)+'</output><div class="bar"><b style="width:'+val+'%"></b></div></div>');
+}
+for(const k of Object.keys(notes))$(k).onclick=()=>choose(k);choose('base');
+const params=[['Build minutes',150,1000],['Judging minutes',90,600],['Billing months',2,6],['Usable Twilio promo, USD',0,25]];
+$('binputs').innerHTML=list(params,([l,v,m],i)=>'<label class="weightrow"><span>'+l+'</span><input type="range" min="'+(i===2?1:0)+'" max="'+m+'" value="'+v+'" id="p'+i+'"><output id="pv'+i+'"></output></label>');
+function budget(){
+ const [dev,jud,months,credit]=params.map((p,i)=>{const v=+$('p'+i).value;$('pv'+i).textContent=v;return v});
+ const mins=dev+jud,rent=1.15*months,voice=mins*.0785,host=7.25*months,model=Math.ceil(mins/2)*.0035,gross=rent+voice+host+model;
+ const lines=[['Metered Twilio minutes',voice],['Number rental',rent],['Compute and disk',host],['Illustrative text model',model],['Gross estimate',gross],['After eligible minutes credit',gross-Math.min(credit,voice)]];
+ $('costs').innerHTML=list(lines,([l,v])=>'<div class="rankrow"><b>'+l+'</b><output>$'+(Math.round((v+1e-9)*100)/100).toFixed(2)+'</output></div>')+'<p class="mute">Keep $'+(Math.round((jud*.0785+1e-9)*100)/100).toFixed(2)+' for judging minutes, plus remaining rental and a contingency. No spending cap is implied.</p>';
+}
+params.forEach((p,i)=>$('p'+i).oninput=budget);budget();
+</script></body></html>

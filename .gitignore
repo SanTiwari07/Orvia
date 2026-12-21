@@ -1,0 +1,12 @@
+/tmp/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.venv/
+.DS_Store
+Thumbs.db
+/team/Cases_*.csv
+/team/Turns_*.csv
+
