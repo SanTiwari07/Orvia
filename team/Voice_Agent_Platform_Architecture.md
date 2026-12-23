@@ -112,7 +112,7 @@ Score and repeat these because model output varies:
 
 Do not rely on the same model to generate and grade all its own tests. Keep manually written hard tests and deterministic assertions. Store suite version, individual results, timestamp, release version, and approval state.
 
-**Pitch framing pending team choice:** the configurable voice-agent platform is the product; the release gate can be the central differentiator and the visible proof that agents are prepared before deployment. It is not yet decided whether the gate should lead the pitch.
+**Pitch decision:** lead with the release gate as the differentiator. The product is still the configurable voice-agent platform; the release gate makes the preparation-and-deployment promise tangible by requiring evidence before a version is mapped to a phone number.
 
 ## 6. Call path
 
@@ -245,18 +245,20 @@ restore_session(session_id, reconnect_setup) -> CallSession
 
 One approved clinic profile can answer a grounded FAQ and perform one low-risk synthetic tool action only after required confirmation. A release test blocks an unauthorized tool, duplicate action, missing fact, and false success. Session state and the action receipt can be inspected. The implementation design should then add the real Twilio webhook and Conversation Relay path.
 
-### Team-dependent ownership
+### Three-person ownership proposal
 
-If solo, keep one vertical slice end to end and defer the preparation interface. If a team, separate call/session and tool work from release/configuration and demo work; integrate contracts early. Team size remains open.
+1. **Voice and runtime:** Twilio account and route checks, FastAPI webhook, Relay WebSocket, call/session state, interruption and reconnect behavior, handoff, and call diagnostics.
+2. **Agent preparation and release gate:** agent/release schemas, versioning and deployment mapping, tool registry and permissions, hard checks, scored quality checks, and release evidence.
+3. **Workflow, data, and demo:** clinic workflow and synthetic fixtures, approved knowledge, low-risk tool implementation and staff view, manual test cases, demo script, and repository instructions.
+
+All three owners review the interfaces and security boundary together. Integrate a thin vertical slice early: one profile, one number, one tool, one test gate, one saved receipt. Rotate the demo and recovery scenarios so the person who owns a component is not the only person who can run it.
 
 ## 13. Decisions still open
 
-1. Should the release gate lead the pitch, with the configurable voice-agent platform as the wider product, or should the platform lead and gate serve as proof?
-2. Is this a solo build or a team project, and how many people?
-3. Which first caller workflow is validated: dental reception, another clinic function, or a different job?
-4. Which model provider and supported language are available in the actual account and time budget?
-5. Can the team use one or two suitable live numbers from India, and what route/caller cost applies?
-6. Which exact Relay handoff and no-answer path will be implemented and tested?
+1. Which first caller workflow is validated: dental reception, another clinic function, or a different job?
+2. Which model provider and supported language are available in the actual account and time budget?
+3. Can the team use one or two suitable live numbers from India, and what route/caller cost applies?
+4. Which exact Relay handoff and no-answer path will be implemented and tested?
 
 ## 14. Sources
 

@@ -11,7 +11,7 @@ Strategic decision: Build one excellent call workflow, then prove that the same 
 Keep the configurable voice-agent platform as the long-term product. Do not present the hackathon entry as a generic platform that can create agents for hospitals, dentists, celebrities, restaurants, and every other industry.
 
 For the competition, position Switchboard as:
-Switchboard replaces dead-end hold experiences with useful, configurable voice agents that can resolve routine requests and hand the conversation to a human with its context intact.
+Switchboard is a release gate for specialized voice agents: owners define the role, knowledge, tools, and limits, then test a versioned agent before connecting it to a phone number. The dental-office call is our proof: an approved agent handles a routine request or hands off with the conversation context intact.
 
 The first demonstration will use a synthetic dental-office receptionist. A caller reaches the office while staff are unavailable. Instead of being left with repetitive hold music, the caller can ask the agent to handle a routine request. The agent can answer approved office questions, check a fictional appointment schedule, and create or confirm an appointment-change request. If the caller asks for something outside its authority, it offers a human handoff and passes a concise summary to staff.
 
@@ -414,22 +414,26 @@ Phase 4 — Release and presentation
 - Remove secrets and document third-party assets, APIs, models, and licenses.
 Exit gate: A stranger can dial the number, understand the experience, test the main task, inspect the result, and reproduce the project from the repository instructions.
 13. Team ownership
-Assign clear ownership so that voice integration and the demo do not become competing last-minute tasks.
-Voice / backend owner
+Assign clear ownership across the three-person team so voice integration and the release gate progress together.
+Voice / runtime owner
 - Twilio setup and call lifecycle.
 - Conversation Relay WebSocket service.
 - Profile resolution.
 - Conversation state machine.
-- Tool permissions and validation.
-- Database writes and idempotency.
 - Interruption, timeout, and handoff logic.
-Product / frontend / demo owner
+Platform / release-gate owner
+- Agent and release schemas, versioning, and deployment mapping.
+- Tool registry, permissions, validation, and idempotency contract.
+- Hard safety checks and scored release tests.
+- Release evidence, approval state, and rollback mapping.
+Workflow / demo owner
 - Workflow definition and synthetic data.
 - Configuration profiles and FAQ content.
+- Synthetic clinic tools and staff-facing result view.
 - Staff dashboard and handoff summary.
 - Test scenarios and evidence capture.
 - Demo script, video, repository documentation, and presentation.
-Both owners should review the security boundary, test the deployed call, and rehearse the demo. No feature is complete until the other person can run it.
+All three owners should review the security boundary, test the deployed call, and rehearse the demo. Agree on interfaces early and rotate the demo so each teammate can run the core path.
 14. Three-minute demo strategy
 The video should start with the caller experience, not a long architecture introduction.
 Suggested sequence
