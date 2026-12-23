@@ -6,6 +6,7 @@ Document status: Revised product and execution plan
 Strategic decision: Build one excellent call workflow, then prove that the same engine can be reconfigured for a second organization.
 
 **Telephony number routing and India feasibility:** [technical note](Twilio_Routing_and_India_Feasibility.md).
+**Detailed platform architecture and Relay failure handling:** [design note](Voice_Agent_Platform_Architecture.md).
 1. Executive decision
 Keep the configurable voice-agent platform as the long-term product. Do not present the hackathon entry as a generic platform that can create agents for hospitals, dentists, celebrities, restaurants, and every other industry.
 
