@@ -4,6 +4,8 @@ Competition: Twilio Voice AI Hackathon 2026–27
 Recommended track: Track 1 — Voice AI Agent
 Document status: Revised product and execution plan
 Strategic decision: Build one excellent call workflow, then prove that the same engine can be reconfigured for a second organization.
+
+**Telephony number routing and India feasibility:** [technical note](Twilio_Routing_and_India_Feasibility.md).
 1. Executive decision
 Keep the configurable voice-agent platform as the long-term product. Do not present the hackathon entry as a generic platform that can create agents for hospitals, dentists, celebrities, restaurants, and every other industry.
 
