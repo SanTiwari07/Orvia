@@ -6,7 +6,9 @@ import sqlite3
 import threading
 from datetime import datetime, timedelta
 
+from . import history, two_step
 from .db import stamp, transaction
+from .two_step import TooManyTries
 
 LENGTH = {"owner": timedelta(days=14), "admin": timedelta(hours=12)}
 WINDOW = timedelta(minutes=15)
@@ -15,8 +17,8 @@ SHORTEST_PASSWORD = 12
 WORK = 2**15  # how slow each password check is, on purpose
 
 
-class TooManyTries(Exception):
-    pass
+class Suspended(Exception):
+    """The details are right, but this business has been stopped."""
 
 
 _FEW_AT_ONCE = threading.BoundedSemaphore(4)  # each check uses 32 MB on purpose, so many at once would fill the memory
@@ -72,30 +74,46 @@ def set_password(db: sqlite3.Connection, email: str, password: str) -> bool:
     return bool(user)
 
 
-def sign_in(db: sqlite3.Connection, area: str, email: str, password: str, address: str, now: datetime) -> str | None:
-    """A new session token, or None when the details are wrong for this door."""
+def person(db: sqlite3.Connection, area: str, email: str, password: str, address: str, now: datetime) -> sqlite3.Row | None:
+    """Who these details belong to, or None when they are wrong for this door. Wrong tries are counted and limited."""
     account, place = f"{area}:{email.strip().lower()}:{address}", f"address:{address}"
-    db.execute("DELETE FROM sign_in_failures WHERE at < ?", (stamp(now - WINDOW),))
-    tries = dict(db.execute("SELECT key, count(*) FROM sign_in_failures WHERE key IN (?, ?) GROUP BY key", (account, place)).fetchall())
-    if tries.get(account, 0) >= TRIES_PER_ACCOUNT or tries.get(place, 0) >= TRIES_PER_ADDRESS:
-        raise TooManyTries
-    user = db.execute("SELECT id, password FROM users WHERE email = ? AND role = ?", (email.strip(), area)).fetchone()
+    with transaction(db):  # counted as wrong before it is checked, so many guesses at the same moment cannot all get in
+        db.execute("DELETE FROM sign_in_failures WHERE at < ?", (stamp(now - WINDOW),))
+        tries = dict(db.execute("SELECT key, count(*) FROM sign_in_failures WHERE key IN (?, ?) GROUP BY key", (account, place)).fetchall())
+        if tries.get(account, 0) >= TRIES_PER_ACCOUNT or tries.get(place, 0) >= TRIES_PER_ADDRESS:
+            raise TooManyTries
+        mine = [db.execute("INSERT INTO sign_in_failures (key, at) VALUES (?, ?)", (key, stamp(now))).lastrowid for key in (account, place)]
+    user = db.execute("SELECT u.id, u.password, u.business_id, u.totp_secret, b.status FROM users u LEFT JOIN businesses b ON b.id = u.business_id WHERE u.email = ? AND u.role = ?", (email.strip(), area)).fetchone()
     if not _matches(password, user["password"] if user else _NOBODY) or not user:
-        db.executemany("INSERT INTO sign_in_failures (key, at) VALUES (?, ?)", [(account, stamp(now)), (place, stamp(now))])
+        if user and tries.get(account, 0) + 1 == TRIES_PER_ACCOUNT:
+            history.add(db, now, "Too many wrong passwords", user=user["id"], business=user["business_id"])
         return None
+    db.execute("DELETE FROM sign_in_failures WHERE key = ? OR rowid = ?", (account, mine[1]))
+    return user
+
+
+def sign_in(db: sqlite3.Connection, area: str, email: str, password: str, address: str, now: datetime, code: str = "") -> str | None:
+    """A new session token, or None when the details are wrong for this door. Admins also need a code."""
+    user = person(db, area, email, password, address, now)
+    if not user:
+        return None
+    if user["status"] == "suspended":
+        raise Suspended
+    if area == "admin":
+        two_step.check(db, user, code, now)
     token = secrets.token_urlsafe(32)
     with transaction(db):
-        db.execute("DELETE FROM sign_in_failures WHERE key = ?", (account,))
         db.execute("DELETE FROM sessions WHERE expires_at < ?", (stamp(now),))
         db.execute("INSERT INTO sessions (token_hash, user_id, area, expires_at) VALUES (?, ?, ?, ?)", (_fingerprint(token), user["id"], area, stamp(now + LENGTH[area])))
+        history.add(db, now, "Signed in", user=user["id"], business=user["business_id"])
     return token
 
 
 def who(db: sqlite3.Connection, area: str, token: str | None, now: datetime) -> sqlite3.Row | None:
     if not token:
         return None
-    return db.execute("SELECT u.id, u.email, u.role, u.business_id FROM sessions s JOIN users u ON u.id = s.user_id AND u.role = s.area "
-                      "WHERE s.token_hash = ? AND s.area = ? AND s.expires_at > ?", (_fingerprint(token), area, stamp(now))).fetchone()
+    return db.execute("SELECT u.id, u.email, u.role, u.business_id FROM sessions s JOIN users u ON u.id = s.user_id AND u.role = s.area LEFT JOIN businesses b ON b.id = u.business_id "
+                      "WHERE coalesce(b.status, '') <> 'suspended' AND s.token_hash = ? AND s.area = ? AND s.expires_at > ?", (_fingerprint(token), area, stamp(now))).fetchone()
 
 
 def sign_out(db: sqlite3.Connection, token: str) -> None:

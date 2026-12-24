@@ -1,7 +1,7 @@
 """What is kept after a call, what it cost, and when new calls stop."""
 import pytest
 
-from app import calls, limits
+from app import calls, forget, limits
 from app.model import Tokens, Tool
 
 pytestmark = pytest.mark.anyio
@@ -79,7 +79,7 @@ async def test_demo_calls_are_shorter(ring):
 
 async def test_conversations_are_deleted_after_the_set_time(ring, db, clock):
     ring([]).session.finish()
-    assert calls.delete_old_transcripts(db, clock()) == 0
+    assert forget.old(db, clock(), 30) == 0
     clock.forward(days=31)
-    assert calls.delete_old_transcripts(db, clock()) == 1
+    assert forget.old(db, clock(), 30) == 1
     assert row(db)  # the result stays

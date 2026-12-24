@@ -1,4 +1,5 @@
 """The platform team's side. The only place cost appears. Conversations need a reason, and every look is logged."""
+import json
 import sqlite3
 from dataclasses import asdict
 from datetime import datetime
@@ -6,7 +7,7 @@ from datetime import datetime
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from . import accounts, limits, numbers
+from . import accounts, history, limits, numbers, reports, scan, trust
 from .db import stamp
 from .owner_api import SignIn, lines, month_start, start_session
 from .web import COOKIE, Admin, Config, Db, Now, Problem
@@ -37,8 +38,10 @@ def sign_out(request: Request, response: Response, db: Db) -> None:
 
 
 @router.get("/me")
-def me(admin: Admin) -> dict:
-    return {"email": admin["email"]}
+def me(admin: Admin, db: Db) -> dict:
+    """The menu shows how much is waiting for a decision."""
+    count = lambda sql: db.execute(f"SELECT count(*) FROM {sql}").fetchone()[0]  # noqa: E731
+    return {"email": admin["email"], "waiting": {"businesses": count("businesses WHERE status = 'pending' OR wanted_name <> ''") + count("reviews WHERE status = 'waiting'"), "reports": count("reports WHERE closed_at IS NULL")}}
 
 
 @router.get("/health")
@@ -60,11 +63,91 @@ def read_conversation(form: Access, admin: Admin, db: Db, now: Now) -> list[dict
     reason = form.reason.strip()
     if len(reason) < 10:
         raise Problem(422, "Say why you need to read this conversation.", reason="Write at least 10 characters.")
-    row = db.execute("SELECT lines FROM transcripts WHERE call_id = ?", (form.call_id,)).fetchone()
+    row = db.execute("SELECT lines, business_id FROM transcripts WHERE call_id = ?", (form.call_id,)).fetchone()
     if not row:
         raise Problem(404, "There is no conversation for this call.")
     db.execute("INSERT INTO access_log (admin_id, call_id, reason, at) VALUES (?, ?, ?, ?)", (admin["id"], form.call_id, reason, stamp(now)))
+    history.add(db, now, "Read a conversation", user=admin["id"], business=row["business_id"], detail=reason)
     return lines(row)
+
+
+class Reason(BaseModel):
+    reason: str = Field(max_length=300)
+
+
+@router.get("/businesses")
+def businesses(admin: Admin, db: Db) -> list[dict]:
+    """The ones that need a decision come first."""
+    rows = db.execute("SELECT b.*, (SELECT count(*) FROM agents a WHERE a.business_id = b.id) AS agents, (SELECT count(*) FROM phone_numbers p WHERE p.business_id = b.id AND p.status = 'live') AS live, "
+                      "(SELECT min(u.email) FROM users u WHERE u.business_id = b.id) AS owner "
+                      "FROM businesses b ORDER BY b.status <> 'pending' AND b.wanted_name = '', b.id DESC")
+    return [{"id": b["id"], "name": b["name"], "wanted_name": b["wanted_name"], "owner": b["owner"] or "", "status": b["status"], "reason": b["status_reason"], "warning": scan.business_name(b["wanted_name"] or b["name"]), "is_demo": bool(b["is_demo"]), "agents": b["agents"], "live_numbers": b["live"], "created_at": b["created_at"]} for b in rows]
+
+
+def _decide(change) -> dict:
+    try:
+        change()
+    except LookupError:
+        raise Problem(404, "That is no longer here.") from None
+    except trust.Refused as e:
+        raise Problem(422, str(e), reason=str(e)) from None
+    return {}
+
+
+class Seen(BaseModel):
+    name: str = Field(max_length=80)
+
+
+class NameDecision(Seen):
+    allow: bool
+    reason: str = Field(max_length=300)
+
+
+@router.post("/businesses/{business_id}/approve")
+def approve(business_id: int, form: Seen, admin: Admin, db: Db, now: Now) -> dict:
+    return _decide(lambda: trust.approve(db, business_id, admin["id"], now, form.name))
+
+
+@router.post("/businesses/{business_id}/name")
+def decide_name(business_id: int, form: NameDecision, admin: Admin, db: Db, now: Now) -> dict:
+    return _decide(lambda: trust.decide_name(db, business_id, admin["id"], form.allow, form.name, form.reason, now))
+
+
+@router.post("/businesses/{business_id}/suspend")
+def suspend(business_id: int, form: Reason, admin: Admin, db: Db, now: Now) -> dict:
+    return _decide(lambda: trust.suspend(db, business_id, admin["id"], form.reason, now))
+
+
+class Decision(BaseModel):
+    allow: bool
+    reason: str = Field(max_length=300)
+
+
+@router.get("/reviews")
+def reviews(admin: Admin, db: Db) -> list[dict]:
+    """Unclear words waiting for a decision."""
+    rows = db.execute("SELECT r.*, b.name AS business FROM reviews r JOIN businesses b ON b.id = r.business_id WHERE r.status = 'waiting' ORDER BY r.id")
+    return [{"id": r["id"], "business": r["business"], "agent": r["agent"], "problems": json.loads(r["problems"]), "at": r["at"]} for r in rows]
+
+
+@router.post("/reviews/{review_id}")
+def decide(review_id: int, form: Decision, admin: Admin, db: Db, now: Now) -> dict:
+    return _decide(lambda: trust.decide(db, review_id, admin["id"], form.allow, form.reason, now))
+
+
+@router.get("/reports")
+def read_reports(admin: Admin, db: Db) -> list[dict]:
+    return reports.latest(db)
+
+
+@router.post("/reports/{report_id}")
+def close_report(report_id: int, form: Reason, admin: Admin, db: Db, now: Now) -> dict:
+    return _decide(lambda: reports.close(db, report_id, admin["id"], form.reason, now))
+
+
+@router.get("/history")
+def read_history(admin: Admin, db: Db) -> list[dict]:
+    return history.latest(db)
 
 
 def _since(db: sqlite3.Connection, start: str) -> dict:

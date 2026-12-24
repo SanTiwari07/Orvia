@@ -1,12 +1,15 @@
 """Checks every sentence the AI wants to say, before it is spoken. The AI is not trusted to be honest."""
 import re
 
+from . import private
 from .spoken import _ONES, _TENS
 
 NOTHING_BOOKED = "Nothing is booked yet."
 CANNOT = "I can't do that on this call, but I can take a message."
 NOT_SENT = "I haven't passed anything on yet."
 NO_PRICE = "I don't have a price for that, and I don't want to guess. I can take a message if that helps."
+PRIVATE = "I don't need any codes, PINs, passwords, or card or bank details on this call, so please keep them to yourself."
+STOP = "Please don't share that with me. I don't need any codes, PINs, passwords, or card or bank details. I haven't kept that."
 
 _WHO = r"\b(?:you're|you are|you've been|that's|that is|it's|it is|i've|i have|we've|we have|booking is|appointment is|order is)\s+(?:\w+\s+){0,2}?"
 _BOOKED = re.compile(_WHO + r"(?:booked|reserved|scheduled|rescheduled|confirmed|moved|all set)\b|\bsee you (?:on|at|then|tomorrow)\b", re.I)
@@ -66,3 +69,22 @@ def check(sentence: str, saved: list[str], prices: set[int]) -> str:
     if amounts(said) - known:
         return NO_PRICE
     return sentence
+
+
+_ABOUT_MONEY = re.compile(r"\b(?:cards?|bank|account|otp|pin|password|sms|text message)\b", re.I)
+_THE_REST = re.compile(r"\b(?:what|which|read|tell|give|say|share|can|could|may|need)\b[^.?!]{0,300}\b(?:numbers?|digits|codes?|expiry|says)\b", re.I)
+_IN_A_CALL = re.compile(r"\b(?:what|which|read|tell|give|say|need|have|can|could)\b[^.?!]{0,300}\b(?:that|the|this|your) code\b|\bwhat\b[^.?!]{0,300}\b(?:text|sms)\b[^.?!]{0,300}\bsays?\b|\b(?:take|have|get|need) your card\b(?! with)", re.I)
+_ANOTHER_NUMBER = re.compile(r"\b(?:phone|mobile|order|booking|contact|call|flat|house|postal|zip|pin) ?(?:numbers?|codes?)\b", re.I)
+
+
+def keep_private(text: str, before: str = "") -> str:
+    """Everything an agent says goes through this, whatever its job says. A sentence asking for a private detail is replaced."""
+    out = []
+    for sentence in re.split(r"(?<=[.?!])\s+", text):
+        previous = re.split(r"(?<=[.?!])\s+", " ".join([before, *out]).strip())[-1]
+        carries_on = _ABOUT_MONEY.search(previous) and _THE_REST.search(sentence) and not _ANOTHER_NUMBER.search(sentence) and previous not in PRIVATE and previous not in STOP
+        if not private.asked_for(sentence) and not carries_on and not _IN_A_CALL.search(private.plain(sentence)):
+            out.append(sentence)
+        elif PRIVATE not in " ".join([before, *out]):
+            out.append(PRIVATE)
+    return " ".join(out).replace(private.HIDDEN, "a private detail")

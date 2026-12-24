@@ -1,15 +1,16 @@
 """What every web request goes through: one database connection, a sign-in check, and errors people can read."""
 from collections.abc import Callable, Iterator
+from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException
 
-from . import accounts, db as database
+from . import accounts, db as database, scan
 from .settings import Settings
 
 COOKIE = {"owner": "owner_session", "admin": "admin_session"}
@@ -69,18 +70,30 @@ def from_this_site(request: Request) -> bool:
     return not origin or urlsplit(origin).netloc == request.headers.get("host")
 
 
+def refusal(request: Request, settings: Settings) -> Response | None:
+    """An answer for requests that should go no further."""
+    reading = request.method in ("GET", "HEAD", "OPTIONS")
+    if not settings.is_local and request.url.scheme != "https" and request.url.path != "/health":  # hosting services check health from inside
+        if request.headers.get("x-forwarded-proto", "").lower() == "https":  # redirecting would go round for ever
+            return JSONResponse({"message": "The hosting service's proxy is not known to this server. Set FORWARDED_ALLOW_IPS to its address."}, 500)
+        if not reading:
+            return JSONResponse({"message": "This address only works with https. Nothing was saved. If you sent a password, change it."}, 403)
+        path = request.scope.get("raw_path", b"/").decode("latin-1").lstrip("/")  # always our own address, whatever the request says
+        return RedirectResponse(f"{settings.public_url}/{path}{'?' + request.url.query if request.url.query else ''}", 308)
+    if not reading:
+        size = request.headers.get("content-length", "0")
+        if not from_this_site(request):
+            return JSONResponse({"message": "That request came from another website, so it was refused."}, 403)
+        if "transfer-encoding" in request.headers or not size.isdigit() or int(size) > LARGEST_BODY:
+            return JSONResponse({"message": "That is too much text to send at once."}, 413)
+    return None
+
+
 def protect(app: FastAPI, settings: Settings) -> None:
     @app.middleware("http")
     async def every_request(request: Request, call_next):
-        path = request.url.path
-        private = path.startswith(("/api/", "/admin/api/"))
-        if request.method not in ("GET", "HEAD", "OPTIONS"):
-            size = request.headers.get("content-length", "0")
-            if not from_this_site(request):
-                return JSONResponse({"message": "That request came from another website, so it was refused."}, 403)
-            if "transfer-encoding" in request.headers or not size.isdigit() or int(size) > LARGEST_BODY:
-                return JSONResponse({"message": "That is too much text to send at once."}, 413)
-        answer = await call_next(request)
+        private = request.url.path.startswith(("/api/", "/admin/api/"))
+        answer = refusal(request, settings) or await call_next(request)
         answer.headers["X-Content-Type-Options"] = "nosniff"
         answer.headers["Referrer-Policy"] = "same-origin"
         answer.headers["Permissions-Policy"] = "microphone=(self), camera=(), geolocation=()"
@@ -95,6 +108,10 @@ def protect(app: FastAPI, settings: Settings) -> None:
     @app.exception_handler(Problem)
     async def problem(_: Request, e: Problem):
         return JSONResponse({"message": e.message} | ({"fields": e.fields} if e.fields else {}), e.status)
+
+    @app.exception_handler(scan.Blocked)
+    async def not_allowed(_: Request, e: scan.Blocked):
+        return JSONResponse({"message": "Some of these words can't be used, so nothing was saved.", "problems": [asdict(f) for f in e.found]}, 422)
 
     @app.exception_handler(RequestValidationError)
     async def not_valid(_: Request, e: RequestValidationError):
