@@ -1,13 +1,14 @@
 # Orvia: where we are
 
-Updated 24 December 2026. **This page is the tracker.** Update it at the end of every stage.
+Updated 25 December 2026. **This page is the tracker.** Update it at the end of every stage.
 
 | Stage | What it builds | Status |
 |---|---|---|
 | **0** | Plan | Done and approved |
 | **1** | Name, logo, colours, shared parts, landing page | Done. Look approved, **animations need more work** ([Sanskar's guide](ANIMATION_HANDOVER.md)) |
 | **2** | Server, database, logins, conversation engine, action gate, the 16 fixes | Done and on GitHub |
-| **3** | Voice calls in the browser, voice choices, natural speech, listening test | Next |
+| **2b** | Security and trust: approval, suspension, job scan, private details, deletion, two-step sign-in, reports, backups | Done and on GitHub |
+| **3** | Voice calls in the browser, voice choices, natural speech, listening test | Next. Waiting for the Anthropic, Google and Deepgram keys |
 | **4** | Hiring flow, safety checks, phone numbers, go-live block | Not started |
 | **5** | Twilio: browser and phone calls, interruptions, handover | Not started. Needs Twilio credits |
 | **6** | Owner's home, calls, "Needs you", usage, second agent | Not started |
@@ -83,6 +84,30 @@ Settings and System came earlier than planned, so that each login has a real pag
 
 More pictures: [sign in](screenshots/stage-2/sign-in.jpg) · [settings](screenshots/stage-2/settings.jpg) · [all at phone size](screenshots/stage-2/phone.jpg)
 
+### Stage 2b: security and trust
+
+Every rule is in [section 16 of the master plan](../brand/PROJECT_MASTER_PLAN.md#16-security-and-privacy).
+
+| Added | What it does | Where |
+|---|---|---|
+| **Approval and suspension** | No agent goes live until a person approves the business. Suspending stops everything at once. A new name waits for an admin while the old one keeps answering | `server/app/trust.py` |
+| **Job scan** | Blocks jobs that ask for codes or card details, claim to be someone else, threaten callers or hide the AI. Sends unclear words to an admin | `server/app/scan.py` |
+| **Private details on calls** | The agent cannot ask for them, whatever its job says. If a caller gives them anyway, they are removed before they are saved | `server/app/private.py` |
+| **Transfer numbers** | India and the US only. Costly numbers are refused. Nothing is transferred to an unverified number, and none can be verified before stage 5 | `server/app/numbers.py` |
+| **Deleting data** | Old calls lose names and numbers after 30 days. Owners can delete one caller or their account | `server/app/forget.py` |
+| **Two-step admin sign-in** | A password and a code from an authenticator app | `server/app/two_step.py` |
+| **History** | Who did what. Nobody can change it | `server/app/history.py` |
+| **Report an agent** | A public page with limits. Reports go to an admin | `web/src/screens/Report.tsx` |
+| **Demo logins for judges** | Their own made-up salon, with no real data | `python3 run.py judge` |
+| **Before hosting** | The server refuses a public address until HTTPS, disk, backups and proxy are set | `server/app/hosting.py` |
+| **Plan for a data leak** | What to do, hour by hour. **The team still has to fill in the contacts** | [DATA_LEAK_PLAN.md](DATA_LEAK_PLAN.md) |
+
+![Admin Businesses page](screenshots/stage-2b/businesses.jpg)
+
+More pictures: [suspend](screenshots/stage-2b/suspend.jpg) · [settings](screenshots/stage-2b/settings.jpg) · [report an agent](screenshots/stage-2b/report.jpg) · [phone size](screenshots/stage-2b/phone.jpg)
+
+**Known limits.** The rules read English only, so other scripts go to a person. A six-digit code said with no other words can be kept, because it looks like a postal code. Speech providers will still hear what a caller says.
+
 #### The 16 problems from section 3
 
 | Problems | Now |
@@ -106,6 +131,8 @@ More pictures: [sign in](screenshots/stage-2/sign-in.jpg) · [settings](screensh
 | **The real AI has not been used.** The engine is tested with a scripted stand-in | As soon as there is an Anthropic key |
 | Choosing between Haiku 5.5 and Sonnet 5.6. The comparison is ready to run and costs about $0.33 | As soon as there is an Anthropic key |
 | No speech or Twilio account has been used | Stages 3 and 5 |
+| Transfer numbers cannot be verified, so every transfer becomes a message | Stage 5 |
+| Two-step sign-in has not been tried with a real phone app, and hosting rules have not been tried on a real host | Before we host |
 
 ---
 
