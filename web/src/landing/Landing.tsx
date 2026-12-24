@@ -1,6 +1,7 @@
 import { AudioLines, CalendarCheck, Check, CircleAlert, Menu as MenuIcon, PhoneForwarded, Play, Plus, ShieldCheck, Sparkle, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { brand } from '@/brand';
 import { Logo } from '@/ui/Logo';
 import { Button, cx, Segmented, Status } from '@/ui/kit';
@@ -35,7 +36,10 @@ function Header({ watch }: { watch: () => void }) {
         <nav aria-label="Main" className="hidden gap-10 lg:flex">
           {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`} aria-current={current === s.id ? 'true' : undefined} className="nav-link">{s.label}</a>)}
         </nav>
-        <Button variant="primary" onClick={watch} className="btn-pill h-11! max-lg:hidden">Watch the demo call</Button>
+        <div className="flex items-center gap-2 max-lg:hidden">
+          <Link to="/sign-in" className="btn btn-quiet btn-pill h-11!">Sign in</Link>
+          <Button variant="primary" onClick={watch} className="btn-pill h-11!">Watch the demo call</Button>
+        </div>
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <Dialog.Trigger asChild><button type="button" aria-label="Menu" className="btn btn-quiet btn-icon -mr-2 lg:hidden"><MenuIcon className="size-6!" /></button></Dialog.Trigger>
           <Dialog.Portal>
@@ -58,6 +62,7 @@ function Header({ watch }: { watch: () => void }) {
               </div>
               <nav aria-label="Menu" className="flex flex-col">
                 {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`} onClick={(e) => { e.preventDefault(); goTo.current = s.id; setOpen(false); }} className="border-t border-line py-4 text-lg font-semibold">{s.label}</a>)}
+                <Link to="/sign-in" className="btn btn-secondary btn-lg mt-4">Sign in</Link>
               </nav>
             </Dialog.Content>
           </Dialog.Portal>

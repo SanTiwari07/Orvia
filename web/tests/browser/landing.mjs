@@ -1,6 +1,6 @@
 // Uses the landing page like a visitor would. Usage: node tests/browser/landing.mjs
 import assert from 'node:assert/strict';
-import { browser, noise, open } from './open.mjs';
+import { open, runAll } from './open.mjs';
 
 const clock = (p) => p.locator('.call-card .tabular-nums').innerText();
 const slip = (p) => p.locator('.slip').innerText();
@@ -176,17 +176,5 @@ const tests = {
   },
 };
 
-let failed = 0;
 // The full call takes 30 seconds, so it starts first and the rest run beside it.
-const queue = Object.entries(tests).sort(([a], [b]) => b.startsWith('Tuesday') - a.startsWith('Tuesday'));
-await Promise.all([1, 2, 3, 4, 5].map(async () => {
-  while (queue.length) {
-    const [name, run] = queue.shift();
-    const from = Date.now();
-    try { await run(); console.log('pass', name, `(${((Date.now() - from) / 1000).toFixed(1)} s)`); } catch (e) { failed++; console.log('FAIL', name, '\n    ', String(e.message).split('\n').slice(0, 24).join('\n     ')); }
-  }
-}));
-if (noise.length) { failed++; console.log('FAIL console is not clean\n    ', [...new Set(noise)].join('\n     ')); }
-await browser.close();
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);
+await runAll(Object.fromEntries(Object.entries(tests).sort(([a], [b]) => b.startsWith('Tuesday') - a.startsWith('Tuesday'))), 5);
