@@ -1,0 +1,104 @@
+# Animation and look: guide for Sanskar
+
+Written 24 December 2026. Read [where we are](STATUS.md) first. It takes two minutes.
+
+## The short version
+
+- **Your job:** make Orvia's animations feel finished, and polish the overall look and feel.
+- **What Aayush thinks today:** the colours and the look are good. The animations matter a lot and **feel incomplete**.
+- **When:** Aayush wants the remaining stages built first, then all the animations improved in one go. Dates are not set. New features stop on 17 January, so please agree a start date with him.
+- **What could start sooner:** the landing page does not depend on later stages. The hiring, safety check and go-live animations need screens from stage 4.
+
+## See it
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:5180. The shared parts are at http://localhost:5180/design.
+
+The logo intro plays once per visit. Open a new tab to see it again.
+
+## The five signature animations
+
+These are Aayush's. Everything else should be quick and quiet.
+
+| # | Animation | Today | What it should be |
+|---|---|---|---|
+| 1 | **Logo intro** | First version works | The ribbon draws into the speech bubble, then the star appears. Under 1.2 seconds, once per visit, never blocking the page |
+| 2 | **Hero card** | First version works, silent | Turns gently with scroll and plays a labelled demo call. The caller changes their mind and the agent corrects itself. Pause and replay. No sound unless clicked |
+| 3 | **Hiring** | Not built. Needs stage 4 | The same card becomes the agent's ID card, fills in from real input, and its waveform moves when a voice sample plays |
+| 4 | **Safety checks** | Not built. Needs stage 4 | Results appear one at a time, as each check really finishes |
+| 5 | **Go live** | Not built. Needs stage 4 | The card turns once to show the number and "Live", only after the server confirms |
+
+## Gaps on the landing page
+
+This compares the page with `brand/motion.md`. It is a starting list, not the limit. Aayush asked for much more improvement, so bring your own ideas too.
+
+| Part | Today | Missing |
+|---|---|---|
+| First load | Only the card and logo move. The words are just there | The staged entrance: badge, headline, text, buttons, card |
+| Card turning with scroll | Works in browsers with CSS scroll animations. Others show a fixed tilt | A stronger feeling of depth, a smooth end, and a fallback for other browsers |
+| Card following the pointer | Nothing | A tilt of up to 2 degrees on desktop, added to the scroll turn |
+| Moments in the call | The booking chip swaps quickly. Captions appear word by word | Being cut off, changing from Tuesday to Friday, and "Booked" should each feel like a moment |
+| Who is speaking | A label and a waveform | A clear difference between Maya speaking, listening and call ended |
+| End of the call | The waveform goes flat at once | Settles over about a third of a second |
+| Background shapes | Still | A very slow drift |
+| Four feature cards | Appear with the page. No hover | A gentle reveal and a small lift on hover |
+| How it works | Still | Steps that reveal as you reach them, and examples that show the step happening |
+| Safety checks, version 1 to 2 | Swaps instantly | The failed check visibly becoming a pass |
+| Questions | Open instantly | Open and close smoothly |
+| Closing section | Still | A soft entrance |
+
+## Where the code is
+
+| File | What it does |
+|---|---|
+| `web/src/landing/landing.css` | Landing page styles and almost all of its motion. Keyframes are at the bottom |
+| `web/src/landing/HeroCard.tsx` | The call card, booking chip, shapes and controls |
+| `web/src/landing/useDemoCall.ts` | Plays, pauses and replays the demo. Stops when off screen |
+| `web/src/landing/demoCall.ts` | The script and timing. No drawing code |
+| `web/src/landing/Landing.tsx` | Every section and its wording |
+| `web/src/ui/Logo.tsx` | The logo intro. It uncovers the supplied artwork and does not redraw it |
+| `web/src/ui/Waveform.tsx` | The waveform. It takes any sound level, so real calls can use it later |
+| `web/src/index.css` | Colours, speeds, buttons, dialogs and the reduced motion rule |
+
+There is no animation library yet. Everything is CSS plus a small amount of React. If you want one, `motion.md` asks for a single library used everywhere.
+
+## Rules to keep
+
+- **Move and fade only.** Use `transform` and `opacity`. Nothing on the page may jump.
+- **Respect reduced motion.** Visitors who ask for less motion get the finished state straight away.
+- **Smooth on a mid-range phone.** It holds 60 fps today in Chrome with the processor slowed 4 times.
+- **Never fake it.** A check, booking or "Live" animates only after it really happened. The hero stays labelled "Demo call".
+- **Keep the words in front.** Shapes must not cover text or buttons.
+- **Text contrast of at least 4.5:1.**
+- **Do not bring back** circuits, cables, sockets, photos of people, a dark theme, prices or plans.
+- **Do not edit the logo files.**
+- If `motion.md` disagrees with the master plan, the master plan wins.
+
+## Check your work
+
+With `npm run dev` running, open a second terminal in `web`:
+
+```bash
+npm test
+npm run check:browser
+npm run build
+```
+
+The browser check needs Chrome installed. It covers the controls, links, keyboard use, 17 screen widths, layout jumps, reduced motion, accessibility and contrast. If you change something on purpose and a test complains, update the test in the same pull request and say why.
+
+Also look at it yourself at 390 and 1440 pixels, next to `brand/reference.png`.
+
+## Finished means
+
+- [ ] Every row in "Gaps on the landing page" is done, or you and Aayush agreed to skip it
+- [ ] All five signature animations work with real data
+- [ ] New screens from stages 3 to 7 use the same quick, quiet motion
+- [ ] Reduced motion works everywhere
+- [ ] Tried on a real phone, and in Safari and Firefox
+- [ ] All the checks above pass
+- [ ] Aayush has seen it and is happy with it
