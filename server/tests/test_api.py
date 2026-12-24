@@ -1,5 +1,6 @@
 """The web side: who can see what (section 7 of the master plan), enforced by the server on every request."""
 import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,7 +9,7 @@ from app import accounts, agents, calls, db as database
 from app.api import create_app
 from app.model import ScriptedModel, Tool
 
-from .conftest import Caller, salon_content
+from .conftest import Caller, add_admin, next_code, salon_content
 
 PASSWORD = "a long test password"
 SAME_SITE = {"sec-fetch-site": "same-origin"}
@@ -30,10 +31,10 @@ def world(db, clock, salon, settings):
     """Two businesses with an owner each, one admin, and a finished call at the salon."""
     import asyncio
     other = accounts.add_business(db, "Other Shop", clock())
-    agents.create(db, other, salon_content(name="Leo"), clock())
+    agents.create(db, other, salon_content(name="Leo", greeting="Hi, this is Leo, the AI assistant at Other Shop. How can I help?"), clock())
     accounts.add_user(db, "asha@example.com", PASSWORD, "owner", salon[0], clock())
     accounts.add_user(db, "omar@example.com", PASSWORD, "owner", other, clock())
-    accounts.add_user(db, "team@example.com", PASSWORD, "admin", None, clock())
+    add_admin(db, "team@example.com", PASSWORD, clock())
 
     async def play():
         call = calls.open_call(db, settings, business_id=salon[0], version_id=salon[1], channel="phone", caller="+919812345678", now=clock())
@@ -50,7 +51,7 @@ def world(db, clock, salon, settings):
 def client(app, email=None, door="", password=PASSWORD):
     c = TestClient(app, headers=SAME_SITE)
     if email:
-        assert c.post(f"{door}/api/sign-in", json={"email": email, "password": password}).status_code == 200
+        assert c.post(f"{door}/api/sign-in", json={"email": email, "password": password, "code": next_code(app.state.clock) if door else ""}).status_code == 200
     return c
 
 
@@ -64,14 +65,14 @@ def test_nothing_is_open_without_signing_in(app, world):
 
 
 def test_every_api_address_needs_a_sign_in_unless_it_is_listed_here(app):
-    open_to_all = {"/api/sign-in", "/admin/api/sign-in", "/api/sign-out", "/admin/api/sign-out"}
+    open_to_all = {"/api/sign-in", "/admin/api/sign-in", "/api/sign-out", "/admin/api/sign-out", "/api/reports"}
     checked = 0
     for route in app.openapi()["paths"].items():
         path, methods = route
         if "/api/" not in path or path in open_to_all:
             continue
         for method in methods:
-            answer = client(app).request(method.upper(), path.replace("{call_id}", "x").replace("{agent_id}", "1"), json={})
+            answer = client(app).request(method.upper(), re.sub(r"\{\w*id\}", "1", path.replace("{call_id}", "x")).replace("{agent_id}", "1"), json={})
             assert answer.status_code == 401, (method, path)
             checked += 1
     assert checked >= 14
@@ -84,13 +85,13 @@ def test_a_wrong_password_and_an_unknown_email_look_the_same(app, world):
     assert (a.status_code, a.json()) == (b.status_code, b.json()) == (c.status_code, c.json()) == (401, {"message": "That email and password don't match. Check both and try again."})
 
 
-def test_session_cookies_are_locked_down(app, world, settings):
+def test_session_cookies_are_locked_down(app, world, settings, clock):
     c = client(app)
     owner = c.post("/api/sign-in", json={"email": "asha@example.com", "password": PASSWORD}).headers["set-cookie"]
-    admin = c.post("/admin/api/sign-in", json={"email": "team@example.com", "password": PASSWORD}).headers["set-cookie"]
+    admin = c.post("/admin/api/sign-in", json={"email": "team@example.com", "password": PASSWORD, "code": next_code(clock)}).headers["set-cookie"]
     assert "HttpOnly" in owner and "SameSite=lax" in owner and "Secure" not in owner  # plain http on this computer
     assert "HttpOnly" in admin and "SameSite=strict" in admin and "Path=/admin" in admin
-    settings.public_url = "https://example.com"
+    settings.public_url, c.base_url = "https://example.com", "https://example.com"
     assert "Secure" in c.post("/api/sign-in", json={"email": "asha@example.com", "password": PASSWORD}).headers["set-cookie"]
 
 
@@ -251,6 +252,8 @@ def test_the_website_is_served_with_safe_headers(app):
         assert page.headers["cache-control"] == "no-cache"
     assert "immutable" in c.get("/assets/a.js").headers["cache-control"]
     assert c.get("/assets/missing.js").status_code == 404
+    for missing in ("/favicon.ico", "/robots.txt", "/old/picture.png"):  # a file that is not there is never answered with a page
+        assert c.get(missing).status_code == 404
     for path in ("/api/nope", "/admin/api/nope"):
         assert c.get(path).status_code == 404 and "message" in c.get(path).json()
     for path in ("/../secret.txt", "/%2e%2e/secret.txt", "/assets/..%2f..%2f..%2fsecret.txt"):

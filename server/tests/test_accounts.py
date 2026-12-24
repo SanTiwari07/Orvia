@@ -3,13 +3,15 @@ import pytest
 
 from app import accounts
 
+from .conftest import add_admin, next_code
+
 EMAIL, PASSWORD = "asha@example.com", "a long test password"
 
 
 @pytest.fixture
 def people(db, clock, salon):
     accounts.add_user(db, EMAIL, PASSWORD, "owner", salon[0], clock())
-    accounts.add_user(db, "team@example.com", PASSWORD, "admin", None, clock())
+    add_admin(db, "team@example.com", PASSWORD, clock())
 
 
 def test_each_door_only_lets_in_its_own_people(db, clock, people):
@@ -22,7 +24,7 @@ def test_each_door_only_lets_in_its_own_people(db, clock, people):
 
 def test_sessions_end(db, clock, people):
     owner = accounts.sign_in(db, "owner", EMAIL, PASSWORD, "1.1.1.1", clock())
-    admin = accounts.sign_in(db, "admin", "team@example.com", PASSWORD, "1.1.1.1", clock())
+    admin = accounts.sign_in(db, "admin", "team@example.com", PASSWORD, "1.1.1.1", clock(), next_code(clock))
     clock.forward(hours=13)
     assert accounts.who(db, "admin", admin, clock()) is None and accounts.who(db, "owner", owner, clock())
     accounts.sign_out(db, owner)

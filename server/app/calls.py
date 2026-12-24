@@ -14,12 +14,20 @@ from .model import Model, Tokens
 from .settings import Settings
 
 
+class NotAnswering(Exception):
+    """This business takes no calls right now. The text can be said to the caller as it is."""
+
+
 def open_call(db: sqlite3.Connection, settings: Settings, *, business_id: int, version_id: int, channel: str, now: datetime,
               caller: str | None = None, audience: str = "business", visitor: str | None = None, provider_id: str | None = None) -> sqlite3.Row:
-    """Starts a call, or raises LimitReached. The call keeps this version even if a new one goes live."""
-    limits.check_new_call(db, settings, audience, visitor, now)
-    return db.execute("INSERT INTO calls (id, business_id, version_id, channel, audience, provider_id, caller, visitor, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
-                      (secrets.token_urlsafe(9), business_id, version_id, channel, audience, provider_id, caller, visitor, stamp(now))).fetchone()
+    """Starts a call, or raises NotAnswering or LimitReached. The call keeps this version even if a new one goes live."""
+    with transaction(db):  # one at a time, so calls that start together cannot all take the last place, or slip in while the business is suspended
+        business = db.execute("SELECT status FROM businesses WHERE id = ?", (business_id,)).fetchone()
+        if not business or business["status"] == "suspended" or (channel == "phone" and business["status"] != "approved"):
+            raise NotAnswering("Sorry, this number isn't taking calls right now. Goodbye.")
+        limits.check_new_call(db, settings, audience, visitor, now)
+        return db.execute("INSERT INTO calls (id, business_id, version_id, channel, audience, provider_id, caller, visitor, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
+                          (secrets.token_urlsafe(9), business_id, version_id, channel, audience, provider_id, caller, visitor, stamp(now))).fetchone()
 
 
 class CallSession:
@@ -28,7 +36,7 @@ class CallSession:
     def __init__(self, db: sqlite3.Connection, settings: Settings, call: sqlite3.Row, model: Model, clock: Callable[[], datetime], *, can_transfer: bool) -> None:
         self.db, self.settings, self.call, self.model, self.clock = db, settings, call, model, clock
         self.ai_micros = 0
-        self.gate = Gate(Context.for_call(db, call, clock))
+        self.gate = Gate(Context.for_call(db, call, clock, settings.transfer_regions))
         self.conversation = Conversation(self.gate, model, can_transfer=can_transfer, on_tokens=self._count)
 
     @property
@@ -43,12 +51,19 @@ class CallSession:
     def finish(self, *, transferred: bool = False, error: bool = False) -> None:
         """Safe to call twice. The result comes only from what was really saved."""
         now, talk = self.clock(), self.conversation
-        self.gate.drop("call ended")
         with transaction(self.db):
-            ended = self.db.execute("UPDATE calls SET ended_at = ? WHERE id = ? AND ended_at IS NULL RETURNING started_at", (stamp(now), self.call["id"])).fetchone()
-            if not ended:
+            ended = self.db.execute("UPDATE calls SET ended_at = ? WHERE id = ? AND ended_at IS NULL RETURNING started_at, forgotten_at", (stamp(now), self.call["id"])).fetchone()
+            if not ended:  # finished already, or the account was deleted
                 return
             talk.ended = True
+            seconds = max(0, round((now - datetime.fromisoformat(ended["started_at"])).total_seconds()))
+            self.db.execute("INSERT INTO usage (call_id, business_id, seconds, ai_micros, ai_model, prices_from) VALUES (?, ?, ?, ?, ?, ?)",
+                            (self.call["id"], self.call["business_id"], seconds, self.ai_micros, self.model.name, limits.PRICES_FROM))
+            if self.call["audience"] != "business":
+                limits.add(self.db, f"{self.call['audience']}_seconds", seconds, now)
+            if ended["forgotten_at"]:  # the owner deleted this caller during the call, so nothing they said is kept
+                return
+            self.gate.drop("call ended")
             saved = [r["result"] for r in self.db.execute("SELECT result FROM actions WHERE call_id = ? AND decision = 'saved' ORDER BY id", (self.call["id"],))]
             messages = self.db.execute("SELECT count(*) FROM follow_ups WHERE call_id = ?", (self.call["id"],)).fetchone()[0]
             if talk.wanted_person and not transferred and not messages:
@@ -57,15 +72,6 @@ class CallSession:
                 messages = 1
             outcome = "transferred" if transferred else "error" if error else "done" if "book_appointment" in self.gate.saved else "message" if messages else "answered" if talk.transcript else "left"
             result = "; ".join(saved) or {"transferred": "Put through to a person", "message": "Needs a person", "answered": "Asked a question. Nothing was saved", "left": "Hung up straight away", "error": "The call was cut off by a fault"}[outcome]
-            seconds = max(0, round((now - datetime.fromisoformat(ended["started_at"])).total_seconds()))
             self.db.execute("UPDATE calls SET outcome = ?, result = ? WHERE id = ?", (outcome, result, self.call["id"]))
             self.db.execute("INSERT INTO transcripts (call_id, business_id, lines, delete_after) VALUES (?, ?, ?, ?)",
                             (self.call["id"], self.call["business_id"], json.dumps(talk.transcript, ensure_ascii=False), stamp(now + timedelta(days=self.settings.transcript_days))))
-            self.db.execute("INSERT INTO usage (call_id, business_id, seconds, ai_micros, ai_model, prices_from) VALUES (?, ?, ?, ?, ?, ?)",
-                            (self.call["id"], self.call["business_id"], seconds, self.ai_micros, self.model.name, limits.PRICES_FROM))
-            if self.call["audience"] != "business":
-                limits.add(self.db, f"{self.call['audience']}_seconds", seconds, now)
-
-
-def delete_old_transcripts(db: sqlite3.Connection, now: datetime) -> int:
-    return db.execute("DELETE FROM transcripts WHERE delete_after < ?", (stamp(now),)).rowcount

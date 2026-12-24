@@ -15,7 +15,12 @@ def connect(path: Path) -> sqlite3.Connection:
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA journal_mode = WAL")
     db.execute("PRAGMA foreign_keys = ON")
+    db.execute("PRAGMA secure_delete = ON")  # deleted text is overwritten, not just hidden
     return db
+
+
+def newest() -> int:
+    return max(int(f.name[:3]) for f in MIGRATIONS.glob("*.sql"))
 
 
 def migrate(db: sqlite3.Connection) -> None:

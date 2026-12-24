@@ -17,7 +17,7 @@ def gate(db, settings, clock, salon):
 
 def new_gate(db, settings, clock, business, version):
     call = calls.open_call(db, settings, business_id=business, version_id=version, channel="test", caller="+919812345678", now=clock())
-    return gates.Gate(actions.Context.for_call(db, call, clock))
+    return gates.Gate(actions.Context.for_call(db, call, clock, ["IN", "US"]))
 
 
 def appointments(db):

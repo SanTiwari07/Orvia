@@ -4,7 +4,7 @@ import pytest
 from app import accounts, engine
 from app.model import Down, Tool
 
-from .conftest import salon_content
+from .conftest import confirmed, salon_content
 
 pytestmark = pytest.mark.anyio
 BOOK = {"service": "haircut", "day": "tuesday", "time": "11:00", "name": "Riya"}
@@ -91,6 +91,7 @@ async def test_a_person_is_only_promised_when_one_can_answer(ring, db, salon):  
     assert reply == "I can't put you through right now, but I can take a message and pass it on. What's your name, and what's it about?"
     assert kinds(call) == ["Say"]
     accounts.set_contact(db, salon[0], "Asha", "+919876543210")
+    confirmed(db, salon[0], "+919876543210")
     call = ring([])
     assert await call.say("Can I talk to a real person?") == "Of course. I'll put you through to Asha now."
     assert call.events[-1] == engine.Transfer("+919876543210", "Asha", "The caller asked for a person.")
@@ -98,6 +99,7 @@ async def test_a_person_is_only_promised_when_one_can_answer(ring, db, salon):  
 
 async def test_an_angry_caller_is_handed_over(ring, db, salon):  # problem 14
     accounts.set_contact(db, salon[0], "Asha", "+919876543210")
+    confirmed(db, salon[0], "+919876543210")
     call = ring([["Shall we look at Friday?"]])
     assert await call.say("This is ridiculous, I've been waiting all week!") == "I'm sorry about that. I'll put you through to Asha now."
     assert kinds(call)[-1] == "Transfer"
@@ -105,6 +107,7 @@ async def test_an_angry_caller_is_handed_over(ring, db, salon):  # problem 14
 
 async def test_nobody_answers_the_transfer_so_the_agent_takes_a_message(ring, db, salon):
     accounts.set_contact(db, salon[0], "Asha", "+919876543210")
+    confirmed(db, salon[0], "+919876543210")
     call = ring([[Tool("take_message", {"name": "Riya", "about": "a colour appointment"})]])
     await call.say("Put me through to the owner")
     assert "Asha didn't pick up" in await call._play(call.talk.transfer_failed())
@@ -115,6 +118,7 @@ async def test_nobody_answers_the_transfer_so_the_agent_takes_a_message(ring, db
 
 async def test_a_preview_call_cannot_transfer_so_it_takes_a_message(ring, db, salon):
     accounts.set_contact(db, salon[0], "Asha", "+919876543210")
+    confirmed(db, salon[0], "+919876543210")
     call = ring([], can_transfer=False)
     assert "take a message" in await call.say("Can I talk to a real person?")
 

@@ -4,13 +4,14 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app import accounts, agents, calls, db as database, jobs
+from app import accounts, agents, calls, db as database, jobs, two_step
 from app.model import ScriptedModel
 from app.settings import Settings
 
 from .test_jobs import SALON
 
 IST = ZoneInfo("Asia/Kolkata")
+SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"  # the authenticator key of every admin in these tests
 MONDAY = datetime(2026, 12, 28, 9, 0, tzinfo=IST)
 
 
@@ -62,8 +63,27 @@ def salon_content(**changes):
 def salon(db, clock):
     """Business id and version id of a salon with one agent, and no handover contact yet."""
     business = accounts.add_business(db, "Glow Hair Salon", clock())
+    db.execute("UPDATE businesses SET status = 'approved' WHERE id = ?", (business,))
     version = agents.create(db, business, salon_content(), clock())
     return business, version
+
+
+def add_admin(db, email, password, now):
+    """An admin who has linked an authenticator app."""
+    admin = accounts.add_user(db, email, password, "admin", None, now)
+    db.execute("UPDATE users SET totp_secret = ? WHERE id = ?", (SECRET, admin))
+    return admin
+
+
+def next_code(clock):
+    """Waits for a code that has not been used, as a person would."""
+    clock.forward(seconds=30)
+    return two_step.code_at(SECRET, two_step.step(clock()))
+
+
+def confirmed(db, business, phone):
+    """What stage 5 will do when someone types back the code that Twilio sent."""
+    db.execute("INSERT INTO verified_numbers (business_id, phone, verified_at) VALUES (?, ?, '2026-12-28T00:00:00+00:00')", (business, phone))
 
 
 class Caller:

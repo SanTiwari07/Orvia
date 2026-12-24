@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing
 from dataclasses import dataclass
 
-from . import gate as gates, guard
+from . import gate as gates, guard, private
 from .actions import allowed, follow_up
 from .listening import sounds_angry, wants_person
 from .model import Agent, Caller, Item, Model, ModelDown, Note, Raw, Tokens, Tool, ToolSpec, Used
@@ -74,6 +74,8 @@ class Conversation:
         self._silences = 0
         self._word_for_word = False
         self._tried_transfer = False
+        self._private_next = ""  # the caller named a private detail and may say it next
+        self._digit_turns: list[tuple[int, str]] = []
         self._system = system_prompt(gate.ctx.content, gate.ctx.business, gate.ctx.currency, gate.ctx.now())
         self._tools = _tool_specs(gate)
         self._prices = {s.price for s in gate.ctx.content.services if s.price} | {a for f in gate.ctx.content.facts for a in guard.amounts(f.value)}
@@ -93,16 +95,42 @@ class Conversation:
         """The caller finished saying something."""
         if self.ended or not text.strip():
             return
+        if self.ctx.stopped():
+            async for out in self._turn(self._stop_now()):
+                yield out
+            return
         self._silences = 0
+        text, stop, self._private_next = private.hide(text, self._private_next)
         self.transcript.append(("caller", text))
-        async for out in self._turn(self._answer(text)):
+        if self._long_number(text):
+            text, stop = private.HIDDEN, True
+        async for out in self._turn(self._stop_then_answer(text) if stop else self._answer(text)):
             yield out
+
+    def _long_number(self, text: str) -> bool:
+        """A card number said over several turns. Everything already kept of it is removed."""
+        if not (said := private.mostly_digits(text)):
+            self._digit_turns = []
+            return False
+        self._digit_turns.append((len(self.transcript) - 1, said))
+        whole = "".join(d for _, d in self._digit_turns)
+        if len(self._digit_turns) < 2 or not private.is_card(whole) or whole[:10] == whole[10:]:  # a phone number, said twice
+            return False
+        gone = {self.transcript[i][1] for i, _ in self._digit_turns}
+        self.transcript = [(who, private.HIDDEN if who == "caller" and said in gone else said) for who, said in self.transcript]
+        self.items = [Caller(private.HIDDEN) if isinstance(i, Caller) and i.text in gone else i for i in self.items]
+        return True
 
     async def press(self, digit: str) -> AsyncIterator[Output]:
         if self.ended:
             return
+        if self.ctx.stopped():
+            async for out in self._turn(self._stop_now()):
+                yield out
+            return
         self._silences = 0
-        self.transcript.append(("caller", f"Pressed {digit}"))
+        used = digit == "0" or digit == "1" and self.gate.pending  # any other key could be part of a card number
+        self.transcript.append(("caller", f"Pressed {digit}" if used else "Pressed a key"))
         if digit == "1" and self.gate.pending:
             steps = self._confirm("1", keypad=True)
         elif digit == "0":
@@ -163,6 +191,9 @@ class Conversation:
             async with aclosing(steps):
                 async for out in steps:
                     if isinstance(out, Say):
+                        out = Say(guard.keep_private(out.text, " ".join(self._said)))
+                        if not out.text:
+                            continue
                         self._said.append(out.text)
                     elif isinstance(out, HangUp):
                         self.ended = True
@@ -179,6 +210,18 @@ class Conversation:
     async def _goodbye(self, text: str) -> AsyncIterator[Output]:
         yield Say(text)
         yield HangUp()
+
+    async def _stop_now(self) -> AsyncIterator[Output]:
+        """The business was suspended during the call. Whatever was waiting for a yes is dropped."""
+        self.gate.drop("suspended")
+        async for out in self._goodbye("I have to end the call here. Goodbye."):
+            yield out
+
+    async def _stop_then_answer(self, text: str) -> AsyncIterator[Output]:
+        yield Say(guard.STOP)
+        async with aclosing(self._answer(text)) as steps:
+            async for out in steps:
+                yield out
 
     async def _answer(self, text: str) -> AsyncIterator[Output]:
         self.items.append(Caller(text))
@@ -308,7 +351,7 @@ class Conversation:
             return "The call is ending.", [], self._end_call()
         if call.name == HAND_OVER.name:
             return "The system is handling this and will tell you what happens.", [], self._hand_over(str(call.given.get("why") or "The agent asked for help."))
-        match self.gate.request(call.name, call.given):
+        match self.gate.request(call.name, private.hide_all(call.given)):
             case gates.Blocked():
                 return "Not allowed. You cannot do this. Tell the caller so, and offer to take a message.", [], None
             case gates.NeedsDetail(ask):

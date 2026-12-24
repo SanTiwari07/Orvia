@@ -10,9 +10,13 @@ A haircut is 400 rupees and takes 30 minutes. A colour is 1500 rupees and takes 
 Never offer discounts. Never promise a particular stylist.
 If someone is angry or asks for a person, transfer to the manager."""
 
+DEMO_ADMIN = "team@demo.test"
+
 
 def add_salon(db: sqlite3.Connection, now: datetime) -> tuple[int, int]:
     """Business id and version id."""
     business = accounts.add_business(db, "Glow Hair Salon", now, is_demo=True)
+    db.execute("UPDATE businesses SET status = 'approved' WHERE id = ?", (business,))  # we wrote it ourselves
     job = jobs.read_job(SALON_JOB)
-    return business, agents.create(db, business, agents.from_job("Maya", "Glow Hair Salon", SALON_JOB, job), now)
+    version = agents.create(db, business, agents.from_job("Maya", "Glow Hair Salon", SALON_JOB, job), now)
+    return business, version

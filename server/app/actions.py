@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 
-from . import booking, numbers
+from . import booking, numbers, scan
 from .agents import Content, read
 from .db import stamp
 from .jobs import Service
@@ -45,12 +45,18 @@ class Context:
     now: Callable[[], datetime]
 
     @classmethod
-    def for_call(cls, db: sqlite3.Connection, call: sqlite3.Row, clock: Callable[[], datetime]) -> "Context":
+    def for_call(cls, db: sqlite3.Connection, call: sqlite3.Row, clock: Callable[[], datetime], countries: list[str]) -> "Context":
         b = db.execute("SELECT * FROM businesses WHERE id = ?", (call["business_id"],)).fetchone()
         zone = ZoneInfo(b["timezone"])
-        content = read(db, b["id"], call["version_id"])
-        contact = (b["contact_name"] or "someone", b["contact_phone"]) if b["contact_phone"] else next((("someone", h.phone) for h in content.handover if h.phone), None)
+        content = scan.with_name(read(db, b["id"], call["version_id"]), b)
+        people = [(b["contact_name"] or "someone", b["contact_phone"]), *(("someone", h.phone) for h in content.handover)]
+        contact = next(((name, phone) for name, phone in people if numbers.can_transfer(db, b["id"], phone, countries)), None)
         return cls(db, call["id"], b["id"], b["name"], b["currency"], content, call["caller"], contact, lambda: clock().astimezone(zone))
+
+    def stopped(self) -> bool:
+        """True once the business is suspended, or its data or this caller's data is deleted, even in the middle of a call."""
+        row = self.db.execute("SELECT b.status, c.forgotten_at FROM calls c JOIN businesses b ON b.id = c.business_id WHERE c.id = ?", (self.call_id,)).fetchone()
+        return not row or row["status"] == "suspended" or bool(row["forgotten_at"])
 
     def today(self) -> date:
         return self.now().date()

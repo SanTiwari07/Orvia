@@ -8,7 +8,7 @@ from datetime import datetime
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import admin_api, calls, db as database, numbers, owner_api
+from . import admin_api, backup, db as database, forget, hosting, numbers, owner_api, reports
 from .health import Health
 from .settings import Settings, utc_now
 from .web import Problem, protect
@@ -17,14 +17,17 @@ log = logging.getLogger(__name__)
 
 
 def tidy(settings: Settings, now: datetime) -> None:
-    """Deletes old conversations and frees rested phone numbers. Runs at the start and every hour."""
+    """Removes callers from old calls, frees rested phone numbers and makes the daily backup. Runs at the start and every hour."""
     with contextlib.closing(database.connect(settings.database_path)) as db:
-        calls.delete_old_transcripts(db, now)
+        reports.tidy(db, now, settings.transcript_days)
+        forget.old(db, now, settings.transcript_days)
         numbers.wake(db, now)
+    backup.daily(settings, now)
 
 
 def create_app(settings: Settings | None = None, clock: Callable[[], datetime] = utc_now) -> FastAPI:
     settings = settings or Settings()
+    hosting.refuse_if_not_ready(settings)
     with contextlib.closing(database.connect(settings.database_path)) as db:
         database.migrate(db)
 
@@ -66,7 +69,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
             raise Problem(404, "There is nothing at this address.") from None
         if found:
             return FileResponse(file, headers={"Cache-Control": "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"})
-        if path.startswith("assets/"):
+        if "." in path.rsplit("/", 1)[-1] or path.startswith("assets/"):  # pages have no dot in their address
             raise Problem(404, "There is no such file.")
         if not (web / "index.html").is_file():
             raise Problem(503, "The website has not been built yet. Start the project with: python3 run.py")

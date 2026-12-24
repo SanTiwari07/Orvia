@@ -34,7 +34,21 @@ def test_demo_logins_work_and_are_replaced_when_run_again(settings, db, clock):
     for area in ("owner", "admin"):
         line = next(x for x in file.read_text().splitlines() if x.startswith(area.capitalize()))
         email, password = line.split()[-2:]
-        assert accounts.sign_in(db, area, email, password, "1.1.1.1", clock())
+        clock.forward(seconds=30)
+        assert accounts.sign_in(db, area, email, password, "1.1.1.1", clock(), cli.demo_code(settings, clock()) if area == "admin" else "")
+
+
+def test_the_demo_code_is_always_one_that_still_works(settings, db, clock):
+    from app import accounts
+    cli.add_demo(settings, clock())
+    email, password = next(x for x in (settings.database_path.parent / "demo-logins.txt").read_text().splitlines() if x.startswith("Admin")).split()[-2:]
+    for _ in range(2):  # twice within one half minute
+        assert accounts.sign_in(db, "admin", email, password, "1.1.1.1", clock(), cli.demo_code(settings, clock()))
+    with pytest.raises(SystemExit, match="30 seconds"):
+        cli.demo_code(settings, clock())
+    settings.public_url = "https://example.com"
+    with pytest.raises(SystemExit, match="this computer"):
+        cli.demo_code(settings, clock())
 
 
 def test_demo_data_is_refused_on_a_public_address(settings, clock):

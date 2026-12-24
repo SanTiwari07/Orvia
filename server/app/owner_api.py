@@ -4,22 +4,26 @@ import math
 import sqlite3
 from dataclasses import asdict
 from datetime import datetime
+from typing import Literal
 from zoneinfo import ZoneInfo, available_timezones
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from . import accounts, agents, jobs, numbers
-from .db import stamp
+from . import accounts, agents, forget, history, jobs, numbers, reports, samples, scan, trust, two_step
+from .db import stamp, transaction
 from .web import COOKIE, Config, Db, Now, Owner, Problem
 
 router = APIRouter(prefix="/api")
 WRONG = "That email and password don't match. Check both and try again."
+DEMO = "This is a demo account, so its name and phone numbers can't be changed and it can't be deleted."
+TOO_MANY = "Too many tries. Wait 15 minutes, then try again."
 
 
 class SignIn(BaseModel):
     email: str = Field(max_length=200)
     password: str = Field(max_length=200)
+    code: str = Field("", max_length=20)
 
 
 class Business(BaseModel):
@@ -33,11 +37,23 @@ class JobText(BaseModel):
     text: str = Field(max_length=8000)
 
 
+def _address(request: Request) -> str:
+    return request.client.host if request.client else ""
+
+
 def start_session(area: str, form: SignIn, request: Request, response: Response, db: sqlite3.Connection, config, now: datetime) -> None:
+    if not config.is_local and form.email.strip().lower() == samples.DEMO_ADMIN:  # its password is in a file on the computer that made it
+        raise Problem(401, WRONG)
     try:
-        token = accounts.sign_in(db, area, form.email, form.password, request.client.host if request.client else "", now)
+        token = accounts.sign_in(db, area, form.email, form.password, _address(request), now, form.code)
     except accounts.TooManyTries:
-        raise Problem(429, "Too many tries. Wait 15 minutes, then try again.") from None
+        raise Problem(429, TOO_MANY) from None
+    except two_step.WrongCode as e:
+        raise Problem(422, str(e), code=str(e)) from None
+    except two_step.NotLinked:
+        raise Problem(403, "This login has no authenticator app yet. Whoever runs the server can add one with: python3 run.py two-step") from None
+    except accounts.Suspended:
+        raise Problem(403, "This account is suspended, so its agents have stopped answering. Contact the team that added your business.") from None
     if not token:
         raise Problem(401, WRONG)
     path, strict = ("/admin", "strict") if area == "admin" else ("/", "lax")
@@ -68,11 +84,12 @@ def _business(db: sqlite3.Connection, owner: sqlite3.Row) -> sqlite3.Row:
 @router.get("/business")
 def business(owner: Owner, db: Db) -> dict:
     b = _business(db, owner)
-    return {"name": b["name"], "timezone": b["timezone"], "contact_name": b["contact_name"] or "", "contact_phone": numbers.show(b["contact_phone"]) if b["contact_phone"] else "", "is_demo": bool(b["is_demo"])}
+    return {"name": b["name"], "timezone": b["timezone"], "contact_name": b["contact_name"] or "", "contact_phone": numbers.show(b["contact_phone"]) if b["contact_phone"] else "", "contact_verified": numbers.is_verified(db, b["id"], b["contact_phone"]),
+            "wanted_name": b["wanted_name"], "name_refused": b["name_refused"], "is_demo": bool(b["is_demo"]), "status": b["status"]}
 
 
 @router.put("/business")
-def change_business(form: Business, owner: Owner, db: Db) -> dict:
+def change_business(form: Business, owner: Owner, db: Db, config: Config, now: Now) -> dict:
     name, contact, phone = form.name.strip(), form.contact_name.strip(), form.contact_phone.strip()
     if not name:
         raise Problem(422, "Your business needs a name.", name="Enter your business name.")
@@ -83,10 +100,17 @@ def change_business(form: Business, owner: Owner, db: Db) -> dict:
     if phone and not contact:
         raise Problem(422, "Say who answers this number.", contact_name="Enter their name.")
     try:
-        stored = numbers.to_international(phone) if phone else None
+        stored = numbers.for_transfer(db, phone, config.transfer_regions) if phone else None
     except numbers.BadNumber as e:
-        raise Problem(422, "That phone number is not complete.", contact_phone=str(e)) from None
-    db.execute("UPDATE businesses SET name = ?, timezone = ?, contact_name = ?, contact_phone = ? WHERE id = ?", (name, form.timezone, contact or None, stored, owner["business_id"]))
+        raise Problem(422, "That phone number can't be used.", contact_phone=str(e)) from None
+    old = _business(db, owner)
+    if old["is_demo"] and (name != old["name"] or stored != old["contact_phone"]):
+        raise Problem(403, DEMO)
+    with transaction(db):
+        db.execute("UPDATE businesses SET timezone = ?, contact_name = ?, contact_phone = ? WHERE id = ?", (form.timezone, contact or None, stored, old["id"]))
+        trust.ask_name(db, old["id"], name, owner["id"], now)
+        if stored != old["contact_phone"]:
+            history.add(db, now, "Transfer number changed", user=owner["id"], business=old["id"], detail=f"Now {numbers.last_four(stored)}" if stored else "Removed")
     return business(owner, db)
 
 
@@ -97,13 +121,49 @@ def list_agents(owner: Owner, db: Db) -> list[dict]:
     for v in db.execute("SELECT * FROM versions WHERE business_id = ? AND number = (SELECT max(number) FROM versions w WHERE w.agent_id = versions.agent_id) ORDER BY agent_id", (b["id"],)):
         content = agents.Content.model_validate_json(v["content"])
         out.append({"id": v["agent_id"], "name": content.name, "role": content.role, "version": v["number"], "status": v["status"], "facts": len(content.known_facts(b["currency"])),
-                    "limits": len(content.limits), "missing": [asdict(m) for m in content.missing(bool(b["contact_phone"]))]})
+                    "limits": len(content.limits), "missing": [asdict(m) for m in content.missing(bool(b["contact_phone"]))], "review": _review(db, b["id"], content)})
     return out
 
 
-CALLS = """SELECT c.*, u.seconds, json_extract(v.content, '$.name') AS agent FROM calls c
+def _review(db: sqlite3.Connection, business_id: int, content: agents.Content) -> dict | None:
+    """What our team decided about unclear words in this job, if there are any."""
+    row = scan.decision(db, business_id, content)
+    return {"status": row["status"], "reason": row["reason"], "problems": json.loads(row["problems"])} if row else None
+
+
+@router.post("/agents/{agent_id}/versions")
+def save_agent(agent_id: int, content: agents.Content, owner: Owner, db: Db, config: Config, now: Now) -> dict:
+    if _business(db, owner)["is_demo"] and any(rule.phone for rule in content.handover):
+        raise Problem(403, DEMO)
+    try:
+        for rule in content.handover:
+            rule.phone = numbers.for_transfer(db, rule.phone, config.transfer_regions) if rule.phone else None
+    except numbers.BadNumber as e:
+        raise Problem(422, str(e), handover=str(e)) from None
+    try:
+        return {"version": agents.save(db, owner["business_id"], agent_id, content, now), "review": _review(db, owner["business_id"], content)}
+    except LookupError:
+        raise Problem(404, "There is no such agent.") from None
+
+
+class GoLive(BaseModel):
+    number_id: int
+
+
+@router.post("/versions/{version_id}/go-live")
+def go_live(version_id: int, form: GoLive, owner: Owner, db: Db, now: Now) -> dict:
+    try:
+        return {"number": numbers.show(trust.go_live(db, owner["business_id"], version_id, form.number_id, owner["id"], now))}
+    except LookupError:
+        raise Problem(404, "There is no such agent.") from None
+    except trust.Refused as e:
+        raise Problem(409, str(e)) from None
+
+
+REAL = "c.channel <> 'test' AND c.audience = 'business'"  # not safety checks, public demos or judges
+CALLS = f"""SELECT c.*, u.seconds, json_extract(v.content, '$.name') AS agent FROM calls c
            JOIN versions v ON v.id = c.version_id LEFT JOIN usage u ON u.call_id = c.id
-           WHERE c.business_id = ? AND c.channel <> 'test' AND c.audience = 'business'"""
+           WHERE c.business_id = ? AND {REAL}"""
 
 
 def _call(c: sqlite3.Row) -> dict:
@@ -139,8 +199,47 @@ def lines(row: sqlite3.Row) -> list[dict]:
 
 @router.get("/follow-ups")
 def follow_ups(owner: Owner, db: Db) -> list[dict]:
-    rows = db.execute("SELECT * FROM follow_ups WHERE business_id = ? ORDER BY status DESC, at DESC LIMIT 200", (owner["business_id"],))
+    rows = db.execute(f"SELECT f.* FROM follow_ups f JOIN calls c ON c.id = f.call_id WHERE f.business_id = ? AND {REAL} AND c.forgotten_at IS NULL ORDER BY f.status DESC, f.at DESC LIMIT 200", (owner["business_id"],))
     return [{"id": r["id"], "call": r["call_id"], "name": r["name"], "phone": numbers.show(r["phone"]) if r["phone"] else None, "wants": r["wants"], "status": r["status"], "at": r["at"]} for r in rows]
+
+
+class Caller(BaseModel):
+    phone: str = Field(max_length=40)
+
+
+def _phone(form: Caller) -> str:
+    try:
+        return numbers.to_international(form.phone)
+    except numbers.BadNumber as e:
+        raise Problem(422, str(e), phone=str(e)) from None
+
+
+@router.post("/callers/find")
+def find_caller(form: Caller, owner: Owner, db: Db, now: Now) -> dict:
+    return forget.find_caller(db, owner["business_id"], _phone(form), now)
+
+
+@router.post("/callers/delete")
+def delete_caller(form: Caller, owner: Owner, db: Db, now: Now) -> dict:
+    return forget.delete_caller(db, owner["business_id"], _phone(form), owner["id"], now)
+
+
+class Password(BaseModel):
+    password: str = Field(max_length=200)
+
+
+@router.post("/account/delete", status_code=204)
+def delete_account(form: Password, owner: Owner, request: Request, response: Response, db: Db, now: Now) -> None:
+    if _business(db, owner)["is_demo"]:
+        raise Problem(403, DEMO)
+    try:
+        right = accounts.person(db, "owner", owner["email"], form.password, _address(request), now)
+    except accounts.TooManyTries:
+        raise Problem(429, TOO_MANY) from None
+    if not right:
+        raise Problem(422, "That password is not right. Nothing was deleted.", password="Enter the password you sign in with.")
+    forget.delete_account(db, owner["business_id"], owner["id"], now)
+    response.delete_cookie(COOKIE["owner"], path="/")
 
 
 def month_start(now: datetime, timezone: str) -> str:
@@ -161,4 +260,26 @@ def read_job(form: JobText, owner: Owner, db: Db) -> dict:
     job = jobs.read_job(form.text)
     return {"role": job.role, "business": job.business, "duties": job.duties, "hours": agents.describe_hours(job.hours) if job.hours else None, "services": [asdict(s) for s in job.services],
             "facts": [asdict(f) for f in job.facts], "limits": job.limits, "handover": [{"when": h.when, "to": h.to} for h in job.handover], "actions": job.actions,
-            "missing": [asdict(m) for m in jobs.find_missing(job, bool(_business(db, owner)["contact_phone"]))]}
+            "missing": [asdict(m) for m in jobs.find_missing(job, bool(_business(db, owner)["contact_phone"]))], "problems": [asdict(f) for f in scan.read(form.text, "job", _business(db, owner)["name"])]}
+
+
+class Report(BaseModel):
+    about: str = Field(max_length=120)
+    kind: Literal[reports.KINDS]
+    text: str = Field(max_length=1000)
+    contact: str = Field("", max_length=120)
+
+
+@router.post("/reports")
+def send_report(form: Report, request: Request, db: Db, now: Now) -> dict:
+    """Open to anyone. The answer is always the same, so it cannot be used to find out who our customers are."""
+    about, text = form.about.strip(), form.text.strip()
+    if not about:
+        raise Problem(422, "Tell us which business or number this is about.", about="Enter a name or a phone number.")
+    if not text:
+        raise Problem(422, "Tell us what happened.", text="Write a sentence or two.")
+    try:
+        reports.send(db, about, form.kind, text, form.contact.strip(), _address(request), now)
+    except reports.TooMany as e:
+        raise Problem(429, str(e)) from None
+    return {"message": "Thank you. A person on our team will read this."}

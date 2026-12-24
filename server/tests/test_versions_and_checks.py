@@ -80,13 +80,13 @@ def test_all_three_attempts_of_every_check_must_pass(db, salon, clock):
 
 
 def test_two_owners_cannot_take_the_same_number(db, settings, clock):  # part of problem 3
-    db.execute("INSERT INTO phone_numbers (number, provider, is_demo) VALUES ('+15550100100', 'demo', 1)")
+    db.execute("INSERT INTO phone_numbers (number, provider) VALUES ('+15550100100', 'twilio')")
     owners = [accounts.add_business(db, f"Business {i}", clock()) for i in range(8)]
 
     def take(owner):
         connection = database.connect(settings.database_path)
         try:
-            return numbers.reserve(connection, owner)
+            return numbers.reserve(connection, owner, clock())
         finally:
             connection.close()
 
@@ -96,12 +96,12 @@ def test_two_owners_cannot_take_the_same_number(db, settings, clock):  # part of
 
 
 def test_a_number_can_be_given_back_only_by_its_business(db, clock):
-    db.execute("INSERT INTO phone_numbers (number, provider, is_demo) VALUES ('+15550100100', 'demo', 1)")
+    db.execute("INSERT INTO phone_numbers (number, provider) VALUES ('+15550100100', 'twilio')")
     mine, theirs = accounts.add_business(db, "Mine", clock()), accounts.add_business(db, "Theirs", clock())
-    number = numbers.reserve(db, mine)
+    number = numbers.reserve(db, mine, clock())
     assert not numbers.release(db, theirs, number["id"], clock())
     assert numbers.release(db, mine, number["id"], clock())
-    assert numbers.reserve(db, theirs) is None  # it rests first, so old callers do not reach a new business
-    clock.forward(days=8)
+    assert numbers.reserve(db, theirs, clock()) is None  # it rests first, so old callers do not reach a new business
+    clock.forward(days=31)
     numbers.wake(db, clock())
-    assert numbers.reserve(db, theirs)
+    assert numbers.reserve(db, theirs, clock())

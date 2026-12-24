@@ -5,7 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from . import jobs
+from . import jobs, scan
 from .booking import Hours
 from .db import stamp, transaction
 from .jobs import Fact, HandoverRule, Missing, Service
@@ -66,8 +66,9 @@ def from_job(name: str, business: str, job_text: str, job: jobs.Job) -> Content:
 
 
 def create(db: sqlite3.Connection, business_id: int, content: Content, now: datetime) -> int:
-    """A new agent with its first draft. Returns the version id."""
+    """A new agent with its first draft. Returns the version id, or raises scan.Blocked."""
     with transaction(db):
+        scan.check(db, business_id, content, now)
         agent = db.execute("INSERT INTO agents (business_id, created_at) VALUES (?, ?)", (business_id, stamp(now))).lastrowid
         return _add_version(db, business_id, agent, content, now)
 
@@ -79,11 +80,13 @@ def _add_version(db: sqlite3.Connection, business_id: int, agent_id: int, conten
 
 
 def save(db: sqlite3.Connection, business_id: int, agent_id: int, content: Content, now: datetime) -> int:
-    """Changes the draft, or starts a new version when the latest one is already locked."""
+    """Changes the draft, or starts a new version when the latest one is already locked. Raises scan.Blocked."""
     with transaction(db):
-        latest = db.execute("SELECT id, status FROM versions WHERE agent_id = ? AND business_id = ? ORDER BY number DESC LIMIT 1", (agent_id, business_id)).fetchone()
+        latest = db.execute("SELECT id, status, content FROM versions WHERE agent_id = ? AND business_id = ? ORDER BY number DESC LIMIT 1", (agent_id, business_id)).fetchone()
         if not latest:
             raise LookupError("No such agent")
+        scan.forget_waiting(db, business_id, Content.model_validate_json(latest["content"]), latest["status"])
+        scan.check(db, business_id, content, now)
         if latest["status"] != "draft":
             return _add_version(db, business_id, agent_id, content, now)
         db.execute("UPDATE versions SET content = ? WHERE id = ?", (content.model_dump_json(), latest["id"]))
