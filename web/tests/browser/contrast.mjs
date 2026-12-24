@@ -3,8 +3,10 @@
 import { browser, open } from './open.mjs';
 const NEED = 4.5;
 let low = 0;
-await Promise.all([1440, 1024, 390].map(async (width) => {
-  const p = await open('/', { width, reducedMotion: 'reduce', deviceScaleFactor: 1 });
+const PAGES = [['/'], ['/sign-in'], ['/admin/sign-in'], ...(process.env.LOGINS ? [['/settings', 'owner'], ['/admin', 'admin']] : [])];
+const queue = PAGES.flatMap(([path, as]) => (path === '/' ? [1440, 1024, 390] : [1440, 390]).map((width) => [path, width, as]));
+const measure = async ([path, width, as]) => {
+  const p = await open(path, { width, as, reducedMotion: 'reduce', deviceScaleFactor: 1 });
   await p.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); scrollTo(0, 0); });
   await p.waitForTimeout(300);
   const texts = await p.evaluate(() => {
@@ -40,9 +42,11 @@ await Promise.all([1440, 1024, 390].map(async (width) => {
   }, { shot, texts });
   const bad = results.filter((r) => r.ratio < NEED);
   low += bad.length;
-  console.log(`${width}: ${results.length} texts, lowest ${results[0].ratio.toFixed(2)} ("${results[0].text}")`);
+  console.log(`${path} ${width}: ${results.length} texts, lowest ${results[0].ratio.toFixed(2)} ("${results[0].text}")`);
   bad.forEach((r) => console.log(`  too low ${r.ratio.toFixed(2)}: ${r.text}`));
-}));
+  await p.close();
+};
+await Promise.all([1, 2, 3].map(async () => { while (queue.length) await measure(queue.shift()); }));
 await browser.close();
 console.log(low ? `${low} below ${NEED}` : `all text is at least ${NEED}:1`);
 process.exit(low ? 1 : 0);
