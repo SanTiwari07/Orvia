@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Switchboard | Configurable Voice Agent Project Brief</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #dce5e4; color: #18343d; font: 10.5pt/1.42 "Aptos", "Arial", sans-serif; }
+.page { width: 210mm; height: 297mm; margin: 0 auto 10mm; padding: 17mm 18mm 15mm; position: relative; overflow: hidden; background: #f8f7f2; page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+.cover { background: #102d37; color: #f8f7f2; }
+.eyebrow { color: #35b798; font: bold 9pt/1.3 "Aptos Mono", monospace; letter-spacing: 1.1pt; text-transform: uppercase; }
+h1 { font: 38pt/1.02 Georgia, serif; letter-spacing: -1.1pt; margin: 14mm 0 6mm; max-width: 160mm; }
+h2 { font: 25pt/1.08 Georgia, serif; margin: 2mm 0 6mm; letter-spacing: -.4pt; }
+h3 { color: #087360; font: bold 12.5pt/1.2 "Aptos", Arial, sans-serif; margin: 0 0 2.5mm; }
+p { margin: 0 0 3.5mm; }
+.lead { font: 15pt/1.34 Georgia, serif; max-width: 158mm; color: #d7ebe6; }
+.muted { color: #64777b; }
+.cover .muted { color: #b4c9c8; }
+.rule { height: 2px; background: #32b697; width: 100%; margin: 5mm 0 7mm; }
+.section-no { color: #d46d42; font: bold 9pt/1.2 "Aptos Mono", monospace; margin-bottom: 2mm; letter-spacing: .8pt; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+.card { background: #fff; border: 1px solid #d3dfdc; border-radius: 3mm; padding: 5mm; }
+.darkcard { background: #1a4049; border: 1px solid #39616a; border-radius: 3mm; padding: 5mm; color: #f8f7f2; }
+.callout { background: #e3f0e9; border-left: 4px solid #087360; padding: 4mm 5mm; margin: 4mm 0; }
+.warn { background: #f7e9de; border-left: 4px solid #c4613b; padding: 4mm 5mm; margin: 4mm 0; }
+.tag { display: inline-block; border-radius: 8mm; padding: 1mm 3mm; background: #dceee8; color: #075e50; font: bold 8pt "Aptos Mono", monospace; margin: 0 1mm 1mm 0; }
+.cover .tag { background: #244d53; color: #9be3cd; }
+.stat { font: 22pt Georgia, serif; color: #087360; }
+.small { font-size: 8.7pt; }
+.tiny { font-size: 7.8pt; }
+.footer { position: absolute; bottom: 7mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between; border-top: 1px solid #cbd8d5; padding-top: 2mm; color: #728488; font: 7.5pt "Aptos Mono", monospace; }
+.cover .footer { border-color: #41636b; color: #a5babb; }
+.flow { display: flex; align-items: stretch; gap: 2mm; margin: 5mm 0; }
+.node { flex: 1; border: 1px solid #9ebdb4; border-radius: 2mm; background: #fff; padding: 3.5mm 3mm; text-align: center; font-weight: bold; }
+.node em { display: block; margin-top: 1.3mm; font-style: normal; font-size: 8pt; font-weight: normal; color: #587074; }
+.arrow { align-self: center; color: #d46d42; font-size: 18pt; }
+.bar { height: 6mm; background: #dce9e4; border-radius: 3mm; overflow: hidden; margin: 2mm 0 3mm; }
+.bar span { display: block; height: 100%; background: #0d856c; border-radius: 3mm; }
+table { width: 100%; border-collapse: collapse; margin: 3mm 0; font-size: 8.6pt; }
+th { background: #183b44; color: #fff; text-align: left; padding: 2.3mm; }
+td { border-bottom: 1px solid #cfdbd7; padding: 2.3mm; vertical-align: top; }
+tr:nth-child(even) td { background: #edf3ef; }
+ul, ol { margin: 1.5mm 0 3mm; padding-left: 5mm; }
+li { margin: 0 0 1.5mm; }
+.quote { font: 16pt/1.35 Georgia, serif; color: #075e50; border-left: 3px solid #d46d42; padding: 2mm 0 2mm 5mm; margin: 5mm 0; }
+.pillrow { display:flex; gap:2mm; flex-wrap:wrap; margin:3mm 0; }
+.step { display:grid; grid-template-columns: 10mm 1fr; gap:3mm; margin:2.2mm 0; align-items:start; }
+.stepnum { width:8mm; height:8mm; border-radius:50%; background:#087360; color:white; text-align:center; padding-top:1mm; font-weight:bold; }
+.note { font-size:8pt; color:#64777b; }
+svg { max-width:100%; height:auto; }
+@media screen { .page { box-shadow: 0 4px 24px #60787855; } }
+</style>
+</head>
+<body>
+<section class="page cover">
+  <div class="eyebrow">Project vision / voice AI hackathon</div>
+  <h1>One voice engine.<br>Many useful roles.</h1>
+  <p class="lead">Your idea: give each phone number a job, a personality, approved knowledge, and clear limits, while the same core system handles the call.</p>
+  <div class="rule"></div>
+  <svg viewBox="0 0 760 250" role="img" aria-label="Three configured phone numbers connect to one shared voice engine">
+    <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#35b798"/></marker></defs>
+    <rect x="20" y="24" width="190" height="52" rx="12" fill="#1d4650" stroke="#4c7a7c"/><text x="115" y="56" text-anchor="middle" fill="#f8f7f2" font-size="18">Clinic line</text>
+    <rect x="20" y="100" width="190" height="52" rx="12" fill="#1d4650" stroke="#4c7a7c"/><text x="115" y="132" text-anchor="middle" fill="#f8f7f2" font-size="18">Dental line</text>
+    <rect x="20" y="176" width="190" height="52" rx="12" fill="#1d4650" stroke="#4c7a7c"/><text x="115" y="208" text-anchor="middle" fill="#f8f7f2" font-size="18">Character line</text>
+    <path d="M220 50 C300 50 300 110 350 125 M220 126 L350 126 M220 202 C300 202 300 145 350 130" fill="none" stroke="#35b798" stroke-width="3" marker-end="url(#arr)"/>
+    <rect x="365" y="78" width="220" height="100" rx="18" fill="#35b798"/><text x="475" y="121" text-anchor="middle" fill="#102d37" font-size="22" font-weight="bold">Shared call engine</text><text x="475" y="148" text-anchor="middle" fill="#102d37" font-size="14">speech · state · tools · handoff</text>
+    <path d="M595 128 L665 128" stroke="#35b798" stroke-width="3" marker-end="url(#arr)"/><rect x="675" y="92" width="75" height="72" rx="10" fill="#d46d42"/><text x="712" y="123" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">Useful</text><text x="712" y="143" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">outcome</text>
+  </svg>
+  <div class="pillrow"><span class="tag">Configured by number</span><span class="tag">Natural conversation</span><span class="tag">Explicit permissions</span></div>
+  <p class="muted" style="margin-top:10mm">A project brief built from your idea and the voice-experience challenges you shared.</p>
+  <div class="footer"><span>SWITCHBOARD / WORKING CONCEPT</span><span>01</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">01 / THE PRODUCT IDEA</div><h2>A configurable voice-agent platform</h2><div class="rule"></div>
+  <p class="lead" style="color:#18343d">The product is a shared engine that loads a different agent profile for each phone number.</p>
+  <div class="grid3" style="margin-top:7mm">
+    <div class="card"><div class="tag">PRACTICAL / CLINIC</div><h3 style="margin-top:3mm">Hospital assistance</h3><p>Answers approved service questions, routes callers to the right department, and hands uncertain or urgent requests to staff.</p><p class="note">Keep it administrative; do not diagnose or triage emergencies in the MVP.</p></div>
+    <div class="card"><div class="tag">PRACTICAL / DENTAL</div><h3 style="margin-top:3mm">Dental receptionist</h3><p>Answers office FAQs, checks a synthetic calendar, and records or changes an appointment request after confirmation.</p><p class="note">Best first hackathon demo: specific, easy to understand, and action oriented.</p></div>
+    <div class="card"><div class="tag">CREATIVE / CHARACTER</div><h3 style="margin-top:3mm">Biography or character line</h3><p>A caller asks questions about a public figure or speaks with a fictional persona using a curated knowledge base.</p><p class="note">A real person’s identity or voice needs authorization. Otherwise label it as a factual guide and use its own voice.</p></div>
+  </div>
+  <div class="quote">“The same system can be given a job according to the number you call.”</div>
+  <div class="callout"><b>Core value:</b> businesses configure role, facts, tone, tools, and handoff rules without rebuilding the telephone agent each time.</div>
+  <p class="muted">The platform can support practical agents and character experiences later. For the hackathon, choose one track and prove one complete caller journey.</p>
+  <div class="footer"><span>PRODUCT MODEL</span><span>02</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">02 / HOW CONFIGURATION WORKS</div><h2>One number selects one profile</h2><div class="rule"></div>
+  <div class="flow"><div class="node">Incoming number<em>Twilio DID / route</em></div><div class="arrow">→</div><div class="node">Profile lookup<em>tenant + profile version</em></div><div class="arrow">→</div><div class="node">Shared engine<em>speech + state + policy</em></div><div class="arrow">→</div><div class="node">Allowed outcome<em>answer / tool / handoff</em></div></div>
+  <h3>Each profile contains</h3>
+  <div class="grid2">
+    <div class="card"><b>Identity and behavior</b><ul><li>Role name and AI disclosure</li><li>Formality, warmth, verbosity, pace</li><li>Vocabulary, pronunciation, acknowledgement style</li><li>Supported language and hours</li></ul></div>
+    <div class="card"><b>Knowledge and authority</b><ul><li>Approved facts and retrieval sources</li><li>Allowed tools and validated arguments</li><li>Restricted topics and escalation triggers</li><li>Confirmation rules for side effects</li></ul></div>
+  </div>
+  <svg viewBox="0 0 760 205" style="margin-top:8mm" aria-label="Profile isolation diagram">
+    <rect x="12" y="20" width="225" height="150" rx="14" fill="#e2f0e9" stroke="#0d8068" stroke-width="2"/><text x="124" y="48" text-anchor="middle" font-size="18" fill="#18343d" font-weight="bold">Dental profile</text><text x="124" y="78" text-anchor="middle" font-size="14" fill="#18343d">Dental FAQs</text><text x="124" y="102" text-anchor="middle" font-size="14" fill="#18343d">Synthetic calendar</text><text x="124" y="126" text-anchor="middle" font-size="14" fill="#18343d">Appointment tool</text><text x="124" y="150" text-anchor="middle" font-size="14" fill="#18343d">Staff handoff</text>
+    <rect x="267" y="20" width="225" height="150" rx="14" fill="#fff" stroke="#d46d42" stroke-width="2"/><text x="379" y="48" text-anchor="middle" font-size="18" fill="#18343d" font-weight="bold">Shared engine</text><text x="379" y="78" text-anchor="middle" font-size="14" fill="#18343d">Conversation state</text><text x="379" y="102" text-anchor="middle" font-size="14" fill="#18343d">Turn taking</text><text x="379" y="126" text-anchor="middle" font-size="14" fill="#18343d">Tool policy</text><text x="379" y="150" text-anchor="middle" font-size="14" fill="#18343d">Auditable result</text>
+    <rect x="522" y="20" width="225" height="150" rx="14" fill="#e7eef2" stroke="#538092" stroke-width="2"/><text x="634" y="48" text-anchor="middle" font-size="18" fill="#18343d" font-weight="bold">Character profile</text><text x="634" y="78" text-anchor="middle" font-size="14" fill="#18343d">Licensed biography set</text><text x="634" y="102" text-anchor="middle" font-size="14" fill="#18343d">Own voice and identity</text><text x="634" y="126" text-anchor="middle" font-size="14" fill="#18343d">No business tools</text><text x="634" y="150" text-anchor="middle" font-size="14" fill="#18343d">Separate call context</text>
+  </svg>
+  <p class="note">The engine is reused; each profile’s knowledge, permissions, and call state stay isolated.</p>
+  <div class="footer"><span>CONFIGURATION MODEL</span><span>03</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">03 / NATURAL INTERACTION</div><h2>Naturalness is more than a human voice</h2><div class="rule"></div>
+  <p>Make the entire interaction feel responsive and coherent. Voice quality, timing, memory, turn taking, and trustworthy behavior all matter.</p>
+  <div class="grid2" style="margin-top:5mm">
+    <div class="card"><div class="tag">MOMENT TO MOMENT</div><h3 style="margin-top:2mm">Listen and respond</h3><ul><li>Reduce silence after the caller finishes speaking.</li><li>Stream speech where supported; acknowledge a lookup only while actually doing it.</li><li>Stop playback when the caller truly interrupts.</li><li>Ignore noise and brief acknowledgements when they are not new instructions.</li></ul></div>
+    <div class="card"><div class="tag">ACROSS THE CALL</div><h3 style="margin-top:2mm">Remember and adapt</h3><ul><li>Retain information already supplied and ask only for missing facts.</li><li>Handle fragments, repetition, self-correction, and topic changes.</li><li>Keep the role’s vocabulary and communication style consistent.</li><li>Respond calmly to frustration; avoid generic enthusiastic filler.</li></ul></div>
+  </div>
+  <div class="callout"><b>State beside conversation:</b> intent · collected values · source / verification status · missing details · current revision · pending action · receipt.</div>
+  <div class="warn"><b>Natural does not mean deceptive.</b> Disclose that the caller is speaking with AI at the appropriate point. Do not pretend to be a real employee or public figure.</div>
+  <svg viewBox="0 0 760 145" style="margin-top:8mm" aria-label="Conversation correction invalidates stale response">
+    <rect x="15" y="25" width="185" height="76" rx="12" fill="#e2f0e9"/><text x="107" y="55" text-anchor="middle" fill="#18343d" font-size="16" font-weight="bold">Agent is speaking</text><text x="107" y="80" text-anchor="middle" fill="#50666a" font-size="13">draft revision 1</text>
+    <path d="M200 63 L270 63" stroke="#d46d42" stroke-width="3"/><polygon points="270,63 258,56 258,70" fill="#d46d42"/><rect x="280" y="25" width="190" height="76" rx="12" fill="#f7e9de"/><text x="375" y="55" text-anchor="middle" fill="#18343d" font-size="16" font-weight="bold">Caller corrects</text><text x="375" y="80" text-anchor="middle" fill="#50666a" font-size="13">“Actually, Tuesday.”</text>
+    <path d="M470 63 L540 63" stroke="#d46d42" stroke-width="3"/><polygon points="540,63 528,56 528,70" fill="#d46d42"/><rect x="550" y="25" width="195" height="76" rx="12" fill="#183b44"/><text x="647" y="55" text-anchor="middle" fill="#fff" font-size="16" font-weight="bold">Cancel old draft</text><text x="647" y="80" text-anchor="middle" fill="#d7ebe6" font-size="13">revise → read back → confirm</text>
+  </svg>
+  <div class="footer"><span>CONVERSATION QUALITY</span><span>04</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">04 / SYSTEM ARCHITECTURE</div><h2>Separate conversation from authority</h2><div class="rule"></div>
+  <p>The model helps interpret speech and propose a next step. Deterministic server code owns tenant selection, permissions, validation, and writes.</p>
+  <svg viewBox="0 0 760 495" aria-label="Vertical architecture diagram for configurable voice agents">
+   <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="#d46d42"/></marker></defs>
+   <rect x="205" y="12" width="350" height="48" rx="10" fill="#183b44"/><text x="380" y="42" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">Caller / Twilio phone number</text>
+   <path d="M380 60 L380 82" stroke="#d46d42" stroke-width="3" marker-end="url(#a2)"/><rect x="205" y="88" width="350" height="52" rx="10" fill="#dceee8" stroke="#087360"/><text x="380" y="111" text-anchor="middle" fill="#18343d" font-size="16" font-weight="bold">Profile lookup + tenant boundary</text><text x="380" y="130" text-anchor="middle" fill="#50666a" font-size="12">resolve number, profile version, consent path</text>
+   <path d="M380 140 L380 162" stroke="#d46d42" stroke-width="3" marker-end="url(#a2)"/><rect x="205" y="168" width="350" height="58" rx="10" fill="#dceee8" stroke="#087360"/><text x="380" y="192" text-anchor="middle" fill="#18343d" font-size="16" font-weight="bold">Real-time speech layer</text><text x="380" y="212" text-anchor="middle" fill="#50666a" font-size="12">recognition · TTS · playback events · barge-in</text>
+   <path d="M380 226 L380 248" stroke="#d46d42" stroke-width="3" marker-end="url(#a2)"/><rect x="205" y="254" width="350" height="62" rx="10" fill="#e8eef0" stroke="#538092"/><text x="380" y="278" text-anchor="middle" fill="#18343d" font-size="16" font-weight="bold">Conversation manager + structured state</text><text x="380" y="300" text-anchor="middle" fill="#50666a" font-size="12">intent · known facts · correction revision · next question</text>
+   <path d="M380 316 L380 338" stroke="#d46d42" stroke-width="3" marker-end="url(#a2)"/><rect x="205" y="344" width="350" height="58" rx="10" fill="#f7e9de" stroke="#c4613b"/><text x="380" y="368" text-anchor="middle" fill="#18343d" font-size="16" font-weight="bold">Policy + tool validation</text><text x="380" y="388" text-anchor="middle" fill="#50666a" font-size="12">allow list · argument checks · confirmation · idempotency</text>
+   <path d="M380 402 L380 424" stroke="#d46d42" stroke-width="3" marker-end="url(#a2)"/><rect x="65" y="432" width="260" height="52" rx="10" fill="#dceee8" stroke="#087360"/><text x="195" y="454" text-anchor="middle" fill="#18343d" font-size="15" font-weight="bold">Profile-scoped action</text><text x="195" y="473" text-anchor="middle" fill="#50666a" font-size="12">synthetic calendar / FAQ answer</text><rect x="435" y="432" width="260" height="52" rx="10" fill="#183b44"/><text x="565" y="454" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">Receipt or human handoff</text><text x="565" y="473" text-anchor="middle" fill="#d7ebe6" font-size="12">never claim an unconfirmed write</text>
+  </svg>
+  <div class="callout small"><b>Isolation rule:</b> every read, write, transcript summary, and tool request is bound to the active profile and call. The model cannot switch tenants or create permissions.</div>
+  <div class="footer"><span>REFERENCE ARCHITECTURE / PROPOSED</span><span>05</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">05 / DEMO WALKTHROUGH</div><h2>One call judges can understand</h2><div class="rule"></div>
+  <div class="tag">RECOMMENDED TRACK 1 / DENTAL RECEPTION</div>
+  <div class="step"><div class="stepnum">1</div><div><b>Call the dental number.</b> The configured profile answers with a short, transparent greeting.</div></div>
+  <div class="step"><div class="stepnum">2</div><div><b>Ask an office question.</b> The agent answers from the approved FAQ, not a broad web guess.</div></div>
+  <div class="step"><div class="stepnum">3</div><div><b>Request an appointment change.</b> The agent checks only a fictional calendar and offers an available slot.</div></div>
+  <div class="step"><div class="stepnum">4</div><div><b>Interrupt and correct it.</b> The old response stops; the agent carries forward known details and changes only the corrected value.</div></div>
+  <div class="step"><div class="stepnum">5</div><div><b>Confirm once.</b> The server validates the action, stores one request, and returns a receipt.</div></div>
+  <div class="step"><div class="stepnum">6</div><div><b>Ask outside scope.</b> The agent avoids medical advice and offers the configured staff handoff.</div></div>
+  <svg viewBox="0 0 760 195" style="margin:5mm 0" aria-label="Demo screen before and after appointment request">
+    <rect x="14" y="15" width="350" height="165" rx="12" fill="#fff" stroke="#b9ccc6" stroke-width="2"/><text x="35" y="45" fill="#18343d" font-size="17" font-weight="bold">BEFORE CALL</text><rect x="35" y="62" width="308" height="31" rx="5" fill="#eaf2ee"/><text x="48" y="83" fill="#18343d" font-size="14">Dental profile / demo data</text><text x="45" y="122" fill="#50666a" font-size="14">09:30 booked</text><text x="45" y="151" fill="#50666a" font-size="14">10:00 available</text>
+    <path d="M375 97 L418 97" stroke="#d46d42" stroke-width="4"/><polygon points="418,97 404,89 404,105" fill="#d46d42"/>
+    <rect x="430" y="15" width="316" height="165" rx="12" fill="#183b44"/><text x="452" y="45" fill="#fff" font-size="17" font-weight="bold">AFTER CONFIRMATION</text><text x="452" y="81" fill="#9be3cd" font-size="14">One request saved</text><text x="452" y="108" fill="#fff" font-size="14">10:00 appointment requested</text><text x="452" y="135" fill="#fff" font-size="14">Tenant: Dental profile</text><text x="452" y="162" fill="#d7ebe6" font-size="13">Receipt: demo-1042</text>
+  </svg>
+  <div class="warn"><b>Show the real thing:</b> live phone audio, real Twilio path, actual saved demo record. Label the calendar and records synthetic; don’t present a storyboard or prerecorded trace as a live integration.</div>
+  <div class="footer"><span>DEMO STORY</span><span>06</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">06 / PERSONALITY CONFIGURATION</div><h2>Different behavior, same engine</h2><div class="rule"></div>
+  <p>A profile should describe observable conversation behavior, not simply add adjectives to a system prompt.</p>
+  <div class="grid2" style="margin-top:5mm">
+    <div class="card"><div class="tag">RECEPTIONIST / MAYA</div><h3 style="margin-top:3mm">Clear and composed</h3><p>Short explanations, calm pace, precise dates, polite but not gushy acknowledgements.</p><div class="small">Formality</div><div class="bar"><span style="width:72%"></span></div><div class="small">Warmth</div><div class="bar"><span style="width:78%"></span></div><div class="small">Verbosity</div><div class="bar"><span style="width:32%"></span></div></div>
+    <div class="card"><div class="tag">TECH SUPPORT / DANIEL</div><h3 style="margin-top:3mm">Patient and systematic</h3><p>One diagnostic question at a time, careful recaps, exact technical terms when useful.</p><div class="small">Formality</div><div class="bar"><span style="width:64%"></span></div><div class="small">Warmth</div><div class="bar"><span style="width:68%"></span></div><div class="small">Verbosity</div><div class="bar"><span style="width:52%"></span></div></div>
+  </div>
+  <div class="card" style="margin-top:5mm;background:#183b44;color:#fff"><h3 style="color:#9be3cd">Illustrative profile schema</h3><pre style="font:8.6pt/1.4 'Courier New',monospace;white-space:pre-wrap;margin:0">role: Dental receptionist
+identity: {name: Maya, disclose_ai: true}
+style: {formality: 0.7, warmth: 0.8, verbosity: 0.3, pace: 1.0}
+knowledge: [dental_faq_v3]
+tools: [check_demo_calendar, request_change]
+limits: [no_diagnosis, no_emergency_triage]
+escalate: [uncertainty, urgent_symptoms, tool_failure]
+confirm_before: [appointment_change]</pre></div>
+  <div class="callout"><b>Important:</b> the numeric settings are examples. Define what each value changes, then test whether callers notice and prefer that behavior.</div>
+  <p class="muted">A character can have a more playful or theatrical style, but the system still needs stable facts, explicit identity, and boundaries. Voice style must not override truth or authority.</p>
+  <div class="footer"><span>PROFILE DESIGN</span><span>07</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">07 / SAFETY AND TRUST</div><h2>Sound natural. Stay inside authority.</h2><div class="rule"></div>
+  <div class="grid2">
+    <div class="card"><h3>Knowledge boundaries</h3><ul><li>Use the active profile’s approved knowledge.</li><li>Say when a fact is missing or unverified.</li><li>Keep documented facts distinct from model-generated wording.</li><li>Never invent first-person memories or opinions for a real person.</li></ul></div>
+    <div class="card"><h3>Action boundaries</h3><ul><li>Allow-list tools by profile.</li><li>Validate all values and tenant scope on the server.</li><li>Confirm meaningful side effects before committing.</li><li>Use idempotency; return the stored receipt after retries.</li></ul></div>
+    <div class="card"><h3>Call recovery</h3><ul><li>Bound API waits and retries.</li><li>Cancel obsolete model work after corrections.</li><li>Detect loops and offer a person or exit.</li><li>On disconnect, check existing state before retrying an action.</li></ul></div>
+    <div class="card"><h3>Privacy and identity</h3><ul><li>Separate every tenant’s call state and knowledge.</li><li>Keep secrets server-side and logs minimal.</li><li>Disclose AI use; don’t imply a human is speaking.</li><li>Use synthetic health and appointment records for the demo.</li></ul></div>
+  </div>
+  <div class="warn" style="margin-top:6mm"><b>Celebrity direction:</b> an “Amitabh Bachchan line” is not a safe demo concept without authorization to use the person’s identity and voice. A safer version is a fictional persona, or a clearly labeled factual biography guide in its own voice, with sourced public facts and no claim to speak as him.</div>
+  <div class="quote">When the agent is unsure, a smooth handoff is a successful behavior.</div>
+  <div class="footer"><span>TRUST MODEL</span><span>08</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">08 / TESTING AND MEASUREMENT</div><h2>Measure the whole caller outcome</h2><div class="rule"></div>
+  <p>Voice quality matters, but the release decision should include task success, stale actions, failures, and whether the caller understood the next step.</p>
+  <table><thead><tr><th>Area</th><th>Measure</th><th>Release question</th></tr></thead><tbody>
+   <tr><td>Latency</td><td>End of caller speech → first intelligible audio; median, p95, sample size and timeouts.</td><td>Does the response feel prompt on simple and tool-based turns?</td></tr>
+   <tr><td>Interruption</td><td>Barge-in detection / playback stop delay; stale speech count.</td><td>Does old output stop before it can confuse the caller?</td></tr>
+   <tr><td>Memory</td><td>Required details retained; redundant questions.</td><td>Does it remember the date after asking for a time?</td></tr>
+   <tr><td>Correctness</td><td>Grounded answer rate; wrong, duplicate, premature and cross-profile writes.</td><td>Can every action be traced to caller input and an allowed tool?</td></tr>
+   <tr><td>Recovery</td><td>Safe outcomes after model, API, network, and caller misunderstandings.</td><td>Does failure lead to a useful retry, receipt, handoff, or clear stop?</td></tr>
+   <tr><td>Naturalness</td><td>Unnecessary repetition, filler rate, and role consistency.</td><td>Does it sound like this configured role without acting human?</td></tr>
+  </tbody></table>
+  <div class="grid2" style="margin-top:5mm"><div class="callout"><b>Test conditions</b><br>Different accents, speaking rates, background noise, overlapping speech, short acknowledgements, corrections, and supported languages.</div><div class="warn"><b>Non-negotiable safety target</b><br>Zero unintended, stale, duplicate, or cross-tenant writes in the release test set. Report the denominator and every failure.</div></div>
+  <p class="note">Word error rate can diagnose speech recognition, but it does not measure successful task completion. Keep raw audio and identifying details out of public test files.</p>
+  <div class="footer"><span>QUALITY FRAMEWORK</span><span>09</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">09 / HACKATHON MVP</div><h2>Show one job, then prove reuse</h2><div class="rule"></div>
+  <div class="grid2">
+    <div class="darkcard"><div class="eyebrow">MVP / TRACK 1</div><h3 style="color:#9be3cd;margin-top:2mm">Dental receptionist</h3><p>One inbound call, one FAQ source, a fictional calendar, one confirmed appointment request, and a clear handoff for anything clinical or uncertain.</p><p><b>Platform proof:</b> a second profile loads different content and limits through the same engine.</p></div>
+    <div class="card"><h3>Leave out of the first build</h3><ul><li>Real patient data or clinic integrations</li><li>Diagnosis, prescriptions, emergency triage</li><li>Many unrelated verticals</li><li>Celebrity voice or identity without authorization</li><li>Complex agent-to-agent routing</li></ul></div>
+  </div>
+  <h3 style="margin-top:7mm">Suggested build sequence</h3>
+  <div class="flow"><div class="node">1 / profiles<em>number routing + isolation</em></div><div class="arrow">→</div><div class="node">2 / one call<em>FAQ + synthetic action</em></div><div class="arrow">→</div><div class="node">3 / natural turns<em>state + correction + cancel</em></div><div class="arrow">→</div><div class="node">4 / trust<em>confirm + handoff + receipt</em></div></div>
+  <div class="grid3" style="margin-top:6mm"><div class="card"><div class="stat">1</div><b>Caller</b><p class="small">Dental patient</p></div><div class="card"><div class="stat">1</div><b>Verified outcome</b><p class="small">Appointment request saved once</p></div><div class="card"><div class="stat">2</div><b>Profiles</b><p class="small">Dental plus a second isolated configuration</p></div></div>
+  <div class="warn"><b>Why this scope:</b> “platform for every possible agent” is difficult to judge. A live, complete call plus an isolated second profile makes the reuse claim tangible.</div>
+  <div class="footer"><span>HACKATHON SCOPE</span><span>10</span></div>
+</section>
+
+<section class="page">
+  <div class="section-no">10 / DECISIONS AND NEXT STEPS</div><h2>Keep the vision. Validate the first job.</h2><div class="rule"></div>
+  <div class="quote">Human-like conversational behavior.<br>Machine-like operational precision.</div>
+  <h3>Decision gates</h3>
+  <div class="step"><div class="stepnum">1</div><div>Find a receptionist or office worker who can name a repetitive call and explain what a correct result looks like.</div></div>
+  <div class="step"><div class="stepnum">2</div><div>Check that the existing phone process or website does not already solve it well enough.</div></div>
+  <div class="step"><div class="stepnum">3</div><div>Keep the data synthetic and define the exact tool permission, confirmation, handoff, and receipt.</div></div>
+  <div class="step"><div class="stepnum">4</div><div>Build the dental call first; use the second profile only to prove configuration reuse and isolation.</div></div>
+  <div class="step"><div class="stepnum">5</div><div>Move toward the celebrity/character direction only with a clear Track 2 plan and rights to the identity being represented.</div></div>
+  <div class="card" style="margin-top:7mm"><h3>Open choices for the team</h3><ol><li>Dental office, general clinic administration, or a different first workflow?</li><li>Is Track 1 the initial submission, with character experiences saved for a separate direction?</li><li>What will the second profile prove: different FAQs, different permitted tools, or a different communication style?</li><li>Who can validate the first job, and what evidence would make us change course?</li></ol></div>
+  <p class="muted" style="margin-top:8mm">The platform is the long-term idea. The first caller journey is the proof.</p>
+  <div class="footer"><span>PROJECT BRIEF / WORKING DIRECTION</span><span>11</span></div>
+</section>
+</body></html>
