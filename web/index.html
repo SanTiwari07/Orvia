@@ -3,17 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Prepare, test and run phone agents. Nothing answers a call until it has passed the release gate." />
-    <meta name="theme-color" content="#0f2d36" />
+    <title>%BRAND%: an AI receptionist for your business</title>
+    <meta name="description" content="Hire an AI receptionist, explain the job and give it a number. It has to pass its safety checks before it answers a call." />
+    <meta name="theme-color" content="#F8F9FF" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <title>Switchboard</title>
-    <script>
-      (() => {
-        const t = localStorage.getItem('switchboard-theme') || 'system';
-        const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.classList.toggle('dark', dark);
-      })();
-    </script>
+    <link rel="preload" href="/node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>

@@ -1,12 +1,15 @@
 import { Link } from 'react-router';
+import { Logo } from '@/ui/Logo';
 import { btn } from '@/ui/kit';
 
-export function NotFound({ what = 'page' }: { what?: string }) {
+export function NotFound() {
   return (
-    <div className="mx-auto flex min-h-[50dvh] max-w-lg flex-col items-start justify-center gap-2 px-4">
-      <h1 className="text-2xl font-semibold">This {what} isn’t connected</h1>
-      <p className="text-ink-2">It may have been removed, or the address has a typo.</p>
-      <Link to="/app" className={btn('primary', 'mt-4')}>Go to overview</Link>
-    </div>
+    <main className="grid min-h-dvh place-content-center justify-items-start gap-3 px-6">
+      <title>Page not found</title>
+      <Logo />
+      <h1 className="mt-6 text-3xl font-bold tracking-[-0.035em]">There’s no page here</h1>
+      <p className="max-w-[44ch] text-lg text-ink-2">The address may be mistyped, or the page has moved.</p>
+      <Link to="/" className={btn('primary', 'btn-lg mt-4')}>Go to the home page</Link>
+    </main>
   );
 }
