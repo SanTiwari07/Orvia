@@ -1,10 +1,53 @@
-# Twilio Voice AI Hackathon research
+# Orvia
+
+**Hire an AI receptionist that has to prove it can do the job before it answers your phone.**
+
+A business owner explains the job, chooses a voice and gives the agent a phone number. No agent goes live until it passes its safety checks. Built for the Twilio Voice AI Hackathon.
+
+![The Orvia landing page](docs/screenshots/stage-1/desktop-first-view.jpg)
+
+## Start here
+
+| You want to | Read |
+|---|---|
+| Know what is done and what is next | **[Where we are](docs/STATUS.md)** |
+| Work on animations and look (Sanskar) | **[Animation guide](docs/ANIMATION_HANDOVER.md)** |
+| Understand the whole product | [Master plan](brand/PROJECT_MASTER_PLAN.md) |
+| See every decision and stage | [Stage 0 plan](docs/STAGE_0_PLAN.md) |
+| Match the look | [Reference image](brand/reference.png), [design](brand/design.md), [motion](brand/motion.md) |
+
+## Run it
+
+You need Node.js 22.12 or newer.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Then open http://localhost:5180. Today this shows the landing page. Real calls, hiring and logins come in later stages.
+
+## What is in the repository
+
+| Folder | What it holds |
+|---|---|
+| `brand/` | The master plan, reference image, design and motion guides, logos and product name |
+| `docs/` | Progress, plans and handover notes |
+| `web/` | The website |
+| `team/`, `strategy/`, `evidence/`, `source/`, `output/` | Earlier research |
+
+---
+
+## Earlier research
+
+From 21 December, before we chose Orvia. Useful background, but **not what we are building now**.
 
 **21 December 2026** · [Open the 45-page PDF](output/pdf/Twilio_Voice_AI_Research.pdf) · [Download the complete pack](https://github.com/SanTiwari07/TwilioHackathon/raw/refs/heads/main/output/Twilio_Voice_AI_Research_Pack.zip) · [Official event](https://twilio.devpost.com/)
 
 Extract the ZIP and open [START_HERE.html](START_HERE.html) in a browser. The local research tools need no account, server or installation. GitHub may display the HTML source instead of the interactive page. External sources may require internet access or sign-in.
 
-## What to build
+### What the research suggested building
 
 **Second Pickup, Track 1.** A volunteer corrects twelve boxes to ten while the agent is speaking. The agent verifies six marked Oak and four marked Cedar, then files one shortage. Dispatch can inspect the original plan and see that Cedar’s four were protected. [Try the offline storyboard](team/Call_Rehearsal.html).
 
@@ -12,7 +55,7 @@ First confirm that a coordinator has encountered this ambiguity repeatedly, that
 
 The planning case assumes two students with 32 hours each. No registration, funding, phone provisioning, live calls, interviews, deployment or submission has been performed. Public posts inform practice questions. They cannot establish anyone’s private preferences. The rehearsal illustrates behavior without audio or Twilio.
 
-## Working files
+### Working files
 
 | Need | File | Report |
 |---|---|---|
@@ -26,7 +69,7 @@ The planning case assumes two students with 32 hours each. No registration, fund
 
 The PDF includes 16 CSV attachments. Their standalone copies work with viewers that hide attachments. Nine Twitter or X items rely on public copies or an embedded post. Original links are supplied. Six LinkedIn posts and seven Devpost exchanges have separate entries. No private chat was accessed. The [supplied research brief](source/Research%20master%20prompt.md) is preserved.
 
-## Reproduce the work
+### Reproduce the work
 
 Use Python 3.12 from the root. The measurement command reports **INCOMPLETE** until real first-run results are supplied. Local reference checks and arithmetic need no API key.
 
