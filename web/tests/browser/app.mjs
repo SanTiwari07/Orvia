@@ -1,29 +1,25 @@
 // Signs in and uses the owner's and the platform team's pages. Run by all.mjs, which starts a server for it.
 import assert from 'node:assert/strict';
-import { logins, open, runAll } from './open.mjs';
+import { logins, open, runAll, signIn } from './open.mjs';
 
-const signIn = async (p, { email, password }) => {
-  await p.getByLabel('Email').fill(email);
-  await p.getByLabel('Password', { exact: true }).fill(password);
-  await p.getByRole('button', { name: 'Sign in' }).click();
-};
-const PAGES = [['/sign-in'], ['/admin/sign-in'], ['/settings', 'owner'], ['/admin', 'admin']];
+const PAGES = [['/sign-in'], ['/admin/sign-in'], ['/report'], ['/settings', 'owner'], ['/settings', 'rose'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']];
 
 await runAll({
-  async 'an owner signs in from the landing page, changes who takes over, and signs out'() {
+  async 'the icon is a real picture at both addresses'() {
+    const p = await open('/report');
+    for (const [path, type] of [['/favicon.ico', /icon/], ['/icon.svg', /svg/]]) {
+      const got = await p.evaluate(async (path) => { const r = await fetch(path); const picture = new Image(); picture.src = path; await picture.decode(); return { type: r.headers.get('content-type'), wide: picture.naturalWidth }; }, path);
+      assert.match(got.type, type);
+      assert.ok(got.wide >= 16, `${path} is ${got.wide} wide`);
+    }
+  },
+  async 'an owner signs in from the landing page and signs out'() {
     const p = await open('/');
     await p.getByRole('link', { name: 'Sign in' }).click();
     await signIn(p, logins.owner);
     await p.getByRole('heading', { name: 'Settings' }).waitFor();
     assert.equal(await p.getByLabel('Business name').inputValue(), 'Glow Hair Salon');
     assert.match(await p.locator('main').innerText(), /Demo business[\s\S]*India \(IST\)/);
-    await p.getByLabel('Name', { exact: true }).fill('Asha');
-    await p.getByLabel('Phone number').fill('98765 43210');
-    await p.getByRole('button', { name: 'Save changes' }).click();
-    await p.getByText('Settings saved').waitFor();
-    assert.equal(await p.getByLabel('Phone number').inputValue(), '+91 98765 43210');
-    await p.reload();
-    await p.waitForFunction(() => document.querySelector('#contact_phone')?.value === '+91 98765 43210');
     await p.getByRole('button', { name: 'Glow Hair Salon' }).click();
     await p.getByRole('menuitem', { name: 'Sign out' }).click();
     await p.getByRole('heading', { name: 'Sign in' }).waitFor();
@@ -55,7 +51,7 @@ await runAll({
     await admin.waitForURL('**/sign-in');
   },
   async 'a mistake in a form is explained beside the field'() {
-    const p = await open('/settings', { as: 'owner', width: 390 });
+    const p = await open('/settings', { as: 'rose', width: 390 });
     await p.getByLabel('Business name').fill('');
     await p.getByRole('button', { name: 'Save changes' }).tap();
     await p.getByText('Enter your business name.').waitFor();

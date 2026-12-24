@@ -7,19 +7,20 @@ import { Logo } from './Logo';
 import { btn, Button, Menu } from './kit';
 
 /** The frame around every signed-in page. */
-export function Shell({ area, name, children }: { area: Area; name?: string; children: ReactNode }) {
+export function Shell({ area, name, menu, children }: { area: Area; name?: string; menu?: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const signOut = () => api(area, '/sign-out', { method: 'POST' }).then(() => navigate(signInPath[area], { replace: true }), (e: ApiError) => toast.error(e.message));
   return (
     <div className="min-h-dvh bg-surface">
       <header className="border-b border-line bg-canvas">
-        <div className="wrap flex h-16 items-center justify-between gap-4">
+        <div className="wrap grid min-h-16 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 md:flex md:justify-between">
           <Link to={homePath[area]} className="flex items-center gap-3 rounded-lg">
             <Logo size={34} />
             {area === 'admin' && <span className="whitespace-nowrap rounded-full bg-night px-2.5 py-0.5 text-sm font-medium text-white">Admin</span>}
           </Link>
+          {menu}
           <Menu
-            trigger={<button type="button" className={btn('quiet', 'min-w-0 shrink! max-w-[60%]')}><span className="truncate">{name ?? 'Account'}</span><ChevronDown /></button>}
+            trigger={<button type="button" className={btn('quiet', '-mr-4 my-3 min-w-0 max-w-full shrink! justify-self-end md:max-w-56')}><span className="truncate">{name ?? 'Account'}</span><ChevronDown /></button>}
             items={[{ label: 'Sign out', icon: <LogOut />, onSelect: signOut }]}
           />
         </div>
