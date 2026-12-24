@@ -12,7 +12,7 @@ Updated 24 December 2026. **This page is the tracker.** Update it at the end of 
 | **5** | Twilio: browser and phone calls, interruptions, handover | Not started. Needs Twilio credits |
 | **6** | Owner's home, calls, "Needs you", usage, second agent | Not started |
 | **7** | Admin area, cost, security review, one start command, licence | Not started |
-| **Animation pass** | Every animation, plus overall look and feel | **Sanskar.** Planned after the stages, done in one go |
+| **Animation pass** | Every animation, plus overall look and feel | **Sanskar.** Planned after the stages, done in one go. Tracked in [the animation issue](https://github.com/SanTiwari07/TwilioHackathon/issues/4) |
 
 Dates and "done when" rules are in [section 21 of the master plan](../brand/PROJECT_MASTER_PLAN.md#21-build-plan). New features stop on **17 January**, and we submit by **23 January, 8 pm**.
 
