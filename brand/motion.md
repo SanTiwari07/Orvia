@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: CallFlow Motion System
+name: Orvia Motion System
 description: A quiet, fluid motion language for a premium voice-agent platform. Motion should make the interface feel responsive, alive, and carefully crafted without becoming distracting. The signature interaction is the hero showcase card: it gently rotates and shifts as the visitor scrolls, creating a sense of depth while remaining readable and controlled.
 
 principles:
@@ -86,7 +86,7 @@ motion:
 
 ## Overview
 
-CallFlow's motion language is **soft, deliberate, and quietly expressive**. The interface should feel as if it has been carefully composed: sections arrive with a little breathing room, cards respond gently to pointer movement, controls acknowledge every interaction, and the voice visualisation gives the product a subtle sense of life.
+Orvia's motion language is **soft, deliberate, and quietly expressive**. The interface should feel as if it has been carefully composed: sections arrive with a little breathing room, cards respond gently to pointer movement, controls acknowledge every interaction, and the voice visualisation gives the product a subtle sense of life.
 
 Motion is not an ornament layer added after the UI is complete. It is part of the interaction design. Every transition should help communicate hierarchy, state, spatial relationships, or feedback.
 

@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: CallFlow Design System
+name: Orvia Design System
 description: A polished voice-agent platform design language — a cool, luminous SaaS interface built around crisp white surfaces, soft lavender-blue atmosphere, confident violet actions, deep ink typography, and carefully controlled voice visualisations. The product chrome stays calm and precise while audio elements provide the personality.
 
 colors:
@@ -279,7 +279,7 @@ components:
 
 ## Overview
 
-CallFlow should feel like a capable, modern voice platform: clear enough to understand immediately, refined enough to trust with business conversations, and flexible enough to support many kinds of teams. Its visual language is built around a cool near-white canvas, crisp white surfaces, deep ink typography, and a confident violet action colour. A restrained blue accent adds depth, while green, amber, and red are reserved for operational status.
+Orvia should feel like a capable, modern voice platform: clear enough to understand immediately, refined enough to trust with business conversations, and flexible enough to support many kinds of teams. Its visual language is built around a cool near-white canvas, crisp white surfaces, deep ink typography, and a confident violet action colour. A restrained blue accent adds depth, while green, amber, and red are reserved for operational status.
 
 The approved landing-page direction uses an airy two-column hero. On the left, a compact eyebrow, large two-line headline, concise supporting copy, and paired calls to action establish the product. On the right, a floating call-preview panel gives the abstract platform a tangible focal point: an agent identity, call state, duration, waveform, and familiar call controls. Soft lavender and blue atmospheric shapes sit behind this panel, but the content remains legible and the interface chrome stays quiet.
 
@@ -348,7 +348,7 @@ Use **Inter** throughout the product, with a system fallback stack of `Inter, -a
 | `{typography.eyebrow}` | 11px | 650 | 1.35 | +0.55px | Badges and uppercase labels |
 
 ### Principles
-CallFlow's type voice is **confident, compact, and highly legible**. Display headings use strong weight and negative tracking, but should remain readable and should not wrap into awkward single-word lines. Body copy uses a relaxed line-height. Dense application screens should favour clarity over oversized typography.
+Orvia's type voice is **confident, compact, and highly legible**. Display headings use strong weight and negative tracking, but should remain readable and should not wrap into awkward single-word lines. Body copy uses a relaxed line-height. Dense application screens should favour clarity over oversized typography.
 
 ### Responsive Type
 On smaller screens, scale display and heading tokens down rather than allowing the desktop hero scale to overflow. Maintain readable body text; do not reduce core interface copy below 13px.
@@ -395,7 +395,7 @@ The call-preview card should remain a focal point but must not crowd the hero co
 | 1 — Soft | `0 8px 24px rgba(32, 38, 74, 0.06)` | Hovered cards, floating call preview, dropdowns |
 | 2 — Elevated | `0 18px 48px rgba(32, 38, 74, 0.12)` | Modals, popovers, important overlays |
 
-CallFlow's elevation is **soft and controlled**. A card should not look like it is floating unless its interaction or hierarchy justifies it. The hero call-preview panel may use a layered shadow and translucent white surface, but ordinary application cards should rely on a hairline border.
+Orvia's elevation is **soft and controlled**. A card should not look like it is floating unless its interaction or hierarchy justifies it. The hero call-preview panel may use a layered shadow and translucent white surface, but ordinary application cards should rely on a hairline border.
 
 ### Decorative Depth
 The landing hero may use a pale blue-violet gradient wash and a small number of blurred atmospheric shapes behind the call preview. The waveform is the primary decorative motif because it directly relates to voice. Avoid unrelated floating orbs, excessive glow, and animated particles.
@@ -423,7 +423,7 @@ Use larger radii for larger surfaces, not for every element. Inputs and compact 
 
 **`nav-bar`** — Marketing top navigation
 - Cool canvas `{colors.canvas}` with `{colors.ink}` links at `{typography.body-md}`. Brand mark and wordmark sit left; navigation links sit centrally; theme control and primary CTA sit right. Use a subtle active underline or text-colour change. Condense to a mobile menu on narrow screens.
-- The working name “CallFlow” must be stored centrally so it can be replaced after naming is finalised.
+- The name “Orvia” must be read from one config value.
 
 **`app-sidebar`** — Product navigation
 - White surface `{colors.surface}`, muted text `{colors.ink-secondary}`, compact vertical spacing. Includes workspace / brand area, primary navigation, and a lower settings / profile region.
@@ -568,7 +568,7 @@ Handoff is a core product capability. The configuration should cover when to han
 
 ## Content & Voice
 
-CallFlow's interface copy should be concise, direct, and specific.
+Orvia's interface copy should be concise, direct, and specific.
 
 ### Voice and Tone
 - Professional, not stiff.
