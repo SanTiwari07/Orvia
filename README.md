@@ -18,15 +18,24 @@ A business owner explains the job, chooses a voice and gives the agent a phone n
 
 ## Run it
 
-You need Node.js 22.12 or newer.
+You need Python 3.12 or newer and Node.js 22.12 or newer. No accounts or keys.
 
 ```bash
-cd web
-npm install
-npm run dev
+python3 run.py
 ```
 
-Then open http://localhost:5180. Today this shows the landing page. Real calls, hiring and logins come in later stages.
+Then open http://localhost:8000. The first start installs everything, so it takes longer.
+
+| Command | What it does |
+|---|---|
+| `python3 run.py demo` | Adds a demo salon with an owner login and an admin login, and tells you which file they are in |
+| `python3 run.py example-call` | Plays the call where Riya says "Tuesday, no, Friday", and shows what was saved |
+| `python3 run.py test` | Runs every test. The browser tests need Google Chrome |
+| `python3 run.py help` | Lists every command |
+
+Sign in at `/sign-in` as an owner, or `/admin/sign-in` as the platform team. Settings are optional and explained in [.env.example](.env.example).
+
+You cannot talk to an agent yet. Voice comes in stage 3.
 
 ## What is in the repository
 
@@ -34,6 +43,7 @@ Then open http://localhost:5180. Today this shows the landing page. Real calls, 
 |---|---|
 | `brand/` | The master plan, reference image, design and motion guides, logos and product name |
 | `docs/` | Progress, plans and handover notes |
+| `server/` | The server: logins, database, conversation engine and safety rules |
 | `web/` | The website |
 | `team/`, `strategy/`, `evidence/`, `source/`, `output/` | Earlier research |
 

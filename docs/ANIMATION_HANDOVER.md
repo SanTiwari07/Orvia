@@ -17,7 +17,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5180. The shared parts are at http://localhost:5180/design.
+Open http://localhost:5180. The shared parts are at http://localhost:5180/design. Changes show at once.
+
+To see the signed-in pages too, follow [Run it](../README.md#run-it) in the main folder.
 
 The logo intro plays once per visit. Open a new tab to see it again.
 
@@ -81,15 +83,19 @@ There is no animation library yet. Everything is CSS plus a small amount of Reac
 
 ## Check your work
 
-With `npm run dev` running, open a second terminal in `web`:
+**While you work on the landing page,** keep `npm run dev` running and open a second terminal in `web`:
 
 ```bash
-npm test
-npm run check:browser
-npm run build
+node tests/browser/landing.mjs
 ```
 
-The browser check needs Chrome installed. It covers the controls, links, keyboard use, 17 screen widths, layout jumps, reduced motion, accessibility and contrast. If you change something on purpose and a test complains, update the test in the same pull request and say why.
+**Before you open a pull request,** run everything from the main folder:
+
+```bash
+python3 run.py test
+```
+
+Both need Chrome installed. Together they cover the controls, links, keyboard use, 17 screen widths, layout jumps, reduced motion, accessibility and contrast. If you change something on purpose and a test complains, update the test in the same pull request and say why.
 
 Also look at it yourself at 390 and 1440 pixels, next to `brand/reference.png`.
 
