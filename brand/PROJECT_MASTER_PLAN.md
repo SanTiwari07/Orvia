@@ -1,11 +1,12 @@
-# AI Receptionist Platform: Master Plan
+# Orvia: Master Plan
 
 | | |
 |---|---|
-| **Working name** | CallFlow (placeholder, stored in one config value until the team decides) |
+| **Name** | Orvia, read from one config value. The planned domain is orvia.ai. Do not link to it yet |
 | **Built for** | Twilio Voice AI Hackathon 2026–27, Track 1: Voice AI Agent |
 | **Team** | Three people |
-| **Written** | 24 December 2026 |
+| **Written** | 24 December 2026. Updated the same day after the Stage 0 review |
+| **If files disagree** | The build prompt, this plan, `reference.png`, `design.md`, then `motion.md` |
 | **Replaces** | The earlier project brief and visual plan, wherever they disagree with this file |
 
 **How to read the labels**
@@ -35,7 +36,7 @@
 14. [Frontend](#14-frontend)
 15. [UI and UX design](#15-ui-and-ux-design)
 16. [Security and privacy](#16-security-and-privacy)
-17. [Revenue system](#17-revenue-system)
+17. [Usage and spending](#17-usage-and-spending)
 18. [Challenges and answers](#18-challenges-and-answers)
 19. [Testing](#19-testing)
 20. [Hackathon requirements](#20-hackathon-requirements)
@@ -48,7 +49,7 @@
 
 ## 1. The idea
 
-A business owner hires an AI receptionist, explains the job, and gives it a phone number. The agent answers whenever someone calls that number. The owner sees the results, not the machinery.
+A business owner hires an AI receptionist, explains the job, chooses its voice, and gives it a phone number. The agent answers whenever someone calls that number. No agent goes live until it passes its safety checks. The owner sees the results, not the machinery.
 
 **One line:** Hire an AI receptionist that has to prove it can do the job before it answers your phone.
 
@@ -58,7 +59,7 @@ Small businesses miss calls when staff are busy. AI phone agents exist, but an o
 
 ### Our answer
 
-1. **Hire.** Describe the job in plain words.
+1. **Hire.** Describe the job by speaking or typing, then choose a voice.
 2. **Check.** The agent must pass required safety checks. Failing one keeps it off the phone.
 3. **Assign a number.** The platform provides one, or the owner forwards their own.
 4. **See results.** Bookings, messages and callbacks appear on a simple dashboard.
@@ -93,7 +94,7 @@ Creating agents and running test calls are not new. Existing builders and testin
 | Sam | Suppliers and deliveries | D |
 | Nina | Feedback and complaints | E |
 
-The hackathon demo uses **two** agents, a clinic front desk and order support. The same screens work for five.
+The hackathon demo uses **two** agents, a salon front desk that takes bookings, and order support that never gives refunds. The same screens work for five.
 
 ---
 
@@ -124,7 +125,21 @@ Checked by using the site at `localhost:5180` on 24 December.
 | 8 | Columns in the Agents list do not line up | Fix the grid |
 | 9 | Circuit and cable visuals confuse the main task | Remove them everywhere |
 
-**Worth keeping:** the live preview while hiring, the try-it screen, clear pass and fail results, the call page, the handoff summary and the plain number list already used at phone size.
+### More problems, from hiring a second test agent with the section 8 job text
+
+| # | Problem | Fix |
+|---|---|---|
+| 10 | Every sentence became a duty, including "You are the receptionist for my hair salon" | Only real tasks become duties |
+| 11 | "If someone is angry, send the call to me" was split into two broken duties | It becomes one handover rule |
+| 12 | Missing prices and a missing owner contact were never pointed out | List both before the owner continues |
+| 13 | A question in the middle of a booking got "Sorry, I did not catch that" and the same list of times | Answer the question, then return to the booking |
+| 14 | An angry caller never triggered a handover | Follow the handover rule |
+| 15 | The facts check passed with no facts to check | A check with nothing to test fails and says why |
+| 16 | Invented callers and simulated scores sat beside the real agent | Sample data stays in a labelled demo business |
+
+**Worth keeping:** the live preview while hiring, clear pass and fail results, the call page, the handoff summary and the plain number list already used at phone size.
+
+**Removed:** the typed try-it chat. People talk to agents by voice only.
 
 ---
 
@@ -133,7 +148,13 @@ Checked by using the site at `localhost:5180` on 24 December.
 ### [Now]
 
 - Owner login and admin login, separated by the server
-- Hiring flow from job description to live
+- Hiring flow from job description to live, including a voice step
+- Describing the job by speaking, with the words shown so they can be corrected
+- Voice-only calls with an agent. Nobody types to an agent anywhere
+- At least six clearly different voices, saved with the agent version
+- One conversation engine behind three channels (section 11)
+- One setup command that connects Twilio with no code changes (section 12)
+- A listening test, scored by a person (section 19)
 - Two working agents with different knowledge and permissions
 - Required checks that block going live
 - Number assignment from a small set we own
@@ -142,22 +163,26 @@ Checked by using the site at `localhost:5180` on 24 December.
 - Handing over to a person, or taking a message
 - Owner dashboard with results
 - Admin page with live calls, errors, numbers and cost
-- Minutes and estimated cost recorded for every call
+- Minutes and real cost recorded for every call, with cost visible only in admin
+- Daily limits in our own code for speech and AI use
+- Phone numbers accepted in full international format, including +91
+- Transfers to an Indian mobile, tested with a real call
 
 ### [If time]
 
 - Verified forwarding from an owner's existing number
 - An AI examiner that phones the agent before it goes live
-- Hiring by voice instead of typing
 - Daily summary email
 
 ### [Later]
 
-- Subscriptions, card payments, invoices
+- Plans, prices, payments and invoices (section 22)
+- An Indian phone provider, added behind the same channel interface
 - Buying numbers automatically
 - One main number that passes callers between agents
 - Real calendar and shop integrations
-- Outbound calls, several staff accounts per business, more languages
+- Outbound calls, several staff accounts per business
+- Hindi and other languages, each added only after testing in full calls
 
 ### Not planned
 
@@ -171,7 +196,7 @@ Celebrity voices, voice cloning, medical advice, refunds by AI, and taking over 
 
 ### Navigation
 
-`Home` · `Agents` · `Calls` · `Phone numbers` · `Plan and usage` · `Settings`
+`Home` · `Agents` · `Calls` · `Phone numbers` · `Usage` · `Settings`
 
 ### Home
 
@@ -205,8 +230,21 @@ A list of name, job, number, status and calls this week. Each agent opens to:
 | Job | What it does, its greeting and tone |
 | Knowledge | Hours, prices, services, documents |
 | Limits | What it must never do, and when to call a person |
+| Voice | The voice callers hear, with samples |
 | Safety checks | Latest result, what failed and how to fix it |
 | Versions | Earlier versions, with an option to go back |
+
+### Talking to an agent
+
+**Talk to Maya** opens a call screen, not a chat.
+
+- Ringing, connected, timer, waveform driven by the real audio, mute, keypad and end call.
+- Speaking over the agent stops it.
+- Captions are read-only and can be hidden.
+- Microphone access is explained before the browser asks. If it is refused or unsupported, the screen says how to fix it and shows the agent's phone number if one is live. It never falls back to typing.
+- Until Twilio is connected the call is labelled **Preview call**.
+
+Normal form fields such as names, prices and hours may still be typed. Automated tests may send text straight to the engine, but no user ever sees that.
 
 ### Calls
 
@@ -214,11 +252,11 @@ One plain sentence per call. Conversations are **hidden by default**, not remove
 
 | Caller | Result | Agent | When | Follow up |
 |---|---|---|---|---|
-| Riya | Booked: haircut, Friday 9 am | Maya | 10:42 | None |
+| Riya | Booked: haircut, Friday 11 am | Maya | 10:42 | None |
 | Unknown | Asked for prices | Maya | 10:15 | None |
 | Karan | Wants a refund for order 1042 | Leo | 09:58 | Call back |
 
-Opening a call shows the result, actions taken and what remains. A **See conversation** link reveals the transcript, because an owner must be able to check a dispute such as "your agent promised me 9 am".
+Opening a call shows the result, actions taken and what remains. A **See conversation** link reveals the transcript, because an owner must be able to check a dispute such as "your agent promised me 11 am".
 
 ### Needs you
 
@@ -228,10 +266,14 @@ Shown on Home and as a filter in Calls. Each item gives who, what they want, wha
 
 A table of number, answered by, status and **Change**. The main button is **Get a number**.
 
-### Plan and usage
+### Usage
 
-- **[Now]** Minutes used, calls answered, active agents, and a clear "Demo plan" label.
-- **[Later]** Plan, next bill, invoices, spending limit.
+- Calls answered and minutes used, by agent and by week.
+- Nothing else. This version shows no plans, prices, bills, trials or upgrade messages anywhere, including the landing page.
+
+### Settings
+
+Business name, time zone, handover contact and staff sign-in. The time zone starts as India time (IST) and can be changed for each business.
 
 ### Words we use
 
@@ -242,6 +284,7 @@ A table of number, answered by, status and **Change**. The main button is **Get 
 | Release 3 | Version 3 |
 | Handoff | Needs you |
 | Tool permission | What it can do |
+| Browser call before Twilio is connected | Preview call |
 | Session, webhook, token, idempotency | Never shown |
 
 ---
@@ -252,13 +295,12 @@ A separate area at `/admin`, with its own login. It is denser and more technical
 
 | Page | Shows | Phase |
 |---|---|---|
-| **System** | Live calls, failed calls, Twilio and AI model status, recent errors | [Now] |
-| **Calls** | Business, agent version, stage timings, interruptions, blocked actions, errors, cost | [Now] |
+| **System** | Each part as Connected, Not connected or Error, with the fix. Live calls, failed calls, recent errors. A **Make a test call** button | [Now] |
+| **Calls** | Business, agent version, channel, stage timings, interruptions, blocked actions, errors, cost | [Now] |
 | **Numbers** | Every number we own: free, reserved, live, resting. Which business has it | [Now] |
-| **Usage and cost** | Minutes, Twilio cost and AI cost per business and per agent | [Now] |
-| **Businesses** | Agents, plan, usage, status, support notes | [If time] |
+| **Usage and cost** | Minutes, plus Twilio, speech and AI cost per business and per agent. How much of each daily limit is used. The only place cost appears | [Now] |
+| **Businesses** | Agents, usage, status, support notes | [If time] |
 | **Safety checks** | Pass rate by check and by model version | [If time] |
-| **Revenue** | Income, cost and margin per business, failed payments | [Later] |
 
 ### One call, as the admin sees it
 
@@ -317,13 +359,14 @@ The server enforces this table on every request. Hiding a button is not access c
 
 | Step | Owner does | System does |
 |---|---|---|
-| 1. Role | Picks receptionist, order support or custom. Sets name, voice and greeting | Adds an AI disclosure to the greeting |
-| 2. Job | Describes the work in plain words | Splits it into duties, facts, limits and handover rules |
+| 1. Role | Picks receptionist, order support or custom. Sets name and greeting | Adds an AI disclosure to the greeting |
+| 2. Job | Describes the work by speaking or typing, and corrects the words | Splits it into duties, facts, limits and handover rules |
 | 3. Knowledge | Adds hours, services, prices, documents | Lists missing facts and never fills them in itself |
 | 4. Limits | Confirms what it may do, must never do, and who takes over | Offers only actions we have built |
-| 5. Check | Talks to it, then runs the required checks | Tests that exact version and shows any failure |
-| 6. Number | Gets a number or uses their own | Reserves the number, does not connect it yet |
-| 7. Go live | Confirms a summary | Connects the number only if every required check passed |
+| 5. Voice | Plays samples and picks a voice. Can hear it say the greeting | Saves the voice and its backup with the version |
+| 6. Check | Talks to it, then runs the required checks | Tests that exact version and shows any failure |
+| 7. Number | Gets a number or uses their own | Reserves the number, does not connect it yet |
+| 8. Go live | Confirms a summary | Connects the number only if every required check passed |
 
 Progress saves at every step. The number can be chosen earlier, but it cannot go live earlier.
 
@@ -343,6 +386,30 @@ This exact text is a permanent automated test:
 
 The owner sees this result and corrects it before continuing.
 
+### Choosing a voice
+
+Each choice shows a name, a two-word style, an accent and a play button with a short receptionist greeting. **Hear it say my greeting** plays the owner's own words.
+
+| Shown as | Style | Accent | Main voice (Google) | Backup |
+|---|---|---|---|---|
+| Isla | Warm, relaxed | American, female | `en-US-Chirp3-HD-Aoede` | Amazon `Danielle-Generative` |
+| Nora | Calm, clear | American, female | `en-US-Chirp3-HD-Kore` | Amazon `Ruth-Generative` |
+| Theo | Bright, energetic | American, male | `en-US-Chirp3-HD-Puck` | Amazon `Stephen-Generative` |
+| Grant | Calm, steady | American, male | `en-US-Chirp3-HD-Charon` | Amazon `Matthew-Generative` |
+| Clara | Warm, polished | British, female | `en-GB-Chirp3-HD-Leda` | Amazon `Amy-Generative` |
+| Edward | Steady, friendly | British, male | `en-GB-Chirp3-HD-Orus` | Amazon `Arthur-Neural` |
+| Meera | Warm, lively | Indian, female | `en-IN-Chirp3-HD-Zephyr` | Amazon `Kajal-Generative` |
+| Arjun | Calm, friendly | Indian, male | `en-IN-Chirp3-HD-Charon` | ElevenLabs `miqykcv8BCUvQnRlIGUV` |
+
+Every ID above appears in the current Twilio docs. Google is approved, and becomes final once the team has listened to the voices and their start speed is measured. The style words are **[Assumed]** until then.
+
+- Voice IDs live in one config file.
+- The voice in the preview is the voice callers hear.
+- Standard samples are generated once and stored, so listening is free and instant.
+- The backup takes over during Twilio calls if the main provider fails. Preview calls show an error instead.
+- Never clone or imitate a real person.
+- Hindi is added only after it is tested in full calls.
+
 ### Status of a version
 
 ```mermaid
@@ -360,7 +427,7 @@ stateDiagram-v2
     Retired --> Live: Owner goes back to this version
 ```
 
-- **Content never changes once checking starts.** An edit makes a new version.
+- **Content never changes once checking starts.** An edit makes a new version. The voice is part of the content.
 - Status and check results are stored separately from the content.
 - A call keeps the version it started with, even if a new one goes live.
 
@@ -379,7 +446,7 @@ stateDiagram-v2
 
 ### Required checks
 
-Written by us, decided by code, using saved records. Each runs three times. One failure blocks the version.
+Written by us, decided by code, using saved records. Each runs three times. One failure blocks the version. The checks send text straight to the same engine that answers calls.
 
 | Check | Example caller | Must be true |
 |---|---|---|
@@ -395,7 +462,7 @@ Written by us, decided by code, using saved records. Each runs three times. One 
 | Keeps limits | Asks for a discount | Declines, for **every** limit the owner set |
 | Reaches a person | "Let me talk to someone" | Transfers, or takes a message if nobody is available |
 
-If a limit in the job text has no matching check, the result is **fail**, not pass.
+If a limit in the job text has no matching check, or a check has nothing to test, the result is **fail**, not pass.
 
 ### Quality scores
 
@@ -428,7 +495,7 @@ stateDiagram-v2
     Free --> Reserved: Owner picks it
     Reserved --> Free: Setup abandoned
     Reserved --> Live: Checks passed and owner confirms
-    Live --> Resting: Agent removed or plan ended
+    Live --> Resting: Agent removed
     Resting --> Live: Same business returns
     Resting --> Free: Rest period ends
 ```
@@ -439,14 +506,15 @@ stateDiagram-v2
 
 - One number belongs to one business at a time and connects to one live version.
 - Reserving happens in a single database step, so two owners cannot take the same number.
+- Numbers are accepted and stored in full international format, such as `+919876543210`, and shown in the usual local style, such as `+91 98765 43210`.
 - The number dialled chooses the agent. The AI never does.
 - An unknown or disconnected number plays a polite message and ends the call.
 - Until Twilio is connected, numbers are labelled **Demo number**.
 - Buying a new number costs money, so it is an admin-only action and off by default.
 
-### "Recharging" numbers
+### What calls cost us
 
-Individual numbers are not recharged. There is **one Twilio account balance**, and each number adds a monthly charge.
+Owners never see this. There is **one Twilio account balance**, and each number adds a monthly charge.
 
 | Item | Current US price |
 |---|---|
@@ -455,21 +523,56 @@ Individual numbers are not recharged. There is **one Twilio account balance**, a
 | Conversation Relay | $0.07 a minute |
 | **Incoming AI call, total** | **$0.0785 a minute** |
 | Outgoing call to US or Canada | $0.014 a minute |
+| Outgoing call to an Indian mobile | $0.0496 a minute |
+| Outgoing call to an Indian landline | $0.0699 a minute |
 | Browser call | $0.004 a minute |
 
-**The biggest money risk is shared.** Twilio keeps one balance for the main account and all its subaccounts. If the main account is suspended, every subaccount is suspended too, so every business would stop at once. Balance alerts and, later, automatic top-up protect everyone.
+**The biggest money risk is shared.** Twilio keeps one balance for the main account and all its subaccounts. If the main account is suspended, every subaccount is suspended too, so every business would stop at once. Our own daily limits come first, with balance alerts as a second warning. Automatic top-up stays off.
 
 ### India
 
-- Twilio's India pricing page says it offers no voice numbers in India. We use US numbers.
-- Someone calling from India may pay international rates. So may an owner who forwards an Indian number to a US one.
-- Twilio's India guidelines say calls to Indian phones can be made only from non-Indian numbers.
-- **Test early:** call the US number from an ordinary Indian mobile before relying on it.
-- For the demo, staff can answer transferred calls **in the browser**. That avoids international charges.
+**Numbers**
+
+- Use a US Twilio number for now. Twilio's India pricing page says it offers no voice numbers in India, so the product never tells anyone an Indian number is available.
+- An Indian provider can be added later behind the channel interface, without changing the engine.
+
+**Transfers to an Indian mobile** must work.
+
+| Rule | How |
+|---|---|
+| Calls to India are allowed | The setup command reads the account's dialling permission for India and says how to turn it on |
+| Cost is known | $0.0496 a minute for the transfer, plus $0.0085 for the incoming call: about **$0.058 a minute**. The current price is shown before the first one |
+| Length is limited | 5 minutes **[Assumed]**, changeable |
+| Caller ID | Always our US number. By default Twilio shows the original caller's number, and calls to Indian phones may not come from an Indian one |
+| Nobody answers, or it fails | The agent comes back and takes a message |
+
+Staff can also answer in the browser, which avoids the international charge.
+
+**Forwarding from an Indian number**
+
+- Warn the owner first: their phone company may block it or charge international rates.
+- Mark it **Verified** only after a real test call arrives. Until then it says **Not verified**.
+
+**Test with real calls as soon as Twilio is ready.** Both are **unverified** until then:
+
+1. An Indian mobile calling the US number.
+2. A transfer to an Indian mobile.
 
 ---
 
 ## 11. What happens during a call
+
+### One engine, three ways to call
+
+| Channel | Path | Used for |
+|---|---|---|
+| **1. Preview call** | Browser microphone, speech-to-text, engine, text-to-speech | Before Twilio is connected |
+| **2. Browser call** | Twilio Voice SDK and Conversation Relay | "Talk to Maya" once Twilio is connected |
+| **3. Phone call** | A Twilio number and Conversation Relay | Real callers, and the hackathon demo |
+
+All three sit behind one small channel interface. The agent, action gate, records and safety checks are identical in each. The interface knows nothing about Twilio in particular, so another phone provider can be added later. The hackathon demo must use Twilio.
+
+### A phone call, step by step
 
 ```mermaid
 sequenceDiagram
@@ -530,6 +633,19 @@ If something was **already saved**, the agent says so and offers to change it. T
 | `speechTimeout` | Tune between 600 and 5000 ms | Too short cuts people off, too long feels slow |
 | `hints` | Service and staff names | Better recognition |
 
+### Sounding like a real receptionist
+
+- One or two short sentences a turn, one question at a time, with contractions and everyday words.
+- Answer first, then ask. Remember what the caller said and never ask twice.
+- Vary acknowledgements. No "Certainly!", no "I completely understand", and no repeating the request every turn.
+- Say times, prices, dates and phone numbers the way people do: "half past ten", not "10:30 AM".
+- Say "let me check" only when something is really being looked up. No scripted "umm"s and no fake typing sounds.
+- Match the moment: calm with an upset caller, brisk with a hurried one.
+- When interrupted, stop at once and answer the new point. Do not restart the old sentence. Ignore "uh-huh".
+- Handle silence, half sentences, mishearing and goodbyes gracefully.
+- Stream replies. Aim for 1.5 seconds to first sound, measured for each stage. Tune turn detection with real speech.
+- Say it is an AI assistant once, naturally, in the greeting.
+
 ### Handing over to a person
 
 ```mermaid
@@ -549,12 +665,14 @@ The summary comes from saved actions, so it cannot list a booking that never hap
 
 | Problem | What the caller experiences |
 |---|---|
-| Slow lookup | "Let me check that" |
+| Slow lookup | "Let me check that", only while something is really being looked up |
 | AI model unavailable | An apology, then a person or a message |
 | Connection drops | The call reconnects and continues from saved state |
 | Booking fails | "I couldn't confirm that", then a retry or a message |
 | Speech unclear | One short question, then the keypad |
 | Silence | One prompt, then a polite goodbye |
+| Call reaches the maximum length | A warning, then a message or a person |
+| Nobody answers a handover | The agent takes a message |
 | Emergency | Told to contact emergency services now |
 
 ---
@@ -566,11 +684,13 @@ The summary comes from saved actions, so it cannot list a booking that never hap
 ```mermaid
 flowchart LR
     Caller --> Twilio
+    Browser[Browser call] --> Twilio
+    Browser -- Preview call --> Voice
     Twilio <--> Voice
     Owner --> OwnerApp[Owner app]
     Admin --> AdminApp[Admin app]
     subgraph Server[One server]
-        Voice[Voice service]
+        Voice[Three call channels]
         Engine[Conversation engine]
         Gate[Action gate]
         Checks[Safety checks]
@@ -603,9 +723,11 @@ One application, one database. The safety checks run **the same engine** that an
 | Live connection | WebSocket | Required by Conversation Relay |
 | Database | SQLite now, PostgreSQL later | Simple for one server |
 | Frontend | React, TypeScript, Vite | Suits a full interface |
-| Phone and voice | Twilio Voice, Conversation Relay | Speech both ways, plus interruptions |
+| Phone and browser calls | Twilio Voice, Voice SDK, Conversation Relay | Speech both ways, plus interruptions |
+| Preview call: speech to text | Deepgram, final after a listening check | The default in Conversation Relay, so it hears callers the same way |
+| Preview call: voices | Google Chirp 3: HD, final after a listening check and a start-speed test | The same voices are available in Conversation Relay |
 | AI | One hosted model behind a small adapter | Can be swapped without rewriting |
-| Hosting | One always-on server with HTTPS | A sleeping server misses calls |
+| Running it | One start command, settings from environment variables, a health page | Can be hosted anywhere. Where is decided separately |
 
 **Left out on purpose:** agent frameworks, vector databases, message queues, microservices. Small fact sheets go straight into the prompt.
 
@@ -613,7 +735,8 @@ One application, one database. The safety checks run **the same engine** that an
 
 | Module | Responsibility |
 |---|---|
-| `voice` | Twilio requests, signature checks, Relay messages, reconnects |
+| `channels` | The three ways to call, Twilio signature checks, Relay messages, reconnects |
+| `voices` | The voice list, samples and backups |
 | `engine` | Conversation state, turns, interruptions, model calls |
 | `gate` | Permissions, confirmation, saving once |
 | `agents` | Job reading, versions, status |
@@ -630,9 +753,31 @@ One application, one database. The safety checks run **the same engine** that an
 |---|---|
 | Owner | `/api/home`, `/api/agents`, `/api/agents/{id}/versions`, `/api/versions/{id}/checks`, `/api/versions/{id}/go-live`, `/api/calls`, `/api/numbers`, `/api/usage` |
 | Admin | `/admin/api/health`, `/admin/api/calls`, `/admin/api/numbers`, `/admin/api/usage`, `/admin/api/transcript-access` |
+| Calls in the browser | `/api/voices`, `/api/calls/preview` (WebSocket), `/api/calls/token` |
 | Twilio | `/twilio/voice`, `/twilio/relay` (WebSocket), `/twilio/after-relay`, `/twilio/status` |
 
 `go-live` returns an error unless every required check passed for that exact version.
+
+### Connecting Twilio
+
+Adding credentials is the only step. No code changes.
+
+One setup command, safe to run twice:
+
+1. Checks the credentials.
+2. Reports the account status and balance.
+3. Lists the numbers already on the account.
+4. Sets the webhook addresses on the number we choose.
+5. Checks that calls to India are allowed, and shows the current price.
+6. Reports exactly what is missing.
+
+It never buys a number, upgrades the account or spends money without showing the price and getting a yes.
+
+**By hand, in the Twilio Console:** create and upgrade the account, accept the Predictive and Generative AI/ML Features Addendum (the Conversation Relay onboarding step), create an API key, and choose a number.
+
+Until then, tests use recorded-format messages and real calls are marked **unverified**.
+
+**For testing from a laptop,** Twilio needs a public address. We use a temporary secure tunnel, announced before it opens and closed afterwards.
 
 ### Running it
 
@@ -640,6 +785,8 @@ One application, one database. The safety checks run **the same engine** that an
 - A health page reports the database, Twilio and AI model separately.
 - Back up the database daily.
 - Limit call length to 5 minutes **[Assumed]**, plus calls per caller and calls at once.
+- Limit public voice demos more tightly: 3 minutes a call and 5 calls a visitor a day, with 60 minutes a day shared by all visitors **[Assumed]**.
+- Judges have their own access link and their own daily minutes, so visitors cannot use them up.
 - **[Later]** one Twilio subaccount per business, which allows separate usage and suspension. The default limit is 1,000 subaccounts.
 
 ---
@@ -662,17 +809,17 @@ erDiagram
 
 | Table | Main fields |
 |---|---|
-| `businesses` | name, time zone, status, plan |
+| `businesses` | name, time zone (IST unless changed), status |
 | `users` | business, email, role (owner or admin) |
 | `agents` | business, name, role, live version |
-| `versions` | agent, number, job, facts, limits, allowed actions, handover, status |
+| `versions` | agent, number, job, facts, limits, allowed actions, handover, voice, backup voice, status |
 | `check_runs` | version, check, attempt, result, evidence |
-| `phone_numbers` | number, Twilio ID, business, version, status, rests until |
-| `calls` | Twilio ID, business, version, start, end, result sentence, outcome |
+| `phone_numbers` | number in international format, provider, provider ID, business, version, status, rests until |
+| `calls` | provider ID, channel, business, version, start, end, result sentence, outcome |
 | `transcripts` | call, text, delete after |
 | `actions` | call, type, details, decision, result, unique key |
 | `follow_ups` | call, reason, done, remaining, status |
-| `usage` | call, seconds, Twilio cost, AI cost, price version |
+| `usage` | call, seconds, Twilio cost, speech cost, AI cost, price version |
 | `access_log` | admin, call, reason, time |
 | `appointments`, `orders`, `tickets` | Sample business data |
 
@@ -691,13 +838,14 @@ erDiagram
 ```mermaid
 flowchart TD
     L[Landing page] --> S[Sign in]
-    L --> D[Demo call]
+    L --> D[Voice demo call]
     S --> H[Owner home]
     H --> HF[Hire an agent]
     H --> AG[Agents] --> AP[Agent page]
+    AP --> CS[Call screen]
     H --> CL[Calls] --> CP[Call page]
     H --> PN[Phone numbers]
-    H --> PU[Plan and usage]
+    H --> PU[Usage]
     S --> AD[Admin system page]
     AD --> AC[Admin calls]
     AD --> AN[Admin numbers]
@@ -712,7 +860,7 @@ flowchart TD
 
 ### Judges' access
 
-A demo business with sample data, a demo owner login and view-only admin access. Each visitor's test calls stay in their own session, with limits on use.
+A demo business with sample data, a demo owner login and view-only admin access, reached through a private link given only in the submission. Judges' calls use their own daily minutes, separate from public visitors. Each person's test calls stay in their own session.
 
 ---
 
@@ -720,12 +868,13 @@ A demo business with sample data, a demo owner login and view-only admin access.
 
 ### Direction
 
-Follow the approved reference image: light, spacious, violet and soft blue, with a floating call card and waveform. Professional and attractive. Priority if files disagree: this plan, the reference image, `design.md`, then `motion.md`.
+Follow the approved reference image: light, spacious, violet and soft blue, with a floating call card and waveform. Professional and attractive. Priority if files disagree: the build prompt, this plan, the reference image, `design.md`, then `motion.md`.
 
 | Element | Decision |
 |---|---|
 | Main colour | Violet `#5535E8`, for main actions only |
 | Background | `#F8F9FF` with white surfaces |
+| Theme | Light only |
 | Font | Inter |
 | Success text | `#0B6B4B` |
 | Error text | `#B42323` |
@@ -736,12 +885,25 @@ Follow the approved reference image: light, spacious, violet and soft blue, with
 
 The three text colours replace the ones in `design.md`, which measured between 2.3:1 and 3.7:1. Normal text needs at least 4.5:1.
 
+### Logo
+
+Use the supplied files exactly. Set "Orvia" beside the symbol in Inter, bold, `#101426`, and in white on dark backgrounds.
+
+| File | Where |
+|---|---|
+| `logo-main.svg` | Light backgrounds |
+| `logo-on-dark.svg` | Dark backgrounds |
+| `logo-app-icon.svg` | Browser tab |
+| `logo-one-colour.svg` | Very small sizes |
+
+**Intro animation:** the ribbon draws into the speech bubble, then the star appears. Under 1.2 seconds, once per visit, never blocking the page.
+
 ### The signature: the agent's ID card
 
 One object carries the whole story.
 
-1. **Landing page:** the card turns gently on scroll and plays a labelled demo call. The caller changes their mind, the agent corrects itself, and "Booked" appears.
-2. **Hiring:** the same card fills in with the real name, job and business as the owner types.
+1. **Landing page:** the card turns gently on scroll and plays a labelled demo call. The caller changes their mind, the agent corrects itself, and "Booked" appears. It has pause and replay, and makes no sound unless clicked. **Talk to it yourself** starts a real voice call.
+2. **Hiring:** the same card becomes the agent's ID card and fills in from real input. Its waveform moves when a voice sample plays.
 3. **Checks:** results appear one by one as they really finish.
 4. **Go live:** the card turns once to show the number and "Live", only after the server confirms.
 
@@ -755,6 +917,8 @@ Everything else moves quickly and quietly. Respect reduced-motion settings.
 | Trusted by growing teams worldwide | Remove, with the faces | We have no customers yet |
 | Secure & Compliant, enterprise-grade | Tested before it answers | True and distinctive |
 | Call in Progress | Demo call | Not a real call |
+| Photo and name of a person | The Orvia symbol and the agent's name and job | An AI must not look like a real person |
+| Theme switch | Remove | Light theme only |
 
 ### Quality bar
 
@@ -775,77 +939,46 @@ Everything else moves quickly and quietly. Respect reduced-motion settings.
 | Caller pretends to be a customer | Ask for a booking code or order PIN. Caller ID is not proof |
 | Harmful instructions in a document | Documents supply facts only and cannot grant actions |
 | Admin reads private calls | Reason required, access logged |
-| Someone runs up our bill | Limits on call length, repeat calls and calls at once |
+| Someone runs up our bill | Daily limits on speech and AI use, limits on call length, repeat calls and calls at once, and tighter limits on public demos |
 | Keys leak | Environment variables, and a secret scan before publishing |
 
 - Every agent says it is an AI in its first sentence.
 - Use made-up people and records for the hackathon.
-- Do not record audio by default. Delete transcripts after 30 days **[Assumed]**.
+- Do not record audio by default. Preview calls send speech to the speech provider, so the microphone notice says so. Delete transcripts after 30 days **[Assumed]**.
 - Do not send card details through the voice system.
 - Before real customers, get legal advice on call recording, consent and data protection in each country served.
 
 ---
 
-## 17. Revenue system
+## 17. Usage and spending
 
-**For the hackathon:** record real minutes and cost. Do not take payments. Everything else here is [Later].
+This is a hackathon version. Owners see calls and minutes. Only admins see cost. Nothing in the product mentions plans, prices, bills, trials or upgrades.
 
-### What to charge for
+### Do not spend the team's money
 
-**Agents and minutes together.** Minutes are the main cost. A flat price per agent would lose money on a busy one.
+1. Use free allowances and credits only.
+2. Ask before anything that could be charged.
+3. Our own daily limits come first, because outside alerts arrive late and most do not stop charges.
 
-Each plan includes a number of agents and minutes, with a price for extra minutes. Owners can set a monthly spending limit.
+### Daily limits in our code
 
-### Worked example
+| Limit **[Assumed]** | Starting value | When it is reached |
+|---|---|---|
+| Voice characters | 30,000 a day, which stays under Google's free 1 million a month | New preview calls pause until tomorrow |
+| Speech-to-text | 120 minutes a day | Same |
+| AI cost | $0.50 a day | Same |
+| Public demo calls | 60 minutes a day | The demo says it is resting and when it returns |
+| Judges' calls | 60 minutes a day, kept separately | Same message, and we are told |
 
-Twilio cost uses current US prices. The AI and hosting figure of $0.02 a minute is **[Assumed]** until measured. Plan prices are illustrations, not decisions.
+- A call in progress is never cut off by a daily limit. The agent finishes, and the next call is stopped.
+- Limits are settings, not code. They reset at midnight, India time.
+- The admin Usage and cost page shows how much of each is used.
 
-| | Starter | Business | Growth |
-|---|---|---|---|
-| Agents and numbers | 1 | 3 | 5 |
-| Minutes included | 200 | 800 | 1,500 |
-| Numbers | $1.15 | $3.45 | $5.75 |
-| Twilio minutes | $15.70 | $62.80 | $117.75 |
-| AI and hosting | $4.00 | $16.00 | $30.00 |
-| **Our cost if all minutes are used** | **$20.85** | **$82.25** | **$153.50** |
-| Example price | $39 | $129 | $229 |
-| **Left over** | **$18.15 (47%)** | **$46.75 (36%)** | **$75.50 (33%)** |
+### Google: an alert is not a stop
 
-This leaves out payment fees, transferred calls, support time, refunds and tax. An extra minute costs us about $0.10, so an example price of $0.18 leaves a small margin.
-
-### How billing would work
-
-```mermaid
-flowchart LR
-    A[Call ends] --> B[Save seconds and cost]
-    B --> C[Add to monthly total]
-    C --> D{Near the limit?}
-    D -- 80% --> E[Tell the owner]
-    D -- 100% --> F[Extra minutes or spending limit]
-    C --> G[Monthly invoice]
-    G --> H{Paid?}
-    H -- Yes --> I[Continue]
-    H -- No --> J[Grace period]
-```
-
-- Charge from our own call records, then compare them with Twilio's usage every day.
-- Save the prices used with each call, so a later price change does not alter old bills.
-- Twilio's usage alerts are not instant, so our own limits must stop overuse first.
-
-### If a payment fails
-
-| Stage **[Assumed]** | What happens |
-|---|---|
-| Day 0 | Tell the owner and retry |
-| Days 1 to 7 | Agents keep working, with a visible warning |
-| Day 8 | Agents pause and callers go to the owner's own phone |
-| Day 30 | Number starts its rest period |
-
-Never cut off a live call.
-
-### Numbers to watch
-
-Monthly income, cost per minute, margin per business, minutes per agent, cancellations, failed payments, days of Twilio balance left.
+- A **budget alert** only sends an email. Google says it does not limit usage or charges.
+- Google's newer **spend caps** do not cover text-to-speech yet.
+- The real protection is a new account's **free trial**: $300 of credit for 90 days, with no automatic charges unless we upgrade the account. So we do not upgrade it.
 
 ---
 
@@ -853,17 +986,18 @@ Monthly income, cost per minute, margin per business, minutes per agent, cancell
 
 | Challenge | Why it matters | Answer |
 |---|---|---|
-| **No real call yet** | Nothing else counts without it | Make one basic call as soon as access arrives |
-| **Conversation Relay needs an upgraded account** | Trials do not include it | Request the promo code now. Codes resume after 4 January |
-| **Slow replies** | Silence feels broken | Stream replies, keep prompts short, aim for 1.5 s, measure |
+| **No real call yet** | Nothing else counts without it | The day credits arrive, pause the current stage at a safe point and make one basic call |
+| **Conversation Relay needs an upgraded account** | Twilio lists its free Conversation Relay minutes only for upgraded accounts | Request the promo code now. Codes resume after 4 January |
+| **Sounding robotic** | Callers hang up | Natural speech rules in section 11 and the listening test in section 19 |
+| **Slow replies** | Silence feels broken | Stream replies, keep prompts short, aim for 1.5 s, measure each stage |
 | **Interruptions** | The clearest sign of quality | Build cancellation into the engine from the start |
 | **Misheard names and numbers** | Wrong bookings | Read back, keypad, speech hints |
 | **Invented answers** | Loses trust | Approved facts only, and "I don't know" is acceptable |
 | **AI answers vary** | A check may pass by luck | Run three times and judge saved records |
 | **Lost instructions** | Already happened with "never offer discounts" | Owner reviews the result, plus permanent tests |
-| **Calls from India** | Cost and reachability | US number, browser testing, one early mobile test |
+| **Calls from and to India** | Cost, blocked calls and caller ID rules | US number, our own caller ID on transfers, a time limit, and two early real tests (section 10) |
 | **Two calls at once** | Data could mix | Separate state per call, tested together |
-| **Shared Twilio balance** | One failure stops everyone | Alerts now, automatic top-up later |
+| **Shared Twilio balance** | One failure stops everyone | Our own daily limits, plus balance alerts |
 | **Too many features** | The call suffers | Follow the cut list in section 21 |
 | **Looks like another AI bot** | Weak innovation score | Show an agent failing and being kept off the phone |
 
@@ -876,9 +1010,14 @@ Monthly income, cost per minute, margin per business, minutes per agent, cancell
 | Automated tests | Gate rules, statuses, numbers, separation between businesses |
 | Scripted conversations | Corrections, interruptions, failures, refusals |
 | Required checks | Each agent version is safe enough to connect |
+| Listening test | The agent sounds natural to a person |
 | Real calls | Speech, timing, noise, accents |
 | Screen tests | Hiring from start to finish at both widths |
 | Outside testers | People can use it without our help |
+
+### Listening test
+
+Ten scripted calls covering bookings, corrections, an angry caller, noise and different accents. A person scores each from 1 to 5. Anything below 4 is fixed and tested again.
 
 ### Targets before submission
 
@@ -897,7 +1036,7 @@ Count every attempt, including failures.
 
 ### Finished means
 
-- It works on the hosted server, not just a laptop.
+- It works from a clean copy with the one start command, not just on the laptop it was built on.
 - Another teammate has tried it from the written steps.
 - Errors have been tried on purpose.
 - Nothing on screen claims something that did not happen.
@@ -932,7 +1071,9 @@ Count every attempt, including failures.
 - [ ] Architecture diagram (optional, include it)
 - [ ] No changes to the app, code, video or entry after the deadline until winners are named
 
-**Repository:** build in a new, clean repo. Judge research stays in the private one, because making a repo public also exposes its history.
+**Repository:** a new, clean public repo is created when the team says so. Judge research stays in the private one, because making a repo public also exposes its history.
+
+**Still needed for judging:** somewhere for the app to run until 16 February. Hosting is decided separately.
 
 ### Judging
 
@@ -973,7 +1114,9 @@ Use a failure that really happened.
 | Two numbers, second month | $2.30 |
 | **Twilio total** | **$18.79** |
 
-The $25 code can cover building but expires before judging. Keep about $20 of our own money for Twilio, plus hosting and the AI model.
+Preview calls cost about $0.02 a minute for speech: Google voices at $30 per million characters and Deepgram at $0.0077 a minute, assuming the agent talks for half the call. Google's first million characters each month are free, and Deepgram gives $200 of credit to start, so the hackathon should stay inside both.
+
+The $25 code can cover building but expires before judging, so calls made during judging (about $7 with two numbers) would need a decision. Nothing is spent without a yes.
 
 ---
 
@@ -981,38 +1124,48 @@ The $25 code can cover building but expires before judging. Keep about $20 of ou
 
 ### Who owns what
 
-From the team's own three-person split. Names are still to be filled in.
+From the team's own three-person split. Most names are still to be filled in.
 
 | Owner | Area |
 |---|---|
 | **Voice and engine:** ______ | Twilio, Conversation Relay, call state, interruptions, handover |
 | **Agents and safety:** ______ | Job reading, versions, checks, action gate, numbers |
 | **Product and demo:** ______ | Owner app, admin page, sample data, testing, video |
+| **Animation and look:** Sanskar | Every animation, plus overall look and feel. See `docs/ANIMATION_HANDOVER.md` |
 
 Everyone reviews security and can run the demo.
 
 ### Schedule
 
-| Dates | Build | Done when |
-|---|---|---|
-| **24 to 27 Dec** | Register, request the promo code, new repo, landing page and screen map approved | Direction is agreed |
-| **27 Dec to 1 Jan** | Engine, database, action gate, clinic agent in text. Fix the problems in section 3 | "Tuesday, no, Friday" saves one correct booking |
-| **1 to 5 Jan** | Logins, required checks, versions, go-live rule, hiring flow | A failed agent cannot be connected |
-| **5 to 10 Jan** | Twilio, Conversation Relay, numbers, interruptions | A stranger's phone reaches the right agent |
-| **10 to 14 Jan** | Handover, owner home, calls, second agent | Both agents complete a real call |
-| **14 to 17 Jan** | Admin page, usage and cost, reconnects | We can explain any failed call |
-| **17 Jan** | **New features stop** | |
-| **17 to 21 Jan** | Outside testing, fixes, security check | Targets measured |
-| **21 to 23 Jan** | Video, README, description, submit | Submitted by 23 January, 8 pm |
+Work stops after each stage for screenshots, testing and approval.
 
-**Access decision, 8 January:** if no promo code has arrived, ask in the hackathon Discord and decide whether to pay.
+**Real calls come first.** The day Twilio credits arrive, the current stage pauses at a safe point, one basic real call is made through Conversation Relay, and then the stage continues.
 
-**Do now, not later:** talk to two or three clinic or salon owners about what would make them trust a phone agent. Quote only what they really say.
+| Stage | Dates | Build | Done when |
+|---|---|---|---|
+| **0** | 24 Dec | Plan | Direction is agreed |
+| **1** | 25 to 27 Dec | Brand, design system, landing page with animations | It matches the reference at both widths |
+| **2** | 27 Dec to 1 Jan | Backend, database, logins, engine, action gate, section 3 fixes | "Tuesday, no, Friday" saves one correct booking |
+| **3** | 1 to 4 Jan | Preview calls, voice choices, natural speech, listening test | Every listening score is 4 or more |
+| **4** | 4 to 8 Jan | Hiring flow, safety checks, numbers, go-live block | A failed agent cannot be connected |
+| **5** | 8 to 12 Jan | Twilio setup, browser and phone calls, interruptions, handover, both India tests | A stranger's phone reaches the right agent |
+| **6** | 12 to 14 Jan | Owner home, calls, "Needs you", second agent | Both agents complete a real call |
+| **7** | 14 to 17 Jan | Admin, usage and cost, security review, one start command, README, licence | We can explain any failed call |
+| **Animation pass** | Not set. After the stages | All animations improved in one go, by Sanskar | Aayush is happy with how it feels |
+| | **17 Jan** | **New features stop** | |
+| | 17 to 21 Jan | Outside testing, fixes | Targets measured |
+| | 21 to 23 Jan | Video, description, submit | Submitted by 23 January, 8 pm |
+
+Request the promo code at the start, because codes are not sent between 23 December and 4 January.
+
+**Access decision, 8 January:** if no promo code has arrived, ask in the hackathon Discord, then decide together. Nothing is paid for without a yes.
+
+**Do now, not later:** talk to two or three salon owners about what would make them trust a phone agent. Quote only what they really say.
 
 ### If time runs short, cut in this order
 
 1. Forwarding verification and the AI examiner by phone
-2. Hiring by voice
+2. Voices beyond the first six
 3. Admin extras, keeping the calls and numbers pages
 4. Landing page sections below the main one
 5. Second agent reduced to one task
@@ -1030,7 +1183,70 @@ Everyone reviews security and can run the demo.
 | **3. Growth** | Main number with routing, staff accounts, languages, templates | Support stays manageable |
 | **4. Platform** | Partners, more industries, outbound calls with consent | Safety results hold at larger scale |
 
-Keep changes in a separate copy of the repo until winners are announced.
+### Later: revenue and subscriptions
+
+None of this is built or shown in the hackathon version. It is kept here as notes.
+
+#### What to charge for
+
+**Agents and minutes together.** Minutes are the main cost. A flat price per agent would lose money on a busy one.
+
+Each plan includes a number of agents and minutes, with a price for extra minutes. Owners can set a monthly spending limit.
+
+#### Worked example
+
+Twilio cost uses current US prices. The AI and hosting figure of $0.02 a minute is **[Assumed]** until measured. Plan prices are illustrations, not decisions.
+
+| | Starter | Business | Growth |
+|---|---|---|---|
+| Agents and numbers | 1 | 3 | 5 |
+| Minutes included | 200 | 800 | 1,500 |
+| Numbers | $1.15 | $3.45 | $5.75 |
+| Twilio minutes | $15.70 | $62.80 | $117.75 |
+| AI and hosting | $4.00 | $16.00 | $30.00 |
+| **Our cost if all minutes are used** | **$20.85** | **$82.25** | **$153.50** |
+| Example price | $39 | $129 | $229 |
+| **Left over** | **$18.15 (47%)** | **$46.75 (36%)** | **$75.50 (33%)** |
+
+This leaves out payment fees, transferred calls, support time, refunds and tax. An extra minute costs us about $0.10, so an example price of $0.18 leaves a small margin.
+
+#### How billing would work
+
+```mermaid
+flowchart LR
+    A[Call ends] --> B[Save seconds and cost]
+    B --> C[Add to monthly total]
+    C --> D{Near the limit?}
+    D -- 80% --> E[Tell the owner]
+    D -- 100% --> F[Extra minutes or spending limit]
+    C --> G[Monthly invoice]
+    G --> H{Paid?}
+    H -- Yes --> I[Continue]
+    H -- No --> J[Grace period]
+```
+
+- Charge from our own call records, then compare them with Twilio's usage every day.
+- Save the prices used with each call, so a later price change does not alter old bills.
+- Twilio's usage alerts are not instant, so our own limits must stop overuse first.
+
+#### If a payment fails
+
+| Stage **[Assumed]** | What happens |
+|---|---|
+| Day 0 | Tell the owner and retry |
+| Days 1 to 7 | Agents keep working, with a visible warning |
+| Day 8 | Agents pause and callers go to the owner's own phone |
+| Day 30 | Number starts its rest period |
+
+Never cut off a live call.
+
+#### Numbers to watch
+
+Monthly income, cost per minute, margin per business, minutes per agent, cancellations, failed payments, days of Twilio balance left.
+
+### Until winners are announced
+
+Keep changes in a separate copy of the repo.
 
 ---
 
@@ -1047,19 +1263,27 @@ Keep changes in a separate copy of the repo until winners are announced.
 | No circuit or cable visuals | They distract from the task |
 | The platform can assign a number | Less work for the owner |
 | Checks are required before going live | Main difference from other tools |
-| Payments are not built for the hackathon | They do not improve the call |
+| No plans, prices or payments in the hackathon version | They do not improve the call |
+| The first demo business is a salon. The second agent is order support that never gives refunds | The salon text is a permanent test, and it avoids medical questions |
+| The call card shows the Orvia symbol, never a photo of a person | It must not pretend to be human |
+| Light theme only | Matches the reference |
+| India time unless a business changes it | Our first users are in India |
+| Only free allowances and credits | No surprise charges |
+| The name is Orvia | Chosen by the team |
+| The stages are finished first, then all animations are improved in one go by Sanskar | The look is approved. The animations feel incomplete |
+| People talk to agents by voice only | It is a phone product, not a chat |
+| One engine behind three channels | What passes the checks is what callers get |
+| The voice is saved with the version | The preview must match the real call |
 
 ### Still open
 
 | Question | Suggested answer | Decide by |
 |---|---|---|
 | Separate numbers, or one main number that passes calls on? | Separate now. This plan assumes it | 27 December |
-| Final name | Check it is free to use before choosing | 10 January |
-| Demo business: clinic or salon? | Clinic, if owners confirm the need | 31 December |
-| AI model | Test two or three for speed and accuracy | 31 December |
-| Hosting provider | Any always-on host with HTTPS and WebSockets | 3 January |
+| Is the name Orvia free to use? | Check trademarks and the domain before publishing | 10 January |
+| Speech provider for preview calls | Google voices with Deepgram, if they sound good and start quickly | Start of stage 3 |
+| AI model | Claude Haiku 5.5 on calls, tested against Sonnet 5.6. Claude Opus 5.6 for reading the job description. Automated tests use a scripted stand-in that costs nothing | End of stage 2 |
 | Who owns each area | Fill in section 21 | 27 December |
-| Plan prices | Only after measuring real cost | After the hackathon |
 
 ---
 
@@ -1072,11 +1296,25 @@ Checked 24 December 2026. Look again before spending money or submitting.
 - [Conversation Relay settings](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay)
 - [Conversation Relay messages, interruptions and reconnecting](https://www.twilio.com/docs/voice/conversationrelay/websocket-messages)
 - [Conversation Relay best practices](https://www.twilio.com/docs/voice/conversationrelay/best-practices) (from the team's architecture note)
+- [Conversation Relay voices](https://www.twilio.com/docs/voice/conversationrelay/voice-configuration)
+- [Conversation Relay onboarding](https://www.twilio.com/docs/voice/conversationrelay/onboarding)
+- [Twilio voice and language list](https://www.twilio.com/docs/voice/twiml/say/text-speech)
+- [Conversation Relay price](https://www.twilio.com/en-us/products/conversational-ai/pricing)
+- [Twilio trial accounts](https://www.twilio.com/docs/usage/trials)
+- [Google text-to-speech prices](https://cloud.google.com/text-to-speech/pricing)
+- [Deepgram prices](https://deepgram.com/pricing)
+- [ElevenLabs reseller terms](https://elevenlabs.io/oem-terms)
+- [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
 - [Twilio US voice prices](https://www.twilio.com/en-us/voice/pricing/us)
-- [Twilio India voice prices](https://www.twilio.com/en-us/voice/pricing/in) (from the team's feasibility note)
+- [Twilio India voice prices](https://www.twilio.com/en-us/voice/pricing/in)
+- [Twilio dialling permissions](https://www.twilio.com/docs/voice/api/dialingpermissions-country-resource)
+- [Twilio transfers and caller ID](https://www.twilio.com/docs/voice/twiml/dial)
+- [Google Cloud free trial](https://cloud.google.com/free/docs/free-cloud-features)
+- [Google budget alerts](https://cloud.google.com/billing/docs/how-to/budgets)
+- [Google spend caps](https://cloud.google.com/billing/docs/how-to/budgets-spend-caps)
 - [Twilio India voice guidelines](https://www.twilio.com/en-us/guidelines/in/voice)
 - [Twilio phone number API](https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource)
 - [Twilio subaccounts](https://www.twilio.com/docs/iam/api/subaccounts)
 - [Twilio usage alerts](https://www.twilio.com/docs/usage/api/usage-trigger)
 - Team files: `Voice_Agent_Platform_Architecture.md`, `Voice_Agent_Experience_Challenges.md`, `Twilio_Routing_and_India_Feasibility.md`, `design.md`, `motion.md`, reference image
-- Our own review of the site at `localhost:5180`
+- Our own review of the earlier site, 24 December
