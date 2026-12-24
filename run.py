@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""The one command for this project.
+
+  python3 run.py                  Install what is missing, build the website and start everything
+  python3 run.py test             Run every test
+  python3 run.py demo             Add the demo salon, with logins for this computer
+  python3 run.py owner            Add a business and its owner
+  python3 run.py admin            Add someone to the platform team
+  python3 run.py password         Change someone's password
+  python3 run.py example-call     Play the "Tuesday, no, Friday" call. Free, and no key needed
+  python3 run.py compare-models   Compare two AI models. Costs a little, and asks first
+
+Settings come from environment variables or a .env file. See .env.example.
+"""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+SERVER, WEB = ROOT / "server", ROOT / "web"
+PYTHON = SERVER / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+COMMANDS = ("start", "test", "demo", "owner", "admin", "password", "example-call", "compare-models")
+
+
+def run(*command, cwd, **options) -> None:
+    if subprocess.run([str(c) for c in command], cwd=cwd, **options).returncode:
+        sys.exit(f"\nThis step did not work: {' '.join(str(c) for c in command)}\nThe reason is printed above.")
+
+
+def prepare_server() -> None:
+    wanted = hashlib.sha256((SERVER / "requirements.txt").read_bytes()).hexdigest()
+    done = SERVER / ".venv" / "installed.txt"
+    if PYTHON.exists() and done.exists() and done.read_text() == wanted:
+        return
+    print("Installing the server's packages. This happens once.", flush=True)
+    if not PYTHON.exists():
+        run(sys.executable, "-m", "venv", SERVER / ".venv", cwd=ROOT)
+    run(PYTHON, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "-r", "requirements.txt", cwd=SERVER)
+    done.write_text(wanted)
+
+
+def newest(*paths: Path) -> float:
+    files = [f for p in paths for f in (p.rglob("*") if p.is_dir() else [p]) if f.is_file()]
+    return max((f.stat().st_mtime for f in files), default=0)
+
+
+def npm() -> str:
+    found = shutil.which("npm")
+    if not found:
+        sys.exit("The website needs Node.js 22 or newer. Install it from nodejs.org, then run this again.")
+    return found
+
+
+def prepare_web() -> None:
+    lock, installed = WEB / "package-lock.json", WEB / "node_modules" / ".package-lock.json"
+    if not installed.exists() or installed.stat().st_mtime < lock.stat().st_mtime:
+        print("Installing the website's packages. This happens once.", flush=True)
+        run(npm(), "ci", "--no-audit", "--no-fund", cwd=WEB)
+        installed.touch()
+    built = WEB / "dist" / "index.html"
+    if not built.exists() or built.stat().st_mtime < newest(WEB / "src", WEB / "index.html", WEB / "vite.config.ts", lock, ROOT / "brand"):
+        print("Building the website.", flush=True)
+        run(npm(), "run", "build", "--silent", cwd=WEB)
+
+
+def test() -> None:
+    """Server and website tests run side by side, then the browser tests use the real server."""
+    prepare_web()
+    slow = SERVER / "tests" / "test_api.py"
+    parts = {
+        "Server: web side and access": ([PYTHON, "-m", "pytest", slow], SERVER),
+        "Server: everything else": ([PYTHON, "-m", "pytest", "--ignore", slow], SERVER),
+        "Website": ([npm(), "test", "--silent"], WEB),
+    }
+    started = [(name, subprocess.Popen([str(c) for c in command], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for name, (command, cwd) in parts.items()]
+    failed = []
+    for name, process in started:
+        output = process.communicate()[0]
+        print(f"\n{name}\n{output.strip()}", flush=True)
+        if process.returncode:
+            failed.append(name)
+    print("\nBrowser", flush=True)
+    if subprocess.run([shutil.which("node"), "tests/browser/all.mjs"], cwd=WEB).returncode:
+        failed.append("Browser")
+    print(f"\nFAILED: {', '.join(failed)}" if failed else "\nEverything passed.")
+    sys.exit(bool(failed))
+
+
+def main() -> None:
+    command = sys.argv[1] if len(sys.argv) > 1 else "start"
+    if command not in COMMANDS:
+        sys.exit(__doc__)
+    if sys.version_info < (3, 12):
+        sys.exit("This needs Python 3.12 or newer. Install it from python.org, then run this again.")
+    prepare_server()
+    if command == "test":
+        test()
+    if command == "start":
+        prepare_web()
+    try:
+        sys.exit(subprocess.run([str(PYTHON), "-m", "app.cli", command], cwd=SERVER).returncode)
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

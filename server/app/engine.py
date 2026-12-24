@@ -1,0 +1,329 @@
+"""The conversation. Every kind of call uses this same engine: preview, browser, phone and safety checks.
+
+It takes the caller's words and gives back what to say or do. It knows nothing about sound, browsers or
+Twilio. The AI writes most of the small talk. Code says everything that must be exactly right: read-backs,
+"you're booked", closed days, and handing over.
+"""
+import re
+from collections.abc import AsyncIterator, Callable
+from contextlib import aclosing
+from dataclasses import dataclass
+
+from . import gate as gates, guard
+from .actions import allowed, follow_up
+from .listening import sounds_angry, wants_person
+from .model import Agent, Caller, Item, Model, ModelDown, Note, Raw, Tokens, Tool, ToolSpec, Used
+from .prompt import system_prompt
+from .spoken import Sentences
+
+MOST_ROUNDS = 4  # how many times the AI may use tools before it has to speak
+_MUMBLE = re.compile(r"u+h+|h*m+|er+m?|u+m+|huh|sorry|what|pardon")
+
+
+@dataclass(frozen=True)
+class Say:
+    text: str
+
+
+@dataclass(frozen=True)
+class Transfer:
+    phone: str
+    name: str
+    why: str
+
+
+@dataclass(frozen=True)
+class HangUp:
+    pass
+
+
+Output = Say | Transfer | HangUp
+
+HAND_OVER = ToolSpec("hand_over", "Bring in a person. Use it when the caller asks for one, or when one of your rules says so.",
+                     {"type": "object", "properties": {"why": {"type": "string", "description": "The reason in a few words"}}, "required": ["why"]})
+END_CALL = ToolSpec("end_call", "Hang up. Use it only after the caller has finished and you have said goodbye.", {"type": "object", "properties": {}})
+MESSAGE_OFFER = "I can take a message and pass it on. What's your name, and what's it about?"
+
+
+def _tool_specs(gate: gates.Gate) -> list[ToolSpec]:
+    return [ToolSpec(a.id, a.tells_ai, a.Details.model_json_schema()) for a in allowed(gate.ctx.content)] + [HAND_OVER, END_CALL]
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[\w']+", text.lower())
+
+
+def heard_part(said: str, heard: str) -> str:
+    """The beginning of `said`, up to where the caller cut in."""
+    target, positions = _words(heard), [(m.group().lower(), m.end()) for m in re.finditer(r"[\w']+", said)]
+    for i in range(len(positions) - len(target) + 1):
+        if target and [w for w, _ in positions[i: i + len(target)]] == target:
+            return said[: positions[i + len(target) - 1][1]]
+    return heard.strip()
+
+
+class Conversation:
+    def __init__(self, gate: gates.Gate, model: Model, *, can_transfer: bool, on_tokens: Callable[[Tokens], None] = lambda t: None) -> None:
+        self.gate, self.ctx, self.model = gate, gate.ctx, model
+        self.can_transfer, self.on_tokens = can_transfer, on_tokens
+        self.items: list[Item] = []
+        self.transcript: list[tuple[str, str]] = []
+        self.ended = False
+        self.wanted_person: str | None = None
+        self._said: list[str] = []
+        self._silences = 0
+        self._word_for_word = False
+        self._tried_transfer = False
+        self._system = system_prompt(gate.ctx.content, gate.ctx.business, gate.ctx.currency, gate.ctx.now())
+        self._tools = _tool_specs(gate)
+        self._prices = {s.price for s in gate.ctx.content.services if s.price} | {a for f in gate.ctx.content.facts for a in guard.amounts(f.value)}
+
+    @staticmethod
+    def is_mumble(text: str) -> bool:
+        words = _words(re.sub(r"\b(?:come|say that) again\b", "what", text.lower()))
+        return all(_MUMBLE.fullmatch(w) for w in words)
+
+    # What a channel calls --------------------------------------------------------------------------
+
+    async def greet(self) -> AsyncIterator[Output]:
+        async for out in self._turn(self._just_say(self.ctx.content.spoken_greeting())):
+            yield out
+
+    async def hear(self, text: str) -> AsyncIterator[Output]:
+        """The caller finished saying something."""
+        if self.ended or not text.strip():
+            return
+        self._silences = 0
+        self.transcript.append(("caller", text))
+        async for out in self._turn(self._answer(text)):
+            yield out
+
+    async def press(self, digit: str) -> AsyncIterator[Output]:
+        if self.ended:
+            return
+        self._silences = 0
+        self.transcript.append(("caller", f"Pressed {digit}"))
+        if digit == "1" and self.gate.pending:
+            steps = self._confirm("1", keypad=True)
+        elif digit == "0":
+            steps = self._hand_over("The caller pressed 0.")
+        elif self.gate.pending:
+            steps = self._repeat()
+        else:
+            return
+        async for out in self._turn(steps):
+            yield out
+
+    def interrupted(self, heard: str) -> None:
+        """The caller cut in. Keep only the words they heard, and drop a request they did not hear in full."""
+        last = next((i for i in reversed(range(len(self.items))) if isinstance(self.items[i], Agent)), None)
+        if last is None:
+            return
+        kept = heard_part(self.items[last].text, heard)
+        self.items[last] = Agent(kept or "(interrupted before saying anything)")
+        for i in reversed(range(len(self.transcript))):
+            if self.transcript[i][0] == "agent":
+                self.transcript[i] = ("agent", kept)
+                break
+        pending = self.gate.pending
+        if pending and " ".join(_words(pending.read_back)) not in " ".join(_words(kept)):
+            self.gate.drop("interrupted")
+
+    async def silence(self) -> AsyncIterator[Output]:
+        if self.ended:
+            return
+        self._silences += 1
+        steps = self._just_say("Are you still there?") if self._silences == 1 else self._goodbye("I'll let you go now, but call back any time. Goodbye.")
+        async for out in self._turn(steps):
+            yield out
+
+    async def transfer_failed(self) -> AsyncIterator[Output]:
+        name = self.ctx.contact[0] if self.ctx.contact else "someone"
+        first = "Sorry, nobody could pick up." if name == "someone" else f"Sorry, {name} didn't pick up."
+        self.items.append(Note("The transfer was not answered. Take a message."))
+        async for out in self._turn(self._just_say(f"{first} {MESSAGE_OFFER}")):
+            yield out
+
+    async def time_warning(self) -> AsyncIterator[Output]:
+        if not self.ended:
+            async for out in self._turn(self._just_say("We have about half a minute left on this call. If there's more to sort out, tell me your name and I'll pass on a message.")):
+                yield out
+
+    async def time_up(self) -> AsyncIterator[Output]:
+        if not self.ended:
+            async for out in self._turn(self._goodbye("I have to end the call here. Thanks for calling. Goodbye.")):
+                yield out
+
+    # One turn --------------------------------------------------------------------------------------
+
+    async def _turn(self, steps: AsyncIterator[Output]) -> AsyncIterator[Output]:
+        """Runs one turn, and remembers what was said even if the caller cuts it short."""
+        self._said = []
+        try:
+            async with aclosing(steps):
+                async for out in steps:
+                    if isinstance(out, Say):
+                        self._said.append(out.text)
+                    elif isinstance(out, HangUp):
+                        self.ended = True
+                    yield out
+        finally:
+            self.items = [Used(i.calls, i.answers) if isinstance(i, Used) else i for i in self.items]
+            if self._said:
+                self.items.append(Agent(" ".join(self._said)))
+                self.transcript.append(("agent", " ".join(self._said)))
+
+    async def _just_say(self, text: str) -> AsyncIterator[Output]:
+        yield Say(text)
+
+    async def _goodbye(self, text: str) -> AsyncIterator[Output]:
+        yield Say(text)
+        yield HangUp()
+
+    async def _answer(self, text: str) -> AsyncIterator[Output]:
+        self.items.append(Caller(text))
+        if self._word_for_word:
+            follow_up(self.ctx, None, self.ctx.caller, text)
+            yield Say("Thank you. I've passed that on. Goodbye.")
+            yield HangUp()
+            return
+        if self.gate.pending:
+            if self.is_mumble(text):
+                async for out in self._repeat():
+                    yield out
+                return
+            result = self.gate.confirm(self.gate.pending.id, text, heard=True)
+            if not isinstance(result, gates.NotConfirmed):
+                async for out in self._confirmed(result):
+                    yield out
+                return
+            self.gate.drop("not confirmed")
+            self.items.append(Note("The caller did not say a clear yes, so the last request was NOT saved. If they still want it, use the tool again with the current details."))
+        angry = sounds_angry(text) and any(h.when == "angry" for h in self.ctx.content.handover)
+        if (angry or wants_person(text)) and not (self.wanted_person and self._tried_transfer):
+            async for out in self._hand_over("The caller is upset." if angry else "The caller asked for a person.", angry):
+                yield out
+            return
+        async with aclosing(self._ask_ai()) as steps:
+            async for out in steps:
+                yield out
+
+    # Confirming ------------------------------------------------------------------------------------
+
+    async def _repeat(self) -> AsyncIterator[Output]:
+        yield Say(f"Sorry, I want to get this right. {self.gate.pending.read_back} Say yes if that's correct, or press 1 on your keypad.")
+
+    async def _confirm(self, answer: str, keypad: bool) -> AsyncIterator[Output]:
+        async for out in self._confirmed(self.gate.confirm(self.gate.pending.id, answer, heard=True, keypad=keypad)):
+            yield out
+
+    async def _confirmed(self, result) -> AsyncIterator[Output]:
+        if isinstance(result, gates.Saved):
+            self.items.append(Note(f"Saved: {result.say}"))
+            yield Say(f"{result.say} Anything else?")
+        else:
+            yield Say(result.say)
+
+    # A person --------------------------------------------------------------------------------------
+
+    async def _hand_over(self, why: str, upset: bool = False, first: str = "Of course.") -> AsyncIterator[Output]:
+        self.wanted_person = why
+        self.gate.drop("handed over")
+        first = "I'm sorry about that." if upset else first
+        if self.ctx.contact and self.can_transfer and not self._tried_transfer:
+            self._tried_transfer = True
+            name, phone = self.ctx.contact
+            yield Say(f"{first} I'll put you through{'' if name == 'someone' else f' to {name}'} now.")
+            yield Transfer(phone, name, why)
+        else:
+            self._tried_transfer = True
+            sorry = "I'm sorry about that. " if upset else ""
+            yield Say(f"{sorry}I can't put you through right now, but {MESSAGE_OFFER}")
+
+    async def _ai_is_down(self) -> AsyncIterator[Output]:
+        """No AI, so code does the one thing that still helps."""
+        if self.ctx.contact and self.can_transfer and not self._tried_transfer:
+            async for out in self._hand_over("The AI was not available.", first="Sorry, I'm having trouble on my side."):
+                yield out
+            return
+        self._word_for_word = True
+        yield Say("Sorry, I'm having trouble on my side. Tell me your name, your number and what you need, and I'll pass it on word for word.")
+
+    # The AI ----------------------------------------------------------------------------------------
+
+    async def _ask_ai(self) -> AsyncIterator[Output]:
+        try:
+            for _ in range(MOST_ROUNDS):
+                calls: list[Tool] = []
+                raw, sentences, before = None, Sentences(), len(self._said)
+                # Closed at once when the caller cuts in, so no more is written or paid for.
+                async with aclosing(self.model.reply(self._system, self.items, self._tools)) as reply:
+                    async for piece in reply:
+                        if isinstance(piece, Tokens):
+                            self.on_tokens(piece)
+                        elif isinstance(piece, Raw):
+                            raw = piece.content
+                        elif isinstance(piece, Tool):
+                            calls.append(piece)
+                        else:
+                            for sentence in sentences.add(piece):
+                                if guard.promises_transfer(sentence):
+                                    async for out in self._hand_over("The agent offered a person."):
+                                        yield out
+                                    return
+                                yield Say(guard.check(sentence, self.gate.saved, self._prices))
+                if last := sentences.rest():
+                    if guard.promises_transfer(last):
+                        async for out in self._hand_over("The agent offered a person."):
+                            yield out
+                        return
+                    yield Say(guard.check(last, self.gate.saved, self._prices))
+                if not calls:
+                    if len(self._said) == before:
+                        yield Say("Sorry, could you say that again?")
+                    return
+                answers, finish = [], None
+                for call in calls:
+                    if finish:  # the caller has only heard the first one, so nothing else may wait for their yes
+                        answers.append("Not looked at. One request at a time. Use the tool again after this one is settled.")
+                        continue
+                    answer, outs, finish = self._use(call)
+                    answers.append(answer)
+                    for out in outs:
+                        yield out
+                self.items.append(Used(calls, answers, raw))
+                if finish:
+                    async for out in finish:
+                        yield out
+                    return
+        except ModelDown:
+            async for out in self._ai_is_down():
+                yield out
+            return
+        yield Say(f"I'm having trouble with that one, but {MESSAGE_OFFER}")
+
+    def _use(self, call: Tool) -> tuple[str, list[Output], AsyncIterator[Output] | None]:
+        """What to tell the AI, what to say now, and how to end the turn if it should end here."""
+        if call.name == END_CALL.name:
+            return "The call is ending.", [], self._end_call()
+        if call.name == HAND_OVER.name:
+            return "The system is handling this and will tell you what happens.", [], self._hand_over(str(call.given.get("why") or "The agent asked for help."))
+        match self.gate.request(call.name, call.given):
+            case gates.Blocked():
+                return "Not allowed. You cannot do this. Tell the caller so, and offer to take a message.", [], None
+            case gates.NeedsDetail(ask):
+                return ask, [], None
+            case gates.Found(facts, first):
+                return facts, [Say(first)] if first else [], None
+            case gates.ReadBack(p):
+                return "NOT saved yet. The system has read the details back and is waiting for a clear yes.", [], self._just_say(f"{p.read_back} {p.question}")
+            case gates.AlreadySaved(say):
+                return "This was already saved earlier, so nothing was saved again.", [], self._just_say(say)
+            case gates.Unavailable(say):
+                return f"Not possible. The caller was told: {say}", [], self._just_say(say)
+        raise AssertionError("The gate gave an answer the engine does not know")
+
+    async def _end_call(self) -> AsyncIterator[Output]:
+        if not self._said:
+            yield Say("Thanks for calling. Goodbye.")
+        yield HangUp()

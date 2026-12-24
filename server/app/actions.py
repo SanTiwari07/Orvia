@@ -1,0 +1,419 @@
+"""Everything an agent could ever do. An owner picks from this list, and the AI cannot add to it.
+
+Each action says what it needs, whether it can be done right now, how to read it back, and how to save it.
+"""
+import json
+import sqlite3
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from pydantic import BaseModel, Field
+
+from . import booking, numbers
+from .agents import Content, read
+from .db import stamp
+from .jobs import Service
+from .spoken import DAYS, join, say_date, say_phone, say_time
+
+
+class NeedsDetail(Exception):
+    """Something is missing or wrong. The text tells the AI what to ask."""
+
+
+class CannotDo(Exception):
+    """It cannot be done right now. The text is said to the caller as it is."""
+
+
+class AlreadyDone(Exception):
+    pass
+
+
+@dataclass
+class Context:
+    """One call, and everything its actions are allowed to touch."""
+
+    db: sqlite3.Connection
+    call_id: str
+    business_id: int
+    business: str
+    currency: str
+    content: Content
+    caller: str | None
+    contact: tuple[str, str] | None
+    now: Callable[[], datetime]
+
+    @classmethod
+    def for_call(cls, db: sqlite3.Connection, call: sqlite3.Row, clock: Callable[[], datetime]) -> "Context":
+        b = db.execute("SELECT * FROM businesses WHERE id = ?", (call["business_id"],)).fetchone()
+        zone = ZoneInfo(b["timezone"])
+        content = read(db, b["id"], call["version_id"])
+        contact = (b["contact_name"] or "someone", b["contact_phone"]) if b["contact_phone"] else next((("someone", h.phone) for h in content.handover if h.phone), None)
+        return cls(db, call["id"], b["id"], b["name"], b["currency"], content, call["caller"], contact, lambda: clock().astimezone(zone))
+
+    def today(self) -> date:
+        return self.now().date()
+
+    def local(self, stored: str) -> datetime:
+        return datetime.fromisoformat(stored).astimezone(self.now().tzinfo)
+
+    def taken_on(self, day: date, ignoring: int | None = None) -> set[datetime]:
+        start = datetime.combine(day, time(), self.now().tzinfo)
+        rows = self.db.execute("SELECT starts_at FROM appointment_slots WHERE business_id = ? AND starts_at >= ? AND starts_at < ? AND appointment_id IS NOT ?",
+                               (self.business_id, stamp(start), stamp(start + timedelta(days=1)), ignoring))
+        return {self.local(r["starts_at"]) for r in rows}
+
+    def own_appointment(self) -> sqlite3.Row | None:
+        return self.db.execute("SELECT * FROM appointments WHERE business_id = ? AND call_id = ? AND status = 'booked' ORDER BY id DESC LIMIT 1", (self.business_id, self.call_id)).fetchone()
+
+    def phone(self, given: str | None) -> str | None:
+        if not given:
+            return self.caller
+        try:
+            return numbers.to_international(given)
+        except numbers.BadNumber:
+            raise NeedsDetail("That phone number is not complete. Ask for it again.") from None
+
+
+class Action:
+    id: str
+    tells_ai: str
+    saves = True
+    private = False
+    Details: type[BaseModel]
+    question = "Is that right?"
+
+    def resolve(self, ctx: Context, given: BaseModel) -> dict:
+        """Exact, complete details, or NeedsDetail."""
+        return given.model_dump()
+
+    def check(self, ctx: Context, d: dict, late: bool = False) -> None:
+        """Raises CannotDo when it is not possible right now. `late` means the caller has already said yes."""
+
+    def verified(self, ctx: Context, d: dict) -> bool:
+        return True
+
+    def read_back(self, ctx: Context, d: dict) -> str: ...
+    def save(self, ctx: Context, d: dict) -> None: ...
+    def saved(self, ctx: Context, d: dict) -> str: ...
+    def result(self, ctx: Context, d: dict) -> str:
+        """One line for the owner's list of calls."""
+    def find(self, ctx: Context, d: dict) -> tuple[str, str]:
+        """For actions that only look something up: facts for the AI, and anything the caller must hear first."""
+
+
+# Appointments ------------------------------------------------------------------------------------
+
+def _service(ctx: Context, name: str) -> Service:
+    said = name.lower()
+    for s in ctx.content.services:
+        if s.name.lower() in said or said in s.name.lower():
+            return s
+    offered = ", ".join(s.name for s in ctx.content.services) or "none yet"
+    raise NeedsDetail(f"That service is not offered. Services: {offered}. Ask which one they want.")
+
+
+def _day(ctx: Context, said: str) -> date:
+    day = booking.parse_day(said, ctx.today())
+    if not day or day < ctx.today():
+        raise NeedsDetail("The day is not clear, or has already passed. Ask which day they want.")
+    return day
+
+
+def _on(ctx: Context, day: date) -> str:
+    words = say_date(day, ctx.today())
+    return words if words in ("today", "tomorrow") else f"on {words}"
+
+
+def _cap(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def _why_closed(ctx: Context, day: date, minutes: int, taken: set[datetime]) -> str | None:
+    """The sentence a caller must hear first when a whole day is impossible."""
+    if (day - ctx.today()).days > booking.FURTHEST:
+        return "I can only book up to three months ahead."
+    if not (ctx.content.hours or {}).get(day.weekday()):
+        return f"We're closed on {DAYS[day.weekday()]}s."
+    if not booking.open_times(ctx.content.hours, minutes, day, taken, ctx.now()):
+        when = say_date(day, ctx.today())
+        return "There's nothing left today." if when == "today" else f"{_cap(when)} is fully booked."
+    return None
+
+
+def _offer(ctx: Context, day: date, minutes: int, near: time | None, ignoring: int | None) -> str:
+    hours, now = ctx.content.hours or {}, ctx.now()
+    times = booking.open_times(hours, minutes, day, ctx.taken_on(day, ignoring), now)
+    if times and near:
+        gap = lambda t: abs((t.hour - near.hour) * 60 + t.minute - near.minute)
+        picks = sorted(sorted(times, key=gap)[:2])
+        return f"I have {join([say_time(t) for t in picks], 'or')} instead. Would {'either of those' if len(picks) > 1 else 'that'} work?"
+    found = booking.nearest(hours, minutes, min(day, now.date() + timedelta(days=booking.FURTHEST - 14)), lambda d: ctx.taken_on(d, ignoring), now)
+    if not found:
+        return "I can't see another time soon. Shall I take a message instead?"
+    day, times = found
+    picks = booking.spread(times, 2)
+    return f"The nearest I have is {say_date(day, ctx.today())}, at {join([say_time(t, part=True) for t in picks], 'or')}. Would {'either of those' if len(picks) > 1 else 'that'} work?"
+
+
+def _check_slot(ctx: Context, start: datetime, minutes: int, late: bool, ignoring: int | None = None) -> None:
+    day, at = start.date(), start.timetz().replace(tzinfo=None)
+    taken = ctx.taken_on(day, ignoring)
+    if why := _why_closed(ctx, day, minutes, taken):
+        raise CannotDo(f"{why} {_offer(ctx, day, minutes, None, ignoring)}")
+    if at in booking.open_times(ctx.content.hours, minutes, day, taken, ctx.now()):
+        return
+    opens, closes = ctx.content.hours[day.weekday()]
+    if taken & set(booking.slots_for(start, minutes)):
+        why = f"Sorry, {say_time(at)} {_on(ctx, day)} has just gone." if late else f"{_cap(say_time(at))} {_on(ctx, day)} is taken."
+    elif start <= ctx.now():
+        why = "That time has already passed."
+    elif at < opens or at >= closes:
+        why = f"We're not open at {say_time(at, part=True)} {_on(ctx, day)}."
+    else:
+        why = f"I can't fit that in at {say_time(at)}."
+    raise CannotDo(f"{why} {_offer(ctx, day, minutes, at, ignoring)}")
+
+
+def _when(ctx: Context, stored: str) -> str:
+    at = ctx.local(stored)
+    return f"{_on(ctx, at.date())} at {say_time(at.time())}"
+
+
+def _when_exactly(ctx: Context, stored: str) -> str:
+    at = ctx.local(stored)
+    return f"{say_date(at.date(), ctx.today(), full=True)}, at {say_time(at.time(), part=True)}"
+
+
+def written(at: datetime) -> str:
+    return f"{at:%A} {at.day} {at:%B}, {at.hour % 12 or 12}{f':{at:%M}' if at.minute else ''} {'am' if at.hour < 12 else 'pm'}"
+
+
+def _hold_slots(ctx: Context, appointment: int, d: dict) -> None:
+    ctx.db.executemany("INSERT INTO appointment_slots (business_id, starts_at, appointment_id) VALUES (?, ?, ?)",
+                       [(ctx.business_id, stamp(s), appointment) for s in booking.slots_for(datetime.fromisoformat(d["starts_at"]), d["minutes"])])
+
+
+_DAY = Field(description="The day as the caller said it, such as 'friday', 'tomorrow' or '2027-01-15'")
+_TIME = Field(description="24-hour time, such as '15:30'")
+
+
+class CheckTimes(Action):
+    id = "check_times"
+    tells_ai = "Look up open appointment times for one day. Use it when the caller asks what is free or has not chosen a time."
+    saves = False
+
+    class Details(BaseModel):
+        service: str
+        day: str = _DAY
+        after: str | None = Field(None, description="Only times after this, such as '17:00'")
+        before: str | None = Field(None, description="Only times before this")
+
+    def resolve(self, ctx, given):
+        service, day = _service(ctx, given.service), _day(ctx, given.day)
+        limits = {k: t.isoformat() if (t := booking.parse_time(v or "")) else None for k, v in (("after", given.after), ("before", given.before))}
+        return {"service": service.name, "minutes": service.minutes, "day": day.isoformat()} | limits
+
+    def find(self, ctx, d):
+        day, minutes = date.fromisoformat(d["day"]), d["minutes"]
+        why = _why_closed(ctx, day, minutes, ctx.taken_on(day)) or ""
+        if why:
+            found = booking.nearest(ctx.content.hours or {}, minutes, day, ctx.taken_on, ctx.now())
+            if not found:
+                return "No open times soon. Offer to take a message.", why
+            day, times = found
+        else:
+            times = booking.open_times(ctx.content.hours, minutes, day, ctx.taken_on(day), ctx.now())
+        wanted = [t for t in times if (not d["after"] or t >= time.fromisoformat(d["after"])) and (not d["before"] or t < time.fromisoformat(d["before"]))]
+        note = "" if wanted else " None are in the part of the day they asked for, so say that first."
+        picks = booking.spread(wanted or times, 3)
+        return (f"{'The caller has been told why that day is not possible. Nearest day' if why else 'Day'}: {say_date(day, ctx.today())} ({day.isoformat()}). "
+                f"Offer these: {', '.join(t.strftime('%H:%M') for t in picks)}.{note} There may be other times, so check again if they name one."), why
+
+
+class BookAppointment(Action):
+    id = "book_appointment"
+    tells_ai = "Ask to book an appointment. Call it as soon as you know the service, day, time and the caller's name. The system reads it back and waits for a clear yes."
+    question = "Shall I book it?"
+
+    class Details(BaseModel):
+        service: str
+        day: str = _DAY
+        time: str = _TIME
+        name: str = Field(min_length=1, max_length=80, description="The caller's name")
+        phone: str | None = Field(None, description="Only if they give a different number to the one they are calling from")
+
+    def resolve(self, ctx, given):
+        service, day, at = _service(ctx, given.service), _day(ctx, given.day), booking.parse_time(given.time)
+        if not at:
+            raise NeedsDetail("The time is not clear. Ask what time they want.")
+        start = datetime.combine(day, at, ctx.now().tzinfo)
+        return {"service": service.name, "minutes": service.minutes, "starts_at": stamp(start), "name": given.name.strip(), "phone": ctx.phone(given.phone)}
+
+    def check(self, ctx, d, late=False):
+        _check_slot(ctx, ctx.local(d["starts_at"]), d["minutes"], late)
+
+    def _what(self, d):
+        return f"{'an' if d['service'][0] in 'AEIOU' else 'a'} {d['service'].lower()}"
+
+    def read_back(self, ctx, d):
+        return f"That's {self._what(d)} on {_when_exactly(ctx, d['starts_at'])}, for {d['name']}."
+
+    def save(self, ctx, d):
+        row = ctx.db.execute("INSERT INTO appointments (business_id, call_id, service, starts_at, minutes, name, phone) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                             (ctx.business_id, ctx.call_id, d["service"], d["starts_at"], d["minutes"], d["name"], d["phone"]))
+        _hold_slots(ctx, row.lastrowid, d)
+
+    def saved(self, ctx, d):
+        return f"booked: {self._what(d)} {_when(ctx, d['starts_at'])}, for {d['name']}."
+
+    def result(self, ctx, d):
+        return f"Booked: {d['service'].lower()}, {written(ctx.local(d['starts_at']))}, for {d['name']}"
+
+
+class ChangeAppointment(Action):
+    id = "change_appointment"
+    tells_ai = "Ask to move the appointment that was booked earlier in this same call. The system reads it back and waits for a clear yes."
+    question = "Shall I change it?"
+
+    class Details(BaseModel):
+        day: str = _DAY
+        time: str = _TIME
+
+    def resolve(self, ctx, given):
+        current = ctx.own_appointment()
+        if not current:
+            raise NeedsDetail("Nothing has been booked in this call, so there is nothing to move. For an older booking, offer to take a message.")
+        day, at = _day(ctx, given.day), booking.parse_time(given.time)
+        if not at:
+            raise NeedsDetail("The time is not clear. Ask what time they want.")
+        start = stamp(datetime.combine(day, at, ctx.now().tzinfo))
+        if start == current["starts_at"]:
+            raise AlreadyDone(f"It's already {_when(ctx, start)}.")
+        moves = ctx.db.execute("SELECT count(*) FROM actions WHERE call_id = ? AND action = ? AND decision = 'saved'", (ctx.call_id, self.id)).fetchone()[0]
+        return {"appointment": current["id"], "service": current["service"], "minutes": current["minutes"], "from": current["starts_at"], "starts_at": start, "move": moves + 1}
+
+    def check(self, ctx, d, late=False):
+        _check_slot(ctx, ctx.local(d["starts_at"]), d["minutes"], late, ignoring=d["appointment"])
+
+    def read_back(self, ctx, d):
+        old = ctx.local(d["from"])
+        return f"That moves your {d['service'].lower()} from {say_date(old.date(), ctx.today())} at {say_time(old.time())} to {_when_exactly(ctx, d['starts_at'])}."
+
+    def save(self, ctx, d):
+        ctx.db.execute("UPDATE appointments SET starts_at = ? WHERE id = ? AND business_id = ?", (d["starts_at"], d["appointment"], ctx.business_id))
+        ctx.db.execute("DELETE FROM appointment_slots WHERE appointment_id = ? AND business_id = ?", (d["appointment"], ctx.business_id))
+        _hold_slots(ctx, d["appointment"], d)
+
+    def saved(self, ctx, d):
+        return f"moved: your {d['service'].lower()} is now {_when(ctx, d['starts_at'])}."
+
+    def result(self, ctx, d):
+        return f"Moved: {d['service'].lower()}, now {written(ctx.local(d['starts_at']))}"
+
+
+# Orders ------------------------------------------------------------------------------------------
+
+class LookUpOrder(Action):
+    id = "look_up_order"
+    tells_ai = "Look up one order. Needs the order number and the last four digits of the phone number used for the order. Ask for both. Never say whether an order exists unless this finds it."
+    saves = False
+    private = True
+
+    class Details(BaseModel):
+        order_number: str = Field(min_length=1, max_length=20)
+        phone_last_four: str = Field(pattern=r"^\d{4}$")
+
+    def verified(self, ctx, d):
+        """The number must match, and guessing is stopped for this call and for this order."""
+        since = stamp(ctx.now() - timedelta(days=1))
+        wrong = "SELECT count(*) FROM actions WHERE business_id = ? AND decision = 'not verified' AND "
+        if (ctx.db.execute(wrong + "call_id = ?", (ctx.business_id, ctx.call_id)).fetchone()[0] >= 3
+                or ctx.db.execute(wrong + "json_extract(details, '$.order_number') = ? AND at > ?", (ctx.business_id, d["order_number"], since)).fetchone()[0] >= 5):
+            return False
+        row = self._row(ctx, d)
+        return bool(row) and row["phone"].endswith(d["phone_last_four"])
+
+    def _row(self, ctx, d):
+        return ctx.db.execute("SELECT * FROM orders WHERE business_id = ? AND number = ?", (ctx.business_id, d["order_number"])).fetchone()
+
+    def find(self, ctx, d):
+        row = self._row(ctx, d)
+        return f"Order {row['number']} for {row['name']}: {row['status']}.", ""
+
+
+class OpenTicket(Action):
+    id = "open_ticket"
+    tells_ai = "Ask to record a problem for the team. The system reads it back and waits for a clear yes."
+    question = "Shall I send that to the team?"
+
+    class Details(BaseModel):
+        issue: str = Field(min_length=3, max_length=300, description="The problem in a few words, such as 'the box arrived damaged'")
+        name: str = Field(min_length=1, max_length=80)
+        order_number: str | None = None
+        phone: str | None = None
+
+    def resolve(self, ctx, given):
+        return given.model_dump() | {"issue": given.issue.strip(" ."), "phone": ctx.phone(given.phone)}
+
+    def read_back(self, ctx, d):
+        about = f" on order {' '.join(d['order_number'])}" if d["order_number"] else ""
+        return f"So that's a note from {d['name']}{about}: {d['issue']}."
+
+    def save(self, ctx, d):
+        ctx.db.execute("INSERT INTO tickets (business_id, call_id, order_number, issue, name, phone) VALUES (?, ?, ?, ?, ?, ?)", (ctx.business_id, ctx.call_id, d["order_number"], d["issue"], d["name"], d["phone"]))
+        follow_up(ctx, d["name"], d["phone"], d["issue"])
+
+    def saved(self, ctx, d):
+        return "sent to the team."
+
+    def result(self, ctx, d):
+        return f"Ticket opened: {d['issue']}"
+
+
+# Messages ----------------------------------------------------------------------------------------
+
+def follow_up(ctx: Context, name: str | None, phone: str | None, wants: str) -> None:
+    ctx.db.execute("INSERT INTO follow_ups (business_id, call_id, name, phone, wants, at) VALUES (?, ?, ?, ?, ?, ?)", (ctx.business_id, ctx.call_id, name, phone, wants, stamp(ctx.now())))
+
+
+class TakeMessage(Action):
+    id = "take_message"
+    tells_ai = "Ask to pass a message to the business. Needs the caller's name and what it is about. The system reads it back and waits for a clear yes."
+    question = "Shall I pass that on?"
+
+    class Details(BaseModel):
+        name: str = Field(min_length=1, max_length=80)
+        about: str = Field(min_length=3, max_length=300, description="What it is about, in a few words, such as 'a colour appointment'")
+        phone: str | None = Field(None, description="Only if they give a different number to the one they are calling from")
+
+    def resolve(self, ctx, given):
+        phone = ctx.phone(given.phone)
+        if not phone:
+            raise NeedsDetail("Their number is not known. Ask for a phone number to call back on.")
+        return {"name": given.name.strip(), "about": given.about.strip(" ."), "phone": phone}
+
+    def read_back(self, ctx, d):
+        return f"So that's a message from {d['name']}, about {d['about'].removeprefix('about ')}, and the number is {say_phone(d['phone'])}."
+
+    def save(self, ctx, d):
+        follow_up(ctx, d["name"], d["phone"], d["about"])
+
+    def saved(self, ctx, d):
+        return f"Thanks, {d['name']}. I've passed that on."
+
+    def result(self, ctx, d):
+        return f"Left a message: {d['about']}"
+
+
+CATALOG: dict[str, Action] = {a.id: a for a in (CheckTimes(), BookAppointment(), ChangeAppointment(), LookUpOrder(), OpenTicket(), TakeMessage())}
+ALWAYS = ("take_message",)
+
+
+def allowed(content: Content) -> list[Action]:
+    return [CATALOG[i] for i in (*content.actions, *ALWAYS) if i in CATALOG]
+
+
+def as_json(details: dict) -> str:
+    return json.dumps(details, sort_keys=True, ensure_ascii=False, default=str)
