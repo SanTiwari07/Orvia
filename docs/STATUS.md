@@ -6,12 +6,12 @@ Updated 24 December 2026. **This page is the tracker.** Update it at the end of 
 |---|---|---|
 | **0** | Plan | Done and approved |
 | **1** | Name, logo, colours, shared parts, landing page | Done. Look approved, **animations need more work** ([Sanskar's guide](ANIMATION_HANDOVER.md)) |
-| **2** | Server, database, logins, conversation engine, action gate, the 16 fixes | **Next** |
-| **3** | Voice calls in the browser, voice choices, natural speech, listening test | Not started |
+| **2** | Server, database, logins, conversation engine, action gate, the 16 fixes | Done and on GitHub |
+| **3** | Voice calls in the browser, voice choices, natural speech, listening test | Next |
 | **4** | Hiring flow, safety checks, phone numbers, go-live block | Not started |
 | **5** | Twilio: browser and phone calls, interruptions, handover | Not started. Needs Twilio credits |
 | **6** | Owner's home, calls, "Needs you", usage, second agent | Not started |
-| **7** | Admin area, cost, security review, one start command, licence | Not started |
+| **7** | Admin area, cost, security review, licence | Not started |
 | **Animation pass** | Every animation, plus overall look and feel | **Sanskar.** Planned after the stages, done in one go. Tracked in [the animation issue](https://github.com/SanTiwari07/TwilioHackathon/issues/4) |
 
 Dates and "done when" rules are in [section 21 of the master plan](../brand/PROJECT_MASTER_PLAN.md#21-build-plan). New features stop on **17 January**, and we submit by **23 January, 8 pm**.
@@ -51,15 +51,45 @@ The full list is in [the stage 0 plan](STAGE_0_PLAN.md#1-what-was-decided).
 | Shared buttons, fields, dialogs, logo and waveform | `web/src/ui/` |
 | A page showing every shared part, only while developing | http://localhost:5180/design |
 | First version of the logo intro and the hero demo call | `web/src/ui/Logo.tsx`, `web/src/landing/` |
-| Tests: 42 for rules, 16 in a real browser, plus accessibility and contrast | `web/tests/` |
+| Tests in a real browser, plus accessibility and contrast | `web/tests/` |
 
 **Removed:** the old Switchboard screens. To see them again, look at commit `f582df7`.
-
-**Kept for now:** `web/src/domain/`, the old rules and their tests. They move to the server in stage 2, and no screen uses them.
 
 ![Landing page, first view](screenshots/stage-1/desktop-first-view.jpg)
 
 More pictures: [whole page](screenshots/stage-1/desktop-whole-page.jpg) · [phone](screenshots/stage-1/phone-whole-page.jpg) · [the caller changes their mind](screenshots/stage-1/caller-changes-mind.jpg)
+
+### Stage 2: the server
+
+There is no voice yet. This stage builds everything behind the voice, and tests it with written-out calls.
+
+| Added | What it does | Where |
+|---|---|---|
+| **One start command** | Installs, builds and starts everything. Also runs the tests | `run.py` |
+| **Conversation engine** | Runs a call from greeting to goodbye. The same engine will serve preview calls, browser calls and phone calls | `server/app/engine.py` |
+| **Action gate** | Nothing is saved until the details are read back and the caller says yes. If the caller changes their mind, the old request is dropped | `server/app/gate.py` |
+| **Sentence check** | Stops the AI from saying "booked" when nothing was saved, or inventing a price | `server/app/guard.py` |
+| **Job reader** | Turns the owner's words into tasks, hours, prices, limits and handover rules, and lists what is missing | `server/app/jobs.py` |
+| **Separate logins** | Owners at `/sign-in`, the platform team at `/admin/sign-in`. One cannot open the other's pages | `server/app/accounts.py` |
+| **Settings screen** | Business name, time zone, and who takes over a call | `web/src/owner/Settings.tsx` |
+| **System screen** | Shows what is connected, how to fix what is not, and today's limits | `web/src/admin/System.tsx` |
+| **Daily limits** | Calls stop politely at our own limits for AI spending and demo minutes | `server/app/limits.py` |
+
+Settings and System came earlier than planned, so that each login has a real page to open.
+
+**Removed:** `web/src/domain/`, the old rules that ran in the browser. The server decides now.
+
+![Admin System page](screenshots/stage-2/admin-system.jpg)
+
+More pictures: [sign in](screenshots/stage-2/sign-in.jpg) · [settings](screenshots/stage-2/settings.jpg) · [all at phone size](screenshots/stage-2/phone.jpg)
+
+#### The 16 problems from section 3
+
+| Problems | Now |
+|---|---|
+| 1, 2, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16 | **Fixed on the server, with tests.** The owner sees 1, 2, 6, 7, 10, 11, 12 and 15 on screen in stages 4 and 6 |
+| 3. No way to add a phone number | **Partly.** The rules work, so two businesses cannot take the same number. The screen comes in stage 4 |
+| 8. Crooked Agents list, 9. Circuit visuals | **Old screens removed** in stage 1. The new Agents list comes in stage 6 |
 
 ---
 
@@ -73,7 +103,9 @@ More pictures: [whole page](screenshots/stage-1/desktop-whole-page.jpg) · [phon
 | No "Hire" button, because hiring does not work yet | Stage 4 |
 | The landing page describes features that later stages build | Stages 2 to 7 |
 | Not tested in Safari, Firefox or on a real phone | Before we submit |
-| No Twilio, speech or AI account has been used | Stages 2, 3 and 5 |
+| **The real AI has not been used.** The engine is tested with a scripted stand-in | As soon as there is an Anthropic key |
+| Choosing between Haiku 5.5 and Sonnet 5.6. The comparison is ready to run and costs about $0.33 | As soon as there is an Anthropic key |
+| No speech or Twilio account has been used | Stages 3 and 5 |
 
 ---
 
@@ -92,4 +124,5 @@ If two files disagree, the higher one wins.
 
 - `main` stays clean. Work on a branch and open a pull request.
 - Aayush's work is on `orvia`. Start yours from the latest version of it, or from `main` once it is merged.
-- Never commit keys. They go in a local `.env` file, which Git ignores.
+- Never commit keys. They go in a local `.env` file, which Git ignores. [`.env.example`](../.env.example) explains each one.
+- Before opening a pull request, run `python3 run.py test`. It runs everything and takes about a minute and a half.

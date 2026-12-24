@@ -142,7 +142,7 @@ The eight proposed voices, with their backups, are in section 8 of the master pl
 |---|---|---|
 | Automated tests | A scripted stand-in that always answers the same way | Free, and repeatable |
 | Building conversations | Claude Haiku 5.5 | About $1 for 500 minutes of calls, by my estimate |
-| Choosing the model | Haiku 5.5 against Sonnet 5.6, on the same test calls | A few cents, reported before I run it |
+| Choosing the model | Haiku 5.5 against Sonnet 5.6, on the same test calls | About $0.33. It shows the cost and asks first, and stops at the daily limit |
 
 - **You may already have free credit.** Claude Max, Ultra and Team plans include monthly API credit ($100 on Max). You claim it on claude.ai under Settings, then Billing. Free and Pro plans do not include it.
 - **Google Gemini's free tier** works for rough testing with made-up data. I would not rely on it: Google uses free-tier conversations to improve its products and people may read them, and passing tests on a different model proves little about ours.
@@ -234,6 +234,7 @@ You put the keys into a local `.env` file yourself. Please do not paste them int
 **Every stage ends the same way:** all tests run, every changed screen opened at 390 and 1440 pixels and compared with the reference, contrast and keyboard use checked, and a list of anything untested. Then I stop for your approval. Nothing is committed or pushed until you say so.
 
 - **Animations:** first versions of the logo intro and hero card came in stage 1. Stage 4 builds the hiring card, safety check results and go-live screen with simple motion. Sanskar then improves all of them in one go, after the stages.
+- **Moved earlier:** the owner's Settings page and the admin System page came in stage 2, so each login has a real page to open. The one start command came in stage 2 too.
 - The hero demo in stage 1 is silent with captions. Its sound is added in stage 3, once a voice provider is approved.
 - "Talk to it yourself" appears on the landing page in stage 3, when it works.
 - Twilio message handling is written with tests in stage 5. It stays marked **unverified** until you make a real call.

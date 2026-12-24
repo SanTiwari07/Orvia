@@ -100,7 +100,7 @@ The hackathon demo uses **two** agents, a salon front desk that takes bookings, 
 
 ## 3. Where the project stands today
 
-Checked by using the site at `localhost:5180` on 24 December.
+Checked by using the old site at `localhost:5180` on 24 December. This is the record of what was wrong. For what is fixed, see [where we are](../docs/STATUS.md).
 
 | Area | Status |
 |---|---|
