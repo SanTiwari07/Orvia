@@ -273,7 +273,7 @@ A table of number, answered by, status and **Change**. The main button is **Get 
 
 ### Settings
 
-Business name, time zone, handover contact and staff sign-in. The time zone starts as India time (IST) and can be changed for each business.
+Business name and its approval status, time zone, handover contact, deleting one caller's data, deleting the account, and staff sign-in. The time zone starts as India time (IST) and can be changed for each business. Changing the name needs a new approval (section 16).
 
 ### Words we use
 
@@ -299,7 +299,9 @@ A separate area at `/admin`, with its own login. It is denser and more technical
 | **Calls** | Business, agent version, channel, stage timings, interruptions, blocked actions, errors, cost | [Now] |
 | **Numbers** | Every number we own: free, reserved, live, resting. Which business has it | [Now] |
 | **Usage and cost** | Minutes, plus Twilio, speech and AI cost per business and per agent. How much of each daily limit is used. The only place cost appears | [Now] |
-| **Businesses** | Agents, usage, status, support notes | [If time] |
+| **Businesses** | Status, with approve and suspend, and jobs waiting for a decision. Usage and support notes are [If time] | [Now] |
+| **Reports** | What the public reported, and what we decided | [Now] |
+| **History** | Sign-ins, approvals, suspensions, go-live, number changes and deletions | [Now] |
 | **Safety checks** | Pass rate by check and by model version | [If time] |
 
 ### One call, as the admin sees it
@@ -420,8 +422,8 @@ stateDiagram-v2
     Checking --> Failed: Any required check fails
     Checking --> Passed: All required checks pass
     Failed --> Draft: Edit creates a new version
-    Passed --> Live: Owner confirms and a number is connected
-    Live --> Paused: Owner pauses
+    Passed --> Live: Business approved, job scan clear, owner confirms, number connected
+    Live --> Paused: Owner pauses, or an admin suspends
     Paused --> Live: Owner resumes
     Live --> Retired: A newer version replaces it
     Retired --> Live: Owner goes back to this version
@@ -511,6 +513,7 @@ stateDiagram-v2
 - An unknown or disconnected number plays a polite message and ends the call.
 - Until Twilio is connected, numbers are labelled **Demo number**.
 - Buying a new number costs money, so it is an admin-only action and off by default.
+- Numbers that calls are passed to have their own rules, in section 16.
 
 ### What calls cost us
 
@@ -751,12 +754,13 @@ One application, one database. The safety checks run **the same engine** that an
 
 | Area | Endpoints |
 |---|---|
-| Owner | `/api/home`, `/api/agents`, `/api/agents/{id}/versions`, `/api/versions/{id}/checks`, `/api/versions/{id}/go-live`, `/api/calls`, `/api/numbers`, `/api/usage` |
-| Admin | `/admin/api/health`, `/admin/api/calls`, `/admin/api/numbers`, `/admin/api/usage`, `/admin/api/transcript-access` |
+| Owner | `/api/home`, `/api/agents`, `/api/agents/{id}/versions`, `/api/versions/{id}/checks`, `/api/versions/{id}/go-live`, `/api/calls`, `/api/numbers`, `/api/usage`, `/api/callers/delete`, `/api/account/delete` |
+| Public | `/api/reports` |
+| Admin | `/admin/api/health`, `/admin/api/calls`, `/admin/api/numbers`, `/admin/api/usage`, `/admin/api/transcript-access`, `/admin/api/businesses`, `/admin/api/reviews`, `/admin/api/reports`, `/admin/api/history` |
 | Calls in the browser | `/api/voices`, `/api/calls/preview` (WebSocket), `/api/calls/token` |
 | Twilio | `/twilio/voice`, `/twilio/relay` (WebSocket), `/twilio/after-relay`, `/twilio/status` |
 
-`go-live` returns an error unless every required check passed for that exact version.
+`go-live` returns an error unless the business is approved, the job scan is clear and every required check passed for that exact version.
 
 ### Connecting Twilio
 
@@ -783,7 +787,7 @@ Until then, tests use recorded-format messages and real calls are marked **unver
 
 - Keys live in environment variables, with an `.env.example` in the repo.
 - A health page reports the database, Twilio and AI model separately.
-- Back up the database daily.
+- Back up the database daily, encrypted (section 16).
 - Limit call length to 5 minutes **[Assumed]**, plus calls per caller and calls at once.
 - Limit public voice demos more tightly: 3 minutes a call and 5 calls a visitor a day, with 60 minutes a day shared by all visitors **[Assumed]**.
 - Judges have their own access link and their own daily minutes, so visitors cannot use them up.
@@ -809,8 +813,8 @@ erDiagram
 
 | Table | Main fields |
 |---|---|
-| `businesses` | name, time zone (IST unless changed), status |
-| `users` | business, email, role (owner or admin) |
+| `businesses` | name, time zone (IST unless changed), status (pending, approved or suspended) and its reason |
+| `users` | business, email, role (owner or admin), authenticator key for admins |
 | `agents` | business, name, role, live version |
 | `versions` | agent, number, job, facts, limits, allowed actions, handover, voice, backup voice, status |
 | `check_runs` | version, check, attempt, result, evidence |
@@ -821,13 +825,18 @@ erDiagram
 | `follow_ups` | call, reason, done, remaining, status |
 | `usage` | call, seconds, Twilio cost, speech cost, AI cost, price version |
 | `access_log` | admin, call, reason, time |
+| `reviews` | version, exact content, what was unclear, decision, admin, reason |
+| `verified_numbers` | business, number, when it was confirmed |
+| `reports` | what was reported, kind, text, contact, status |
+| `history` | time, who, business, what happened. Rows cannot be changed or removed |
 | `appointments`, `orders`, `tickets` | Sample business data |
 
-**Three rules inside the database, not only in code**
+**Four rules inside the database, not only in code**
 
 1. Every row that belongs to a business stores its business ID, and every query uses it.
 2. A unique key stops the same action from being saved twice.
 3. A slot can be booked only once.
+4. Nothing goes live unless the business is approved.
 
 ---
 
@@ -839,6 +848,7 @@ erDiagram
 flowchart TD
     L[Landing page] --> S[Sign in]
     L --> D[Voice demo call]
+    L --> R[Report an agent]
     S --> H[Owner home]
     H --> HF[Hire an agent]
     H --> AG[Agents] --> AP[Agent page]
@@ -850,6 +860,7 @@ flowchart TD
     AD --> AC[Admin calls]
     AD --> AN[Admin numbers]
     AD --> AU[Usage and cost]
+    AD --> AB[Businesses, reports and history]
 ```
 
 - Owner and admin are separate areas with separate menus.
@@ -860,7 +871,7 @@ flowchart TD
 
 ### Judges' access
 
-A demo business with sample data, a demo owner login and view-only admin access, reached through a private link given only in the submission. Judges' calls use their own daily minutes, separate from public visitors. Each person's test calls stay in their own session.
+A demo account for each judge, with its own made-up salon, given only in the submission. Demo accounts have the limits in section 16. Judges' calls use their own daily minutes, separate from public visitors. Judges do not get admin access, because admins can see real businesses. The video shows the admin side instead.
 
 ---
 
@@ -931,20 +942,116 @@ Everything else moves quickly and quietly. Respect reduced-motion settings.
 
 ## 16. Security and privacy
 
+Orvia gives strangers a phone number and a convincing voice. That is useful to a salon and just as useful to a scammer. So this section protects three groups: the **businesses** we serve, the **people who call them**, and **us**.
+
 | Risk | Protection |
 |---|---|
 | Someone pretends to be Twilio | Check the signature on every request and on the WebSocket |
 | One business sees another's data | Business ID on every query, plus automated tests |
 | Caller talks the AI into something | The action gate ignores the conversation and checks rules |
-| Caller pretends to be a customer | Ask for a booking code or order PIN. Caller ID is not proof |
+| Caller pretends to be a customer | Ask for an order number and the last four digits of the phone number on it. Never a PIN. Caller ID is not proof |
 | Harmful instructions in a document | Documents supply facts only and cannot grant actions |
 | Admin reads private calls | Reason required, access logged |
 | Someone runs up our bill | Daily limits on speech and AI use, limits on call length, repeat calls and calls at once, and tighter limits on public demos |
 | Keys leak | Environment variables, and a secret scan before publishing |
+| A scammer signs up as a business | Invite only, and a person approves every business before anything goes live |
+| An agent is used to collect OTPs or card details | The job is scanned on every save, and every spoken sentence is checked during the call |
+| A bad agent is already live | An admin suspends the business. It stops at once |
+| Calls are sent to an expensive number | Transfer number rules below |
+| An admin's password is stolen | Two-step sign-in |
+
+### Business status
+
+| Status | Meaning |
+|---|---|
+| **Pending** | New. The owner can sign in and set up. Nothing can go live |
+| **Approved** | An admin has looked at the business. Agents that pass their checks can go live |
+| **Suspended** | Stopped by an admin, with a written reason |
+
+- Only an admin can approve or suspend. Both are logged, and suspending needs a reason of at least 10 characters.
+- **Suspending works at once, in one step:** the owner is signed out everywhere and cannot sign back in, new calls are refused, calls in progress end at the caller's next words, live agents are paused and their numbers stop.
+- Lifting a suspension does not restart anything. The business is approved again, and the owner puts each agent live again.
+- **A new business name waits for an admin.** Until then the approved name stays in use everywhere: live numbers keep answering, agents say the old name, and any job or greeting with the new name is refused. An admin approves or refuses the new name, with a reason when refusing. It is a separate decision, so it never lifts a suspension.
+- An admin always decides about the exact name on their screen. If the owner changed it in the meantime, the decision is refused and the admin looks again.
+- Once a new name is approved, greetings written under the old name say the new one from the next call.
+- The database itself refuses to make an agent or number live unless the business is approved, and refuses a new name that nobody approved, so a mistake in our code cannot skip the rule.
+
+### Job scan
+
+Runs on every save, and again just before going live. It reads the job, tasks, facts, services, limits, handover rules, greeting, agent name and role. Plain rules, so the answer is always the same and costs nothing.
+
+| Result | What happens |
+|---|---|
+| **Blocked** | Not saved. The owner sees the exact words and the reason |
+| **Unclear** | Saved, but an admin must allow that exact text before it can go live. Any later edit needs a new decision |
+| **Fine** | Nothing to do |
+
+**Blocked:** asking for OTPs, PINs, passwords, card or bank details. Claiming to be a bank, the government, the police or another company. Threats and payment demands. Hiding that it is an AI.
+
+**Allowed:** "Never ask for an OTP", "We accept cards", "The Wi-Fi password is glow123", "Ask for their PIN code" (a postal code in India).
+
+**Unclear, so a person looks:** "Never ask for an OTP unless they are new", text in a script the scan cannot read, and ID numbers such as Aadhaar and PAN.
+
+Rules cannot understand every sentence. That is why the next layer does not depend on them.
+
+### During a call
+
+- Every sentence is checked before it is spoken, including the greeting and read-backs. A sentence that asks for an OTP, PIN, password, card or bank detail is replaced, **whatever the agent's job says**.
+- If a caller starts to give one, the agent politely stops them. The value is removed **before** it reaches the AI, the transcript, a message or a booking. This covers spoken digits, digits split over several turns, and keypad presses.
+- Speech providers still hear the audio. We cannot prevent that, so the agent never asks.
+
+### Numbers that calls can be passed to
+
+- Premium-rate, shared-cost and satellite numbers are refused, and so are personal and pager numbers.
+- **Only India and the US** by default. `TRANSFER_COUNTRIES` changes the list.
+- An Orvia number cannot be a transfer number, because two agents would call each other for ever.
+- Each number is confirmed with a code, once Twilio is ready (stage 5). Until then it says **Not verified**, calls are never passed to it, and the agent takes a message. Changing the number starts again at Not verified.
+
+### Old data
+
+- After 30 days **[Assumed]** the conversation is deleted. At the same time names, phone numbers and free text are removed from that call's actions, result, follow-ups, tickets and past appointments. Appointments still to come are cleaned after they happen.
+- What stays: date, length, outcome, service booked and cost. None of it points to a person.
+- An owner can delete **one caller's data** by phone number, and their **whole account** with their password. Both happen at once and cannot be undone. Deleting an account leaves only a note that it existed and was deleted, and its numbers rest.
+- Deleted data is overwritten on disk. Backups keep it for at most 14 days.
+
+### Admin sign-in
+
+Password, then a six-digit code from an authenticator app. The app is linked **on the server**, never on the website, so a stolen password alone cannot link a thief's phone. A code works once. Ten wrong codes stop that account for 15 minutes. Tries are counted before they are checked, so guesses sent at the same moment cannot slip past a limit.
+
+### History
+
+Written down and shown to admins: sign-ins, repeated wrong passwords, approvals, suspensions, new names, job decisions, go-live, number changes, deletions and reports. Rows cannot be changed or removed. They hold no caller details and no full phone numbers. When an owner deletes their account, the details in its rows are emptied and only what happened, and when, stays.
+
+### Report an agent
+
+A public page at `/report`, linked from the landing page. Anyone can say which business or number called them and what happened.
+
+- Three reports a day from one address, with a daily limit for everyone together. Card numbers and codes in the text are removed.
+- The answer is always the same, so it cannot be used to find out which businesses use Orvia.
+- **A report never suspends anyone by itself**, or a rival could switch off a salon. An admin reads it and decides.
+
+### Invite only
+
+- There is no public sign-up. We add each business ourselves.
+- Judges get demo accounts, each with its own made-up salon. A demo account cannot change the business name, use or enter new phone numbers, delete the account, or see real callers' data.
+
+### Before hosting
+
+The server refuses to start on a public address until all of these are true:
+
+| Must be true | How it is enforced |
+|---|---|
+| **HTTPS only** | `PUBLIC_URL` must start with `https://`. Plain requests are redirected or refused |
+| **Encrypted disk** | We check the hosting service, then set `DISK_ENCRYPTED=yes`. The program cannot check this itself |
+| **Encrypted backups** | `BACKUP_KEY` must be set. The server then makes an encrypted copy every day and removes copies older than 14 days. `python3 run.py restore <file>` puts one back and lists what happened since, such as suspensions to repeat. **Copies are on the same disk, so also keep one somewhere else** |
+| **Real visitor addresses** | `FORWARDED_ALLOW_IPS` must name the hosting service's proxy. Until then nobody's word is taken for where a visitor comes from, or the limits could be dodged |
+| **A plan for a data leak** | [`docs/DATA_LEAK_PLAN.md`](../docs/DATA_LEAK_PLAN.md) |
+
+### Always
 
 - Every agent says it is an AI in its first sentence.
 - Use made-up people and records for the hackathon.
-- Do not record audio by default. Preview calls send speech to the speech provider, so the microphone notice says so. Delete transcripts after 30 days **[Assumed]**.
+- Do not record audio by default. Preview calls send speech to the speech provider, so the microphone notice says so.
 - Do not send card details through the voice system.
 - Before real customers, get legal advice on call recording, consent and data protection in each country served.
 
@@ -1146,6 +1253,7 @@ Work stops after each stage for screenshots, testing and approval.
 | **0** | 24 Dec | Plan | Direction is agreed |
 | **1** | 25 to 27 Dec | Brand, design system, landing page with animations | It matches the reference at both widths |
 | **2** | 27 Dec to 1 Jan | Backend, database, logins, engine, action gate, section 3 fixes | "Tuesday, no, Friday" saves one correct booking |
+| **2b** | 25 to 26 Dec | Security and trust, section 16 | Every attack we try is blocked or listed as untested |
 | **3** | 1 to 4 Jan | Preview calls, voice choices, natural speech, listening test | Every listening score is 4 or more |
 | **4** | 4 to 8 Jan | Hiring flow, safety checks, numbers, go-live block | A failed agent cannot be connected |
 | **5** | 8 to 12 Jan | Twilio setup, browser and phone calls, interruptions, handover, both India tests | A stranger's phone reaches the right agent |
@@ -1274,6 +1382,8 @@ Keep changes in a separate copy of the repo.
 | People talk to agents by voice only | It is a phone product, not a chat |
 | One engine behind three channels | What passes the checks is what callers get |
 | The voice is saved with the version | The preview must match the real call |
+| A person approves every business, and there is no public sign-up | A convincing voice with a phone number is a scammer's tool |
+| Rules, not AI, scan jobs and sentences | The same answer every time, free, and it cannot be talked round |
 
 ### Still open
 

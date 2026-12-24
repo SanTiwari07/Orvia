@@ -35,6 +35,7 @@ I hired "Maya" for Glow Hair Salon on the current site, using the salon text fro
 | Landing page, with hero call card | `/` | 1 |
 | Voice demo call | `/demo` | 3 |
 | Sign in | `/sign-in` | 2 |
+| Report an agent | `/report` | 2b |
 
 **Owner app**
 
@@ -58,6 +59,9 @@ I hired "Maya" for Glow Hair Salon on the current site, using the salon text fro
 |---|---|---|
 | Admin sign in | `/admin/sign-in` | 2 |
 | System, with "Make a test call" | `/admin` | 5, finished in 7 |
+| Businesses, with jobs to check | `/admin/businesses` | 2b |
+| Reports | `/admin/reports` | 2b |
+| History | `/admin/history` | 2b |
 | Calls and one call | `/admin/calls` | 7 |
 | Numbers | `/admin/numbers` | 7 |
 | Usage and cost | `/admin/usage` | 7 |
@@ -225,6 +229,7 @@ You put the keys into a local `.env` file yourself. Please do not paste them int
 |---|---|---|
 | **1** | Name from one config value, logo, colours, components, landing page, logo intro, hero card with a labelled demo call | Opening the site at phone and desktop width |
 | **2** | Server, database, separate owner and admin logins, engine, action gate, usage records, all 16 fixes | Running one test command, and signing in as each role |
+| **2b** | Security and trust, added on 24 December: everything in section 16 of the master plan | Approving, suspending and reporting a demo business |
 | **3** | Preview calls, call screen, microphone help, captions, voices and samples, natural speech, public limits, listening test | Talking to an agent and scoring ten calls |
 | **4** | Eight-step hiring with spoken job description, ID card, required checks, numbers, go-live block | Hiring an agent, making it fail, then fixing it |
 | **5** | Twilio setup command, browser and phone calls, interruptions, keypad, reconnects, handover to an Indian mobile, "Make a test call" | Calling the number |

@@ -29,6 +29,8 @@ Then open http://localhost:8000. The first start installs everything, so it take
 | Command | What it does |
 |---|---|
 | `python3 run.py demo` | Adds a demo salon with an owner login and an admin login, and tells you which file they are in |
+| `python3 run.py demo-code` | Shows the six-digit code for the demo admin. Real admins use an authenticator app |
+| `python3 run.py judge` | Adds a demo login for a hackathon judge |
 | `python3 run.py example-call` | Plays the call where Riya says "Tuesday, no, Friday", and shows what was saved |
 | `python3 run.py test` | Runs every test. The browser tests need Google Chrome |
 | `python3 run.py help` | Lists every command |
