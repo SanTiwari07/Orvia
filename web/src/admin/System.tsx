@@ -1,7 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { useLoad } from '@/api';
 import { brand } from '@/brand';
-import { LoadError, Shell } from '@/ui/Shell';
+import { LoadError } from '@/ui/Shell';
 import { Button, PageHeader, Status, type Tone } from '@/ui/kit';
 
 interface Part { id: string; name: string; state: 'connected' | 'not connected' | 'error'; detail: string; fix: string }
@@ -28,12 +28,11 @@ const minutes = (n: number) => `${n} min`;
 const dollars = (n: number) => `$${n.toFixed(n > 0 && n < 0.01 ? 4 : 2)}`;
 
 export default function System() {
-  const me = useLoad<{ email: string }>('admin', '/me');
   const parts = useLoad<Part[]>('admin', '/health');
   const usage = useLoad<Usage>('admin', '/usage');
   const today = usage.data?.today;
   return (
-    <Shell area="admin" name={me.data?.email}>
+    <>
       <title>{`System, ${brand.name}`}</title>
       <PageHeader title="System" lead="Every part the service needs, and what to do when one isn’t working.">
         <Button onClick={() => { parts.reload(); usage.reload(); }}><RefreshCw />Check again</Button>
@@ -69,6 +68,6 @@ export default function System() {
           )}
         </section>
       </div>
-    </Shell>
+    </>
   );
 }

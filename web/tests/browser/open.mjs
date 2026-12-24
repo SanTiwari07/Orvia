@@ -1,5 +1,6 @@
 // Opens the site in installed Chrome and fails the run on any page error or console message.
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 export const BASE = process.env.BASE ?? 'http://localhost:5180';
@@ -7,23 +8,29 @@ export const browser = await chromium.launch({ channel: 'chrome', args: ['--enab
 export const noise = [];
 const opened = new AsyncLocalStorage();
 
-/** The demo logins that all.mjs made for this run only. */
-export const logins = process.env.LOGINS && Object.fromEntries(readFileSync(process.env.LOGINS, 'utf8').split('\n').filter((l) => /^(Owner|Admin)/.test(l)).map((l) => {
-  const [area, , email, password] = l.trim().split(/\s+/);
-  return [area.toLowerCase(), { email, password }];
-}));
-const sessions = {};
-/** Signs in once for each side, then every page of that side shares it. */
-export const session = (area) => (sessions[area] ??= (async () => {
-  const context = await browser.newContext();
-  const answer = await context.request.post(`${BASE}${area === 'admin' ? '/admin' : ''}/api/sign-in`, { data: logins[area] });
-  if (!answer.ok()) throw new Error(`${area} could not sign in: ${await answer.text()}`);
-  return context.storageState();
-})());
+/** The logins and sessions that all.mjs made for this run only. */
+const people = process.env.PEOPLE && JSON.parse(readFileSync(process.env.PEOPLE, 'utf8'));
+export const logins = people?.logins;
+export const signedIn = !!people;
+
+export const signIn = async (p, { email, password }) => {
+  await p.getByLabel('Email').fill(email);
+  await p.getByLabel('Password', { exact: true }).fill(password);
+  await p.getByRole('button', { name: 'Sign in' }).click();
+};
+/** What the demo admin's authenticator app would show. Each code works once, so this waits when it has to. */
+export const adminCode = async () => {
+  for (let i = 0; i < 35; i++) {
+    const made = spawnSync('../server/.venv/bin/python', ['-m', 'app.cli', 'demo-code'], { cwd: '../server' });
+    if (!made.status) return String(made.stdout).trim();
+    await new Promise((ok) => setTimeout(ok, 1000));
+  }
+  throw new Error('No code after 35 seconds');
+};
 
 export async function open(path = '/', { width = 1440, height = width < 700 ? 844 : 900, as, ...options } = {}) {
   const phone = width < 700;
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, ...(as && { storageState: await session(as) }), ...options });
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, ...(as && { storageState: people.sessions[as] }), ...options });
   opened.getStore()?.push(context);
   const page = await context.newPage();
   page.on('pageerror', (e) => noise.push(`${path} ${width}: ${e.message}`));

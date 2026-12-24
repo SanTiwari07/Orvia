@@ -1,9 +1,9 @@
 // Measures text contrast against the pixels really behind it, including gradients and shapes.
 // Usage: node tests/browser/contrast.mjs
-import { browser, open } from './open.mjs';
+import { browser, open, signedIn } from './open.mjs';
 const NEED = 4.5;
 let low = 0;
-const PAGES = [['/'], ['/sign-in'], ['/admin/sign-in'], ...(process.env.LOGINS ? [['/settings', 'owner'], ['/admin', 'admin']] : [])];
+const PAGES = [['/'], ['/sign-in'], ['/admin/sign-in'], ['/report'], ...(signedIn ? [['/settings', 'owner'], ['/settings', 'rose'], ['/settings', 'clinic'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']] : [])];
 const queue = PAGES.flatMap(([path, as]) => (path === '/' ? [1440, 1024, 390] : [1440, 390]).map((width) => [path, width, as]));
 const measure = async ([path, width, as]) => {
   const p = await open(path, { width, as, reducedMotion: 'reduce', deviceScaleFactor: 1 });

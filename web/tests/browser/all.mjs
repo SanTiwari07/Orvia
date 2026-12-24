@@ -1,7 +1,7 @@
 // Every browser test, against the built site and the real server with its own throwaway database.
-// Started by: python3 run.py test
+// Started by: python3 run.py test. To run only some parts: node tests/browser/all.mjs app trust
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,6 +14,13 @@ const python = (command, how) => how('../server/.venv/bin/python', ['-m', 'app.c
 
 const made = python('demo', spawnSync);
 if (made.status) throw new Error(String(made.stderr));
+const world = spawnSync('../server/.venv/bin/python', ['../web/tests/browser/world.py'], { cwd: '../server', env: { ...env, PYTHONPATH: '.' } });
+if (world.status) throw new Error(String(world.stderr));
+
+// Everyone signs in once here, because a code from the authenticator app works only once.
+const { password, ...others } = JSON.parse(world.stdout);
+const logins = { ...Object.fromEntries(readFileSync(join(folder, 'demo-logins.txt'), 'utf8').split('\n').filter((l) => /^(Owner|Admin)/.test(l)).map((l) => { const [who, , email, password] = l.trim().split(/\s+/); return [who.toLowerCase(), { email, password }]; })),
+  ...Object.fromEntries(Object.entries(others).map(([who, email]) => [who, { email, password }])) };
 const server = python('start', spawn);
 let log = '';
 server.stderr.on('data', (d) => { log += d; });
@@ -24,15 +31,28 @@ let up = false;
 for (let i = 0; i < 100 && !up; i++) { up = await fetch(`${base}/health`).then((r) => r.ok, () => false); if (!up) await new Promise((ok) => setTimeout(ok, 100)); }
 if (!up) { stop(); throw new Error(`The server did not start.\n${log}`); }
 
-const run = (file) => new Promise((ok) => {
+const sessions = {};
+for (const [who, login] of Object.entries(logins)) {
+  const code = who === 'admin' ? String(python('demo-code', spawnSync).stdout).trim() : '';
+  const answer = await fetch(`${base}${who === 'admin' ? '/admin' : ''}/api/sign-in`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...login, code }) });
+  if (!answer.ok) { stop(); throw new Error(`${who} could not sign in: ${await answer.text()}`); }
+  const [, name, value] = /^(\w+)=([^;]+)/.exec(answer.headers.get('set-cookie'));
+  sessions[who] = { cookies: [{ name, value, domain: 'localhost', path: who === 'admin' ? '/admin' : '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' }], origins: [] };
+}
+writeFileSync(join(folder, 'people.json'), JSON.stringify({ logins, sessions }));
+
+const run = (file, ...args) => new Promise((ok) => {
   const from = Date.now();
   let out = '';
-  const p = spawn(process.execPath, [`tests/browser/${file}.mjs`], { env: { ...process.env, BASE: base, LOGINS: join(folder, 'demo-logins.txt') } });
+  const p = spawn(process.execPath, [`tests/browser/${file}.mjs`, ...args], { env: { ...env, BASE: base, PEOPLE: join(folder, 'people.json') } });
   p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
   p.on('close', (code) => { console.log(`\n${file} (${((Date.now() - from) / 1000).toFixed(0)} s)\n${out.trim()}`); ok(code); });
 });
+if (process.env.SHOTS) { const code = await run('shots', ...process.env.SHOTS.split(' ')); stop(); process.exit(code); }
 // The animated landing page gets Chrome to itself. Sharing it makes good pages time out.
-const codes = [await run('landing'), ...await Promise.all(['app', 'a11y'].map(run)), await run('contrast')];
+const asked = process.argv.slice(2);
+const codes = [];
+for (const group of [['landing'], ['app', 'a11y'], ['trust', 'contrast']]) codes.push(...await Promise.all(group.filter((f) => !asked.length || asked.includes(f)).map((f) => run(f))));
 const errors = log.split('\n').filter((l) => /ERROR|Traceback/.test(l));
 if (errors.length) console.log(`\nThe server reported errors:\n${log}`);
 stop();

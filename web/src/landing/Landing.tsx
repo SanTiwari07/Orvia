@@ -262,6 +262,7 @@ function Footer({ watch }: { watch: () => void }) {
           <Logo onDark size={36} />
           <nav aria-label="Footer" className="flex flex-wrap gap-x-7">
             {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`} className="inline-flex min-h-11 items-center text-night-ink-2 transition-colors hover:text-white">{s.label}</a>)}
+            <Link to="/report" className="inline-flex min-h-11 items-center text-night-ink-2 transition-colors hover:text-white">Report an agent</Link>
           </nav>
         </div>
         <p className="mt-6 max-w-[44rem] text-sm text-night-ink-2">Built for the Twilio Voice AI Hackathon. The salon, the callers and the calls on this page are made up.</p>
