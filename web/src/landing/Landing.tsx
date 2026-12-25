@@ -300,7 +300,7 @@ function Footer() {
             <Link to="/report" className="inline-flex min-h-11 items-center text-night-ink-2 transition-colors hover:text-white">Report an agent</Link>
           </nav>
         </div>
-        <p className="mt-6 max-w-[44rem] text-sm text-night-ink-2">Built for the Twilio Voice AI Hackathon. The salon, the callers and the calls on this page are made up.</p>
+        <p className="mt-6 max-w-[44rem] text-sm text-night-ink-2">The salon, the callers and the calls on this page are made up.</p>
       </div>
     </footer>
   );
