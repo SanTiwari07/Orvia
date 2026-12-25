@@ -114,7 +114,7 @@ function Call({ demo }: { demo: Ref<DemoHandle> }) {
     <section id="call" data-ribbon="call" className="call" aria-labelledby="call-title">
       <div className="call-hold">
         <div className="wrap call-grid">
-          <div className="call-words">
+          <div className="call-story">
             <h2 id="call-title" data-reveal data-words className="section-title max-w-[13ch]">It listens, even while it’s talking</h2>
             <ol data-reveal data-words className="moments">
               {MOMENTS.map((m, i) => (
