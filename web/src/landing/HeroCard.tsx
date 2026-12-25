@@ -1,11 +1,11 @@
 import { AudioLines, CalendarClock, CircleCheck, CircleX, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
-import { useImperativeHandle, useRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { brand } from '@/brand';
 import { Symbol } from '@/ui/Logo';
-import { Shapes } from '@/ui/Shapes';
 import { Waveform } from '@/ui/Waveform';
 import { cx, IconButton } from '@/ui/kit';
-import { level, lines, type Booking } from './demoCall';
+import { lines, type Booking } from './demoCall';
+import { voice } from './ribbon/voice';
 import { useDemoCall } from './useDemoCall';
 
 export interface DemoHandle { watch: () => void }
@@ -22,10 +22,10 @@ function Slip({ booking }: { booking: Booking | null }) {
   const Icon = s?.icon ?? AudioLines;
   return (
     <div className="slip">
-      <div key={booking ? `${booking.day}${booking.state}` : 'none'} className="slip-in flex items-center gap-3">
-        <Icon size={24} aria-hidden className={cx('shrink-0', s?.tone ?? 'text-primary')} />
+      <div key={booking ? `${booking.day}${booking.state}` : 'none'} data-state={booking?.state} className="slip-in flex items-center gap-3">
+        <Icon size={24} aria-hidden className={cx('slip-icon shrink-0', s?.tone ?? 'text-primary')} />
         <div className="leading-tight">
-          <p className={cx('text-base font-semibold', booking?.state === 'cancelled' && 'line-through decoration-2')}>{booking ? `${booking.day}${booking.time ? `, ${booking.time}` : ''}` : 'Listening'}</p>
+          <p className="text-base font-semibold"><span className={cx(booking?.state === 'cancelled' && 'struck')}>{booking ? `${booking.day}${booking.time ? `, ${booking.time}` : ''}` : 'Listening'}</span></p>
           <p className="text-sm text-ink-2">{s?.note ?? 'No request yet'}</p>
         </div>
       </div>
@@ -33,62 +33,69 @@ function Slip({ booking }: { booking: Booking | null }) {
   );
 }
 
-/** Faint bars that carry the sound past the edges of the card. */
-function Echo({ side }: { side: 'left' | 'right' }) {
-  const bars = 22;
-  return (
-    <svg className={`echo echo-${side}`} viewBox="0 0 220 90" aria-hidden>
-      {Array.from({ length: bars }, (_, i) => {
-        const h = 6 + 78 * level(4.6, i + 9, 40);
-        return <rect key={i} x={i * 10 + 3} y={45 - h / 2} width="4" height={h} rx="2" />;
-      })}
-    </svg>
-  );
-}
+/** Which of the three moments beside the card is happening now. */
+const momentOf = (b: Booking | null) => (b?.state === 'booked' ? 2 : !b || (b.day === 'Tuesday' && b.state === 'checking') ? 0 : 1);
 
-export function HeroCard({ ref }: { ref: Ref<DemoHandle> }) {
+export function HeroCard({ ref, onMoment }: { ref: Ref<DemoHandle>; onMoment: (moment: number) => void }) {
   const card = useRef<HTMLDivElement>(null);
   const demo = useDemoCall(card);
-  const { now } = demo;
+  const turn = useRef<HTMLDivElement>(null);
+  const { now, running } = demo;
+  const state = now.booking?.state;
+  useEffect(() => onMoment(momentOf(now.booking)), [now.booking, onMoment]);
+  useEffect(() => { if (running && (state === 'cancelled' || state === 'booked')) voice.moments++; }, [state, running]);
+  useEffect(() => {
+    voice.speaker = running ? now.speaker : null;
+    voice.loudness = () => Math.min(1, demo.level(20, 45) * 0.6 + demo.level(24, 45) * 0.6);
+    return () => { voice.speaker = null; };
+  }, [running, now.speaker, demo.level]);
+  // The card leans up to two degrees towards the pointer, on top of its slow turn with the scroll.
+  useEffect(() => {
+    if (!matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
+    const lean = (e: PointerEvent) => {
+      const x = (e.clientX / innerWidth - 0.5) * 2, y = (e.clientY / innerHeight - 0.5) * 2;
+      if (turn.current) turn.current.style.rotate = `${-y} ${x} 0 ${Math.min(1, Math.hypot(x, y)) * 2}deg`;
+    };
+    const rest = () => { if (turn.current) turn.current.style.rotate = ''; };
+    addEventListener('pointermove', lean, { passive: true });
+    document.documentElement.addEventListener('pointerleave', rest);
+    return () => { removeEventListener('pointermove', lean); document.documentElement.removeEventListener('pointerleave', rest); };
+  }, []);
   useImperativeHandle(ref, () => ({
     watch: () => {
-      card.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      document.getElementById('call')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       demo.replay();
     },
   }));
 
   const ended = now.phase === 'ended';
   return (
-    <div className="stage">
-      <Shapes />
-      <Echo side="left" />
-      <Echo side="right" />
-
+    <div className="stage" data-ribbon="card">
       <div className="card-enter">
-        <div className="card-turn">
+        <div ref={turn} className="card-turn">
           <div ref={card} role="group" aria-label="Demo call" className="call-card">
             <div className="flex items-center justify-between text-sm font-medium">
               <span className="flex items-center gap-2.5"><i className={cx('size-2.5 rounded-full', demo.playing ? 'bg-[#18b981]' : 'bg-[#a6adc0]')} />Demo call</span>
               <span className="tabular-nums">{now.clock}</span>
             </div>
 
-            <div className={cx('rings', now.phase === 'ringing' && demo.running && 'rings-ringing')}><Symbol size={92} intro /></div>
+            <div data-voice={ended ? 'ended' : (running && now.speaker) || undefined} className={cx('rings', now.phase === 'ringing' && demo.running && 'rings-ringing')}><Symbol size={92} /></div>
             <p className="text-center text-xl font-bold leading-snug tracking-[-0.02em]">Maya</p>
             <p className="text-center text-ink-2">Front desk, Glow Hair Salon</p>
 
-            <Waveform read={demo.level} active={demo.running} className="mt-4 h-11" />
+            <Waveform read={demo.level} active={demo.running} caller={now.speaker === 'caller'} className="mt-4 h-11" />
 
             <div aria-hidden className="mt-3 h-[5.6rem] text-center">
               {now.phase === 'ringing' && <p className="pt-3 text-ink-2">{demo.playing ? 'Ringing' : 'Ready to play'}</p>}
               {now.phase === 'talking' && (
                 <>
-                  <p className="mb-0.5 flex h-6 items-center justify-center gap-1.5 text-sm font-semibold text-ink-2">
+                  <p key={now.line} className="caption-in mb-0.5 flex h-6 items-center justify-center gap-1.5 text-sm font-semibold text-ink-2">
                     {lines[now.line].who === 'agent' ? <><img src={brand.logo.oneColour} width="16" height="16" alt="" />Maya</> : 'Caller'}
                   </p>
                   <p className="text-balance leading-[1.4]">{now.text}</p>
                 </>
               )}
-              {ended && <p className="px-2 pt-3"><b className="font-semibold">One booking saved.</b><br />Tuesday was dropped the moment Riya changed her mind.</p>}
+              {ended && <p className="caption-in px-2 pt-3"><b className="font-semibold">One booking saved.</b><br />Tuesday was dropped the moment Riya changed her mind.</p>}
             </div>
 
             <div className="mt-3 flex items-center justify-center gap-5">
