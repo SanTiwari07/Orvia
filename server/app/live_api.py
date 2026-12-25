@@ -23,14 +23,14 @@ from pydantic import BaseModel, ConfigDict
 from starlette.requests import HTTPConnection
 from starlette.websockets import WebSocketDisconnect
 
-from . import accounts, agents, calls, db as database, forget, free, limits, samples
+from . import accounts, agents, calls, db as database, forget, free, limits, samples, twilio
 from .db import stamp
 from .hosting import ONLY_THIS_COMPUTER
 from .live import LiveCall
 from .model import Model
 from .settings import Settings
 from .speech import HEAR_RATE, INDIAN_NAMES, PLACES, DeepgramEars, DeepgramVoice, SpeechDown
-from .web import COOKIE, Config, Db, Now, Owner, Problem
+from .web import COOKIE, PASSED_ON, Config, Db, Now, Owner, Problem
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -60,7 +60,7 @@ def on_this_computer(connection: HTTPConnection, settings: Settings) -> bool:
         near = bool(connection.client) and ipaddress.ip_address(connection.client.host).is_loopback
     except ValueError:
         return False
-    passed_on = any(h in connection.headers for h in ("x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "forwarded", "via", "cf-connecting-ip"))
+    passed_on = any(h in connection.headers for h in PASSED_ON)
     return settings.is_local and near and name in ONLY_THIS_COMPUTER and not passed_on
 
 
@@ -418,6 +418,17 @@ def ask(form: Ask, owner: Owner, db: Db, config: Config, now: Now, connection: H
     if not version:
         raise Problem(404, "There is no such agent.")
     return _pass(desk, db, Person(owner["business_id"], owner["id"]), version["id"], form.call, now)
+
+
+@router.post("/api/calls/token")
+def browser_call(form: Ask, owner: Owner, db: Db, config: Config, now: Now) -> dict:
+    """For a call from the browser through Twilio: a short token for Twilio, and a pass that says which agent. The pass works once."""
+    if not config.twilio_browser_ready:
+        raise Problem(409, "Calls through Twilio aren't set up yet. The System page in admin says what is missing.")
+    version = db.execute("SELECT id FROM versions WHERE agent_id = ? AND business_id = ? ORDER BY number DESC LIMIT 1", (form.agent, owner["business_id"])).fetchone()
+    if not version:
+        raise Problem(404, "There is no such agent.")
+    return {"token": twilio.browser_token(config, f"owner_{owner['id']}", now), "pass": give_pass(db, Person(owner["business_id"], owner["id"]), version["id"], None, now, "browser")}
 
 
 class AskDemo(BaseModel):

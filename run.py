@@ -14,6 +14,7 @@
   python3 run.py example-call     Play the "Tuesday, no, Friday" call. Free, and no key needed
   python3 run.py compare-models   Compare two free AI models. Uses some of today's free requests
   python3 run.py test-calls       Play the ten test calls and open the page to score them. Free, about eight minutes, on a Mac
+  python3 run.py twilio           Check the Twilio account and choose the number that answers here. It never spends anything
   python3 run.py backup-key       Make a key for encrypted backups
   python3 run.py backup           Make an encrypted copy of the database now
   python3 run.py restore <file>   Put a copy back. Asks first
@@ -31,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SERVER, WEB = ROOT / "server", ROOT / "web"
 PYTHON = SERVER / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-COMMANDS = ("start", "practice", "test", "demo", "owner", "admin", "judge", "password", "two-step", "demo-code", "example-call", "compare-models", "test-calls", "backup-key", "backup", "restore", "sign-out-everyone")
+COMMANDS = ("start", "practice", "test", "demo", "owner", "admin", "judge", "password", "two-step", "demo-code", "example-call", "compare-models", "test-calls", "twilio", "backup-key", "backup", "restore", "sign-out-everyone")
 
 
 def run(*command, cwd, **options) -> None:

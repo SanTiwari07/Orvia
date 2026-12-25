@@ -71,14 +71,23 @@ def test_the_proxy_address_reaches_the_web_server(settings, monkeypatch):
     assert given["forwarded_allow_ips"] == "10.0.0.0/8"
 
 
-def test_nobody_is_believed_about_their_address_unless_a_proxy_is_named(app, world, monkeypatch):  # noqa: F811
-    """A made-up X-Forwarded-For header let one visitor on this computer send as many reports as they liked."""
+def _five_reports(app, base):
     from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+    visitor = TestClient(ProxyHeadersMiddleware(app, trusted_hosts=Settings(_env_file=None).forwarded_allow_ips), base_url=base, client=("127.0.0.1", 5000))
+    return [visitor.post("/api/reports", json={"about": "Glow", "kind": "other", "text": "It was very rude to me", "contact": ""}, headers=SAME_SITE | {"X-Forwarded-For": f"10.0.0.{i}"}).status_code for i in range(5)]
+
+
+def test_nobody_is_believed_about_their_address_unless_a_proxy_is_named(settings, app, world, monkeypatch):  # noqa: F811
+    """A made-up X-Forwarded-For header let one visitor send as many reports as they liked."""
     monkeypatch.delenv("FORWARDED_ALLOW_IPS", raising=False)
-    trusted = Settings(_env_file=None).forwarded_allow_ips
-    visitor = TestClient(ProxyHeadersMiddleware(app, trusted_hosts=trusted), client=("127.0.0.1", 5000))
-    sent = [visitor.post("/api/reports", json={"about": "Glow", "kind": "other", "text": "It was very rude to me", "contact": ""}, headers=SAME_SITE | {"X-Forwarded-For": f"10.0.0.{i}"}).status_code for i in range(5)]
-    assert sent == [200, 200, 200, 429, 429]
+    assert _five_reports(create_app(with_(settings, **READY), app.state.clock), "https://example.com") == [200, 200, 200, 429, 429]
+
+
+def test_on_this_computer_a_forwarded_request_gets_nothing_at_all(app, world, db, monkeypatch):  # noqa: F811
+    """It came through a tunnel or a proxy, and only the phone company may use one."""
+    monkeypatch.delenv("FORWARDED_ALLOW_IPS", raising=False)
+    assert _five_reports(app, "http://localhost:8000") == [404] * 5
+    assert db.execute("SELECT count(*) FROM reports").fetchone()[0] == 0
 
 
 # HTTPS only ----------------------------------------------------------------------------------------

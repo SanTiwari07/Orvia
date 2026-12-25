@@ -7,7 +7,7 @@ from datetime import datetime
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from . import accounts, free, history, limits, numbers, reports, scan, trust
+from . import accounts, free, history, limits, numbers, phone, reports, scan, trust, twilio
 from .db import stamp
 from .owner_api import SignIn, lines, month_start, start_session
 from .web import COOKIE, Admin, Config, Db, Now, Problem
@@ -47,6 +47,41 @@ def me(admin: Admin, db: Db) -> dict:
 @router.get("/health")
 async def health(admin: Admin, request: Request) -> list[dict]:
     return [asdict(p) for p in await request.app.state.health.parts()]
+
+
+@router.get("/test-call")
+def about_test_call(admin: Admin, db: Db, config: Config) -> dict:
+    """What an admin reads before agreeing to spend credit."""
+    ours = db.execute("SELECT n.number, json_extract(v.content, '$.name') AS agent FROM phone_numbers n JOIN versions v ON v.id = n.version_id WHERE n.status = 'live' AND n.is_demo = 0 AND n.provider = 'twilio' ORDER BY n.id LIMIT 1").fetchone()
+    return {"ready": bool(config.twilio_ready and ours), "from": numbers.show(ours["number"]) if ours else "", "agent": ours["agent"] if ours else "", "minutes": twilio.TEST_CALL_SECONDS // 60,
+            "india": round(phone.DIAL_MINUTE["IN"] + phone.RELAY_MINUTE, 2), "us": round(phone.DIAL_MINUTE["US"] + phone.RELAY_MINUTE, 2)}
+
+
+class TestCall(BaseModel):
+    __test__ = False  # its name is not a test's
+    to: str = Field(max_length=30)
+    agree: bool = False
+
+
+@router.post("/test-call")
+async def test_call(form: TestCall, admin: Admin, db: Db, config: Config, now: Now) -> dict:
+    """The only thing in this program that spends Twilio credit when a button is pressed, so it needs a clear yes."""
+    ours = db.execute("SELECT number FROM phone_numbers WHERE status = 'live' AND is_demo = 0 AND provider = 'twilio' ORDER BY id LIMIT 1").fetchone()
+    if not config.twilio_ready or not ours:
+        raise Problem(409, "This needs a Twilio number that a live agent answers.")
+    if not form.agree:
+        raise Problem(422, "Agree to the cost first. Nothing was spent.")
+    try:
+        to = numbers.for_transfer(db, form.to, config.transfer_regions)
+    except numbers.BadNumber as e:
+        raise Problem(422, str(e), to=str(e)) from None
+    history.add(db, now, "Test call started", user=admin["id"], detail=numbers.last_four(to))
+    try:
+        async with twilio.Twilio(config) as company:
+            await company.call_me(ours["number"], to)
+    except twilio.TwilioProblem as e:
+        raise Problem(502, str(e)) from None
+    return {}
 
 
 @router.get("/calls")

@@ -5,6 +5,7 @@ import { useLoad } from '@/api';
 import { brand } from '@/brand';
 import { LoadError } from '@/ui/Shell';
 import { Button, PageHeader, Status, type Tone } from '@/ui/kit';
+import { TestCall } from './TestCall';
 
 interface Part { id: string; name: string; state: 'connected' | 'not connected' | 'error'; detail: string; fix: string }
 interface Usage { free: { ai_requests: number; ai_requests_limit: number; listening_minutes: number; listening_limit: number; voice_characters: number; voice_limit: number; credit: number; credit_limit: number } | null; today: { ai: number; ai_limit: number; demo_minutes: number; demo_limit: number; judge_minutes: number; judge_limit: number } }
@@ -58,6 +59,7 @@ export default function System() {
               ))}
             </ul>
           )}
+          <TestCall />
         </section>
         <section aria-busy={!today && !usage.error}>
           <h2 className="text-lg font-semibold tracking-[-0.01em]">Today’s limits</h2>
