@@ -280,7 +280,7 @@ def test_preview_calls_work_only_on_this_computer(desk, change):
     c.cookies = cookies
     for name, value in cookies.items():
         headers["cookie"] = f"{name}={value}"
-    assert c.post("/api/preview", json={"agent": desk.agent["asha"]}, headers=headers).status_code in (401, 403)
+    assert c.post("/api/preview", json={"agent": desk.agent["asha"]}, headers=headers).status_code in ((404,) if change == "through a tunnel" else (401, 403))
     assert refused(c, {"type": "start", "pass": token}, **headers, origin=str(c.base_url).rstrip("/"))
     assert not desk.db.execute("SELECT 1 FROM calls").fetchone()
     desk.settings.public_url = HOME

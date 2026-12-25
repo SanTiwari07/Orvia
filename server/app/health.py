@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 import httpx2
 
-from . import db as database, free, limits
+from . import db as database, free, limits, twilio
 from .settings import Settings
 
 log = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ class Health:
     def __init__(self, settings: Settings, clock: Callable[[], datetime], transport: httpx2.AsyncBaseTransport | None = None) -> None:
         self.settings, self.clock, self.transport = settings, clock, transport
         self._known: dict[str, tuple[datetime, Part]] = {}
-        self._asking = {"ai": asyncio.Lock(), "speech": asyncio.Lock()}
+        self._asking = {"ai": asyncio.Lock(), "speech": asyncio.Lock(), "phone": asyncio.Lock()}
 
     def database(self) -> Part:
         try:
@@ -69,6 +69,32 @@ class Health:
         key = self.settings.deepgram_api_key.get_secret_value()
         return await self._part("speech", "Speech", key, free.check_speech, Service("Deepgram", "DEEPGRAM_API_KEY", "https://api.deepgram.com/v1/projects", {"Authorization": f"Token {key}"}, "console.deepgram.com",
                                 "Hears callers and gives agents a temporary voice, from Deepgram's free credit. Preview calls work only on this computer."))
+
+    async def phone(self) -> Part:
+        s = self.settings
+        if not s.twilio_account_sid or not s.twilio_auth_token.get_secret_value():
+            return Part("phone", "Twilio", "not connected", "There are no Twilio keys, so real phone calls are off.", "Add TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN to the .env file, then run: python3 run.py twilio")
+        if not s.phone_url:
+            return Part("phone", "Twilio", "error", "Twilio has no address to reach this computer.", "Set TWILIO_URL in the .env file to the https address of your secure tunnel, then restart.")
+        async with self._asking["phone"]:
+            if "phone" not in self._known or self.clock() - self._known["phone"][0] > REMEMBER:
+                self._known["phone"] = (self.clock(), await self._phone_now())
+        return self._known["phone"][1]
+
+    async def _phone_now(self) -> Part:
+        try:
+            async with twilio.Twilio(self.settings, self.transport) as company:
+                status, kind = await company.account()
+                here = [n for n in await company.numbers() if n.answers_here]
+        except twilio.TwilioProblem as e:
+            return Part("phone", "Twilio", "error", "The account could not be checked.", str(e))
+        if status != "active":
+            return Part("phone", "Twilio", "error", f"The account is {status or 'not active'}.", "Sign in to the Twilio Console to see why.")
+        if not here:
+            return Part("phone", "Twilio", "error", "No number sends its calls here.", "Run: python3 run.py twilio")
+        with contextlib.closing(database.connect(self.settings.database_path)) as db:
+            last = db.execute("SELECT max(started_at) FROM calls WHERE channel = 'phone' AND ended_at IS NOT NULL AND outcome NOT IN ('error', 'left')").fetchone()[0]
+        return Part("phone", "Twilio", "connected", f"{kind} account, active. " + (f"The last real call was answered on {datetime.fromisoformat(last):%-d %B}." if last else "No real call has been answered yet, so phone calls are not proven to work."), "" if last else "Give the number to a live agent, then make a test call.")
 
     async def _part(self, id: str, name: str, key: str, limit: Callable, service: Service) -> Part:
         if not key:
@@ -103,5 +129,5 @@ class Health:
         return Part(id, name, "error", f"{service.company} did not answer.", "Check this computer's internet connection. This page checks again every five minutes.")
 
     async def parts(self) -> list[Part]:
-        parts: list[Awaitable[Part]] = [asyncio.to_thread(self.database), self.ai(), self.speech()]
-        return [*await asyncio.gather(*parts), Part("phone", "Twilio", "not connected", "Phone calls are not built yet.", "Nothing to do now. Twilio is added in stage 5, or as soon as credits arrive.")]
+        parts: list[Awaitable[Part]] = [asyncio.to_thread(self.database), self.ai(), self.speech(), self.phone()]
+        return list(await asyncio.gather(*parts))

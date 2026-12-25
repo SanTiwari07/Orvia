@@ -1,6 +1,6 @@
 """The voices callers hear on real calls. voices.json is the only list, taken from Twilio's Conversation Relay docs."""
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 
@@ -37,3 +37,8 @@ def find(voice_id: str, currency: str) -> RelayVoice:
 
 def temporary() -> str:
     return _file()["temporary"]["name"]
+
+
+def backup(voice: RelayVoice) -> RelayVoice:
+    """The same accent and sex from another company, for when the first one fails."""
+    return replace(voice, provider=voice.backup["provider"], voice=voice.backup["voice"])

@@ -36,7 +36,17 @@ class Settings(BaseSettings):
     deepgram_place: str = "india"
     anthropic_api_key: SecretStr = SecretStr("")  # not used while the model is a free one
 
+    twilio_account_sid: str = ""
+    twilio_auth_token: SecretStr = SecretStr("")
+    twilio_api_key: str = ""  # with its secret, only for calls from the browser
+    twilio_api_secret: SecretStr = SecretStr("")
+    twilio_app_sid: str = ""
+    twilio_number: str = ""
+    twilio_url: str = ""  # where Twilio reaches this server, when that is a temporary tunnel
+
     max_call_minutes: int = 5
+    transfer_minutes: int = Field(5, ge=1, le=30)
+    daily_phone_minutes: int = Field(60, ge=1)
     transcript_days: int = Field(30, ge=1)
     transfer_countries: str = "IN,US"
 
@@ -52,7 +62,7 @@ class Settings(BaseSettings):
     demo_call_minutes: int = 3
     demo_calls_per_visitor: int = 5
 
-    @field_validator("public_url")
+    @field_validator("public_url", "twilio_url")
     @classmethod
     def _no_slash_at_the_end(cls, url: str) -> str:
         return url.strip().rstrip("/")
@@ -65,6 +75,13 @@ class Settings(BaseSettings):
         if name not in FREE_MODELS and not name.startswith("claude-"):
             raise ValueError(f"AI_CALL_MODEL has to be a free Gemini model: {' or '.join(SAFE_MODELS)}")
         return name
+
+    @field_validator("twilio_url")
+    @classmethod
+    def _twilio_needs_https(cls, url: str) -> str:
+        if url and (urlsplit(url).scheme != "https" or not urlsplit(url).hostname or urlsplit(url).path):
+            raise ValueError("TWILIO_URL has to be an https:// address with nothing after its name, such as https://something.trycloudflare.com")
+        return url
 
     @field_validator("deepgram_place")
     @classmethod
@@ -84,6 +101,19 @@ class Settings(BaseSettings):
     @property
     def ai_is_free(self) -> bool:
         return self.ai_call_model in FREE_MODELS
+
+    @property
+    def phone_url(self) -> str:
+        """The public address of this server, as Twilio sees it. Empty when there is none."""
+        return self.twilio_url or ("" if self.is_local else self.public_url)
+
+    @property
+    def twilio_ready(self) -> bool:
+        return bool(self.twilio_account_sid and self.twilio_auth_token.get_secret_value() and self.phone_url)
+
+    @property
+    def twilio_browser_ready(self) -> bool:
+        return self.twilio_ready and bool(self.twilio_api_key and self.twilio_api_secret.get_secret_value() and self.twilio_app_sid)
 
     @property
     def transfer_regions(self) -> list[str]:

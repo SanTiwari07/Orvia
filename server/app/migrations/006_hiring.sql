@@ -6,7 +6,7 @@ ALTER TABLE versions ADD COLUMN check_trouble TEXT NOT NULL DEFAULT '';  -- why 
 ALTER TABLE follow_ups ADD COLUMN done_at TEXT;
 
 -- A pass is for one thing only, so one for speaking a job description can never open a call.
-ALTER TABLE call_passes ADD COLUMN purpose TEXT NOT NULL DEFAULT 'call' CHECK (purpose IN ('call', 'dictation'));
+ALTER TABLE call_passes ADD COLUMN purpose TEXT NOT NULL DEFAULT 'call' CHECK (purpose IN ('call', 'dictation', 'browser'));
 
 -- Made-up numbers from the range that is set aside for examples. Only demo businesses can hold them.
 CREATE TRIGGER removed_agents_stay_quiet BEFORE UPDATE OF status ON versions

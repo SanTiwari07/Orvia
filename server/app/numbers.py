@@ -67,6 +67,24 @@ def can_transfer(db: sqlite3.Connection, business_id: int, phone: str | None, co
         return False
 
 
+def or_none(typed: str | None) -> str | None:
+    """A caller's number in full, or None when they hid it."""
+    try:
+        return to_international(typed or "")
+    except BadNumber:
+        return None
+
+
+def region(number: str) -> str:
+    return phonenumbers.region_code_for_number(phonenumbers.parse(number)) or ""
+
+
+def was_forwarded(db: sqlite3.Connection, ours: str, forwarded_from: str, now: datetime) -> None:
+    """The only proof that forwarding works: a real call that came through it."""
+    if number := or_none(forwarded_from):
+        db.execute("UPDATE phone_numbers SET forwarded_from = ?, forwarded_at = ? WHERE number = ?", (number, stamp(now), ours))
+
+
 def show(number: str) -> str:
     return phonenumbers.format_number(phonenumbers.parse(number), Format.INTERNATIONAL)
 
