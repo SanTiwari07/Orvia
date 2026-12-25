@@ -144,7 +144,7 @@ await runAll({
     await box.getByRole('button', { name: 'Delete everything' }).tap();
     await p.getByText('Deleted').first().waitFor();
     await p.getByRole('button', { name: 'Find' }).tap();
-    await p.getByText('Nothing is kept about this number.').waitFor();
+    await p.getByText('Nothing is kept about this number.', { exact: true }).waitFor(); // the result itself, not the message that pops up after deleting
   },
   async 'an owner deletes the account with their password'() {
     const p = await open('/settings', { as: 'leaving' });

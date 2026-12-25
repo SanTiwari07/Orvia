@@ -148,7 +148,7 @@ export function CallScreen({ agent, line, preview, close }: { agent: Callee; lin
               <div className="call-name"><D.Title className="text-xl font-bold leading-snug tracking-[-0.02em]">{agent.name}</D.Title><p className="text-ink-2 first-letter:uppercase">{agent.role}</p></div>
             </div>
 
-            <div className="call-words">{words}</div>
+            <div className="call-side">{words}</div>
 
             <div className="call-sound">
               <Waveform read={call.level} active={s.phase === 'talking'} className="h-11" />
