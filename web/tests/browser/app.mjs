@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { logins, open, runAll, signIn } from './open.mjs';
 
-const PAGES = [['/sign-in'], ['/admin/sign-in'], ['/report'], ['/settings', 'owner'], ['/settings', 'rose'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']];
+const PAGES = [['/sign-in'], ['/admin/sign-in'], ['/report'], ['/agents', 'owner'], ['/agents', 'rose'], ['/agents', 'baker'], ['/settings', 'owner'], ['/settings', 'rose'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']];
 
 await runAll({
   async 'the icon is a real picture at both addresses'() {
@@ -70,8 +70,9 @@ await runAll({
     const p = await open('/admin', { as: 'admin' });
     const rows = await p.locator('section[aria-label=Parts] li').allInnerTexts();
     assert.deepEqual(rows.map((r) => [r.split('\n')[0], /Connected$|Not connected$|Error$/.exec(r.trim())?.[0]]), [['Database', 'Connected'], ['AI model', 'Not connected'], ['Speech', 'Not connected'], ['Twilio', 'Not connected']]);
-    assert.match(rows[1], /Add ANTHROPIC_API_KEY to the \.env file/);
-    assert.match(await p.locator('dl').innerText(), /AI spending\s+\$0\.00 of \$0\.50/);
+    assert.match(rows[1], /Add GEMINI_API_KEY to the \.env file/);
+    assert.match(rows[2], /Add DEEPGRAM_API_KEY to the \.env file/);
+    assert.match(await p.locator('dl').innerText(), /Free AI requests\s+0 of 200[\s\S]*Free Deepgram credit, in total\s+\$0\.00 of \$200\.00/);
     await p.getByRole('button', { name: 'Check again' }).click();
     await p.getByText('Reading and writing normally.').waitFor();
   },

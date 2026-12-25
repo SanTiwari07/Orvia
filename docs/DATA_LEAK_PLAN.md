@@ -28,8 +28,10 @@ Write down the time you noticed. The legal clocks below start then.
 
 | Key | Where | Also |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | platform.claude.com | Check usage for calls we did not make |
-| Speech and Twilio keys, once added | Their consoles | Check for calls and charges we did not make |
+| `GEMINI_API_KEY` | aistudio.google.com/api-keys | Check usage for requests we did not make |
+| `DEEPGRAM_API_KEY` | console.deepgram.com | Check how much credit is left, and usage we did not make |
+| `ANTHROPIC_API_KEY`, if one is ever set | platform.claude.com | Check usage for calls we did not make |
+| Twilio keys, once added | Twilio's console | Check for calls and charges we did not make |
 | `BACKUP_KEY` | `python3 run.py backup-key` | Copies made with the old key still need the old key. Delete them if both the key and the files may have leaked |
 | Admin authenticator keys | `python3 run.py two-step`, for every admin | They are stored readable in the database, so replace them if the database leaked |
 | Passwords | `python3 run.py password` | Stored scrambled, but replace them if the database leaked |

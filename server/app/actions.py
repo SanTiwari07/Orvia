@@ -3,6 +3,7 @@
 Each action says what it needs, whether it can be done right now, how to read it back, and how to save it.
 """
 import json
+import re
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,15 +12,24 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 
-from . import booking, numbers, scan
+from . import booking, numbers, private, scan
 from .agents import Content, read
 from .db import stamp
 from .jobs import Service
-from .spoken import DAYS, join, say_date, say_phone, say_time
+from .spoken import DAYS, join, say_date, say_phone, say_time, tidy_name
 
 
 class NeedsDetail(Exception):
-    """Something is missing or wrong. The text tells the AI what to ask."""
+    """Something is missing or wrong. The text tells the AI what to ask. With `say`, the caller is asked at once, without waiting for the AI."""
+
+    def __init__(self, ask: str, say: str = "") -> None:
+        super().__init__(ask)
+        self.say = say
+
+
+# What code asks when one of these is missing. One question at a time, in the order the action needs them.
+ASKS = {"day": "Which day would you like?", "time": "What time would suit you?", "name": "What name shall I put it under?", "phone": "What's the best number to reach you on?",
+        "about": "And what's it about?", "issue": "And what went wrong?", "order_number": "What's the order number?", "phone_last_four": "And the last four digits of the phone number on the order?"}
 
 
 class CannotDo(Exception):
@@ -76,10 +86,11 @@ class Context:
     def phone(self, given: str | None) -> str | None:
         if not given:
             return self.caller
+        said = private.said_digits(given)  # the AI sometimes passes on the words, such as "nine eight seven"
         try:
-            return numbers.to_international(given)
+            return numbers.to_international(given if re.search(r"\d{5}", given) else f"{'+' * given.strip().startswith('+')}{said}")
         except numbers.BadNumber:
-            raise NeedsDetail("That phone number is not complete. Ask for it again.") from None
+            raise NeedsDetail("That phone number is not complete. Ask for it again.", "Sorry, I didn't get the whole number. Could you say it once more?") from None
 
 
 class Action:
@@ -123,8 +134,17 @@ def _service(ctx: Context, name: str) -> Service:
 def _day(ctx: Context, said: str) -> date:
     day = booking.parse_day(said, ctx.today())
     if not day or day < ctx.today():
-        raise NeedsDetail("The day is not clear, or has already passed. Ask which day they want.")
+        raise NeedsDetail("The day is not clear, or has already passed. Ask which day they want.", "Sorry, which day was that?")
     return day
+
+
+_NOT_A_NAME = re.compile(r"\W*|(?:the |a |an )?(?:caller|customer|client|user|guest|person|someone|somebody|unknown|anonymous|unnamed|name|first name|full name|sir|madam|ma'am|none|null|nil|n/?a|not (?:provided|given|known|specified|sure)|tbd|test|placeholder)\W*", re.I)
+
+
+def _name(said: str) -> str:
+    if _NOT_A_NAME.fullmatch(said.strip()):
+        raise NeedsDetail("The caller has not said their name. Ask for it, and never fill in one yourself.", ASKS["name"])
+    return tidy_name(said)
 
 
 def _on(ctx: Context, day: date) -> str:
@@ -232,10 +252,13 @@ class CheckTimes(Action):
         else:
             times = booking.open_times(ctx.content.hours, minutes, day, ctx.taken_on(day), ctx.now())
         wanted = [t for t in times if (not d["after"] or t >= time.fromisoformat(d["after"])) and (not d["before"] or t < time.fromisoformat(d["before"]))]
+        clock = lambda t: t.strftime("%H:%M")  # noqa: E731
+        free = join([f"from {clock(a)} to {clock(b)}" if a != b else f"at {clock(a)}" for a, b in booking.stretches(wanted or times)])
         note = "" if wanted else " None are in the part of the day they asked for, so say that first."
-        picks = booking.spread(wanted or times, 3)
+        rest = "Any other time is taken or closed." if len(wanted or times) == len(times) else "Check again if they ask about another part of the day."
         return (f"{'The caller has been told why that day is not possible. Nearest day' if why else 'Day'}: {say_date(day, ctx.today())} ({day.isoformat()}). "
-                f"Offer these: {', '.join(t.strftime('%H:%M') for t in picks)}.{note} There may be other times, so check again if they name one."), why
+                f"Free: every half hour {free}.{note} {rest} If the caller has already named one of these times, use it. "
+                f"If not, offer two or three, such as {join([clock(t) for t in booking.spread(wanted or times, 3)])}, and let them choose."), why
 
 
 class BookAppointment(Action):
@@ -247,15 +270,15 @@ class BookAppointment(Action):
         service: str
         day: str = _DAY
         time: str = _TIME
-        name: str = Field(min_length=1, max_length=80, description="The caller's name")
+        name: str = Field(min_length=1, max_length=80, description="The name the caller gave. Leave it out if they have not said it")
         phone: str | None = Field(None, description="Only if they give a different number to the one they are calling from")
 
     def resolve(self, ctx, given):
         service, day, at = _service(ctx, given.service), _day(ctx, given.day), booking.parse_time(given.time)
         if not at:
-            raise NeedsDetail("The time is not clear. Ask what time they want.")
+            raise NeedsDetail("The time is not clear. Ask what time they want.", ASKS["time"])
         start = datetime.combine(day, at, ctx.now().tzinfo)
-        return {"service": service.name, "minutes": service.minutes, "starts_at": stamp(start), "name": given.name.strip(), "phone": ctx.phone(given.phone)}
+        return {"service": service.name, "minutes": service.minutes, "starts_at": stamp(start), "name": _name(given.name), "phone": ctx.phone(given.phone)}
 
     def check(self, ctx, d, late=False):
         _check_slot(ctx, ctx.local(d["starts_at"]), d["minutes"], late)
@@ -293,7 +316,7 @@ class ChangeAppointment(Action):
             raise NeedsDetail("Nothing has been booked in this call, so there is nothing to move. For an older booking, offer to take a message.")
         day, at = _day(ctx, given.day), booking.parse_time(given.time)
         if not at:
-            raise NeedsDetail("The time is not clear. Ask what time they want.")
+            raise NeedsDetail("The time is not clear. Ask what time they want.", ASKS["time"])
         start = stamp(datetime.combine(day, at, ctx.now().tzinfo))
         if start == current["starts_at"]:
             raise AlreadyDone(f"It's already {_when(ctx, start)}.")
@@ -361,7 +384,7 @@ class OpenTicket(Action):
         phone: str | None = None
 
     def resolve(self, ctx, given):
-        return given.model_dump() | {"issue": given.issue.strip(" ."), "phone": ctx.phone(given.phone)}
+        return given.model_dump() | {"issue": given.issue.strip(" ."), "name": _name(given.name), "phone": ctx.phone(given.phone)}
 
     def read_back(self, ctx, d):
         about = f" on order {' '.join(d['order_number'])}" if d["order_number"] else ""
@@ -397,8 +420,8 @@ class TakeMessage(Action):
     def resolve(self, ctx, given):
         phone = ctx.phone(given.phone)
         if not phone:
-            raise NeedsDetail("Their number is not known. Ask for a phone number to call back on.")
-        return {"name": given.name.strip(), "about": given.about.strip(" ."), "phone": phone}
+            raise NeedsDetail("Their number is not known. Ask for a phone number to call back on.", ASKS["phone"])
+        return {"name": _name(given.name), "about": given.about.strip(" ."), "phone": phone}
 
     def read_back(self, ctx, d):
         return f"So that's a message from {d['name']}, about {d['about'].removeprefix('about ')}, and the number is {say_phone(d['phone'])}."

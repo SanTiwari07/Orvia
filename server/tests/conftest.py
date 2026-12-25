@@ -41,7 +41,8 @@ def clock():
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(_env_file=None, database_path=tmp_path / "test.db", anthropic_api_key="")
+    """With a paid AI, because a free one may only talk for demo businesses. Nothing here ever calls an AI, and no key is read."""
+    return Settings(_env_file=None, database_path=tmp_path / "test.db", ai_call_model="claude-haiku-5-5", daily_ai_dollars=0.50)
 
 
 @pytest.fixture

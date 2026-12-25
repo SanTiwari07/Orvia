@@ -28,6 +28,8 @@ def problems(settings: Settings) -> list[str]:
         found.append("Check that your hosting service encrypts its disk, then set DISK_ENCRYPTED=yes. This program cannot check it for you.")
     if not good_key(settings.backup_key.get_secret_value()):
         found.append("BACKUP_KEY is missing or is not a real key. Make one with: python3 run.py backup-key")
+    if settings.public_demo:
+        found.append("PUBLIC_DEMO is on. Calls for the public wait for Twilio, because the free AI's maker may read what is said. Set PUBLIC_DEMO=no.")
     if not settings.forwarded_allow_ips.strip():
         found.append("FORWARDED_ALLOW_IPS is empty. Set it to the address or range of your hosting service's proxy, such as 10.0.0.0/8. Without it, all visitors look like one person.")
     if "*" in settings.forwarded_allow_ips:

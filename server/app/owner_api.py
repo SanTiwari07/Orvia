@@ -120,7 +120,8 @@ def list_agents(owner: Owner, db: Db) -> list[dict]:
     out = []
     for v in db.execute("SELECT * FROM versions WHERE business_id = ? AND number = (SELECT max(number) FROM versions w WHERE w.agent_id = versions.agent_id) ORDER BY agent_id", (b["id"],)):
         content = agents.Content.model_validate_json(v["content"])
-        out.append({"id": v["agent_id"], "name": content.name, "role": content.role, "version": v["number"], "status": v["status"], "facts": len(content.known_facts(b["currency"])),
+        live = db.execute("SELECT n.number FROM phone_numbers n JOIN versions w ON w.id = n.version_id WHERE w.agent_id = ? AND n.status = 'live'", (v["agent_id"],)).fetchone()
+        out.append({"id": v["agent_id"], "name": content.name, "role": content.role, "number": numbers.show(live["number"]) if live else None, "version": v["number"], "status": v["status"], "facts": len(content.known_facts(b["currency"])),
                     "limits": len(content.limits), "missing": [asdict(m) for m in content.missing(bool(b["contact_phone"]))], "review": _review(db, b["id"], content)})
     return out
 

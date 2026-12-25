@@ -7,7 +7,7 @@ from datetime import datetime
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from . import accounts, history, limits, numbers, reports, scan, trust
+from . import accounts, free, history, limits, numbers, reports, scan, trust
 from .db import stamp
 from .owner_api import SignIn, lines, month_start, start_session
 from .web import COOKIE, Admin, Config, Db, Now, Problem
@@ -162,4 +162,8 @@ def usage(admin: Admin, db: Db, config: Config, now: Now) -> dict:
                 "ai": dollars(limits.used(db, "ai_micros", now)), "ai_limit": config.daily_ai_dollars,
                 "demo_minutes": round(limits.used(db, "demo_seconds", now) / 60, 1), "demo_limit": config.daily_demo_minutes,
                 "judge_minutes": round(limits.used(db, "judge_seconds", now) / 60, 1), "judge_limit": config.daily_judge_minutes},
-            "month": _since(db, month_start(now, "Asia/Kolkata"))}
+            "month": _since(db, month_start(now, "Asia/Kolkata")),
+            "free": {"ai_requests": free.requests_today(db, now), "ai_requests_limit": config.gemini_requests_a_day,
+                     "listening_minutes": round(limits.used(db, "listen_seconds", now) / 60, 1), "listening_limit": config.daily_listening_minutes,
+                     "voice_characters": limits.used(db, "voice_characters", now), "voice_limit": config.daily_voice_characters,
+                     "credit": round(free.credit_used(db), 2), "credit_limit": config.deepgram_credit_dollars} if config.ai_is_free else None}

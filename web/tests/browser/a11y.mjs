@@ -1,7 +1,7 @@
 // Accessibility check of every page at both widths. Usage: node tests/browser/a11y.mjs
 import { readFileSync } from 'node:fs';
 import { browser, open, signedIn } from './open.mjs';
-const PAGES = [['/'], ['/sign-in'], ['/admin/sign-in'], ['/missing'], ['/report'], ...(signedIn ? [['/settings', 'owner'], ['/settings', 'rose'], ['/settings', 'clinic'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']] : [['/design']])];
+const PAGES = [['/'], ['/sign-in'], ['/admin/sign-in'], ['/missing'], ['/report'], ...(signedIn ? [['/agents', 'owner'], ['/agents', 'rose'], ['/agents', 'baker'], ['/settings', 'owner'], ['/settings', 'rose'], ['/settings', 'clinic'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']] : [['/design']])];
 const queue = PAGES.flatMap(([path, as]) => [[path, 1440, as], [path, 390, as]]);
 let found = 0;
 const check = async ([path, width, as]) => {

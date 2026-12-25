@@ -5,7 +5,7 @@ import { LoadError } from '@/ui/Shell';
 import { Button, PageHeader, Status, type Tone } from '@/ui/kit';
 
 interface Part { id: string; name: string; state: 'connected' | 'not connected' | 'error'; detail: string; fix: string }
-interface Usage { today: { ai: number; ai_limit: number; demo_minutes: number; demo_limit: number; judge_minutes: number; judge_limit: number } }
+interface Usage { free: { ai_requests: number; ai_requests_limit: number; listening_minutes: number; listening_limit: number; voice_characters: number; voice_limit: number; credit: number; credit_limit: number } | null; today: { ai: number; ai_limit: number; demo_minutes: number; demo_limit: number; judge_minutes: number; judge_limit: number } }
 
 const STATE: Record<Part['state'], { tone: Tone; label: string }> = {
   connected: { tone: 'good', label: 'Connected' },
@@ -25,12 +25,14 @@ function Limit({ name, used, most, show }: { name: string; used: number; most: n
 }
 
 const minutes = (n: number) => `${n} min`;
+const count = (n: number) => n.toLocaleString('en-IN');
 const dollars = (n: number) => `$${n.toFixed(n > 0 && n < 0.01 ? 4 : 2)}`;
 
 export default function System() {
   const parts = useLoad<Part[]>('admin', '/health');
   const usage = useLoad<Usage>('admin', '/usage');
   const today = usage.data?.today;
+  const free = usage.data?.free;
   return (
     <>
       <title>{`System, ${brand.name}`}</title>
@@ -56,11 +58,16 @@ export default function System() {
         </section>
         <section aria-busy={!today && !usage.error}>
           <h2 className="text-lg font-semibold tracking-[-0.01em]">Today’s limits</h2>
-          <p className="mt-1 text-ink-2">New calls stop politely at each limit. They start again at midnight, India time.</p>
+          <p className="mt-1 text-ink-2">New calls stop politely at each limit. They start again at midnight, India time{free && ', except the AI, which follows Google’s clock'}.</p>
           {usage.error ? <p role="alert" className="mt-4 text-bad">{usage.error}</p> : (
-            <dl className="mt-3 min-h-[12.5rem] divide-y divide-line">
+            <dl className="mt-3 min-h-[24.5rem] divide-y divide-line">
               {today && <>
-                <Limit name="AI spending" used={today.ai} most={today.ai_limit} show={dollars} />
+                {free ? <>
+                  <Limit name="Free AI requests" used={free.ai_requests} most={free.ai_requests_limit} show={count} />
+                  <Limit name="Listening" used={free.listening_minutes} most={free.listening_limit} show={minutes} />
+                  <Limit name="Characters spoken" used={free.voice_characters} most={free.voice_limit} show={count} />
+                  <Limit name="Free Deepgram credit, in total" used={free.credit} most={free.credit_limit} show={dollars} />
+                </> : <Limit name="AI spending" used={today.ai} most={today.ai_limit} show={dollars} />}
                 <Limit name="Public demo calls" used={today.demo_minutes} most={today.demo_limit} show={minutes} />
                 <Limit name="Judges’ calls" used={today.judge_minutes} most={today.judge_limit} show={minutes} />
               </>}

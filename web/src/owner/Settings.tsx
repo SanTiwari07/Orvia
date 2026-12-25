@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { api, signInPath, useLoad, type ApiError } from '@/api';
 import { brand } from '@/brand';
-import { LoadError, Shell } from '@/ui/Shell';
+import { LoadError } from '@/ui/Shell';
 import { Button, Field, PageHeader, Pick, Status } from '@/ui/kit';
 import { DeleteAccount, DeleteCaller } from './Deletion';
 import { Group } from './Group';
+import { OwnerShell } from './OwnerShell';
 
 interface Business { name: string; wanted_name: string; name_refused: string; timezone: string; contact_name: string; contact_phone: string; contact_verified: boolean; is_demo: boolean; status: 'pending' | 'approved' }
 
@@ -80,7 +81,7 @@ export default function Settings() {
   const [latest, setLatest] = useState<Business>();
   const now = latest ?? data;
   return (
-    <Shell area="owner" name={now?.name}>
+    <OwnerShell name={now?.name}>
       <title>{`Settings, ${brand.name}`}</title>
       <PageHeader title="Settings" lead={now?.is_demo ? 'This is a demo account, so its name and phone numbers are fixed. Everything else works.' : now?.status === 'pending' ? 'Our team is checking your business. You can set everything up now, and agents can go live once it’s approved.' : undefined}>
         {now && <Status tone={now.is_demo ? 'plain' : now.status === 'pending' ? 'warn' : 'good'}>{now.is_demo ? 'Demo business' : now.status === 'pending' ? 'Waiting for approval' : 'Approved'}</Status>}
@@ -89,6 +90,6 @@ export default function Settings() {
         <SettingsForm start={data} now={now} saved={setLatest} />
         <div className="divide-y divide-line border-b border-line"><DeleteCaller />{!now.is_demo && <DeleteAccount name={now.name} />}</div>
       </> : <div aria-busy="true" aria-label="Loading" className="h-[38rem] border-y border-line" />}
-    </Shell>
+    </OwnerShell>
   );
 }

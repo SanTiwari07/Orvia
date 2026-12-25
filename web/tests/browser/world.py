@@ -8,6 +8,7 @@ from app.model import ScriptedModel, Tool
 from app.settings import Settings, utc_now
 
 settings, now = Settings(), utc_now()
+paid = settings.model_copy(update={"ai_call_model": "claude-haiku-5-5", "daily_ai_dollars": 1})  # never asked. The free one may not talk for these businesses
 if not settings.is_local or "browser-tests-" not in str(settings.database_path):
     sys.exit("This only fills the browser tests' own database.")
 db = database.connect(settings.database_path)
@@ -29,8 +30,8 @@ def agent(made, name, shop, extra=""):
 
 
 async def a_call(made, version, caller):
-    call = calls.open_call(db, settings, business_id=made, version_id=version, channel="phone", caller=caller, now=now)
-    talk = calls.CallSession(db, settings, call, ScriptedModel([[Tool("take_message", {"name": "Riya", "wants": "A call back about colour"})], ["Done."], ["Bye."]]), utc_now, can_transfer=False)
+    call = calls.open_call(db, paid, business_id=made, version_id=version, channel="phone", caller=caller, now=now)
+    talk = calls.CallSession(db, paid, call, ScriptedModel([[Tool("take_message", {"name": "Riya", "wants": "A call back about colour"})], ["Done."], ["Bye."]]), utc_now, can_transfer=False)
     for words in ("Please ask someone to call me back, it's Riya", "yes"):
         async for _ in talk.conversation.hear(words):
             pass

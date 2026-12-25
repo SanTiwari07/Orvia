@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from .db import stamp
 from .model import Tokens
-from .settings import Settings
+from .settings import FREE_MODELS, Settings
 
 INDIA = ZoneInfo("Asia/Kolkata")
 
@@ -24,7 +24,7 @@ class LimitReached(Exception):
 
 def cost_micros(model: str, t: Tokens) -> int:
     """Millionths of a dollar. Dollars for a million tokens is the same as millionths for one."""
-    if model == "scripted":
+    if model == "scripted" or model in FREE_MODELS:
         return 0
     return round(sum(price * n for price, n in zip(PRICES[model], (t.fresh, t.cache_read, t.cache_write, t.out), strict=True)))
 
@@ -52,7 +52,7 @@ def _in_progress(db: sqlite3.Connection, audience: str, minutes: int, now: datet
 
 
 def check_new_call(db: sqlite3.Connection, settings: Settings, audience: str, visitor: str | None, now: datetime) -> None:
-    if ai_is_used_up(db, settings, now):
+    if not settings.ai_is_free and ai_is_used_up(db, settings, now):
         raise LimitReached("Calls are paused for today. They start again at midnight, India time.")
     if audience == "business":
         return

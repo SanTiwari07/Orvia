@@ -186,7 +186,9 @@ def test_going_live_over_the_web_is_refused_with_the_reason(app, world, db, cloc
     answer = asha.post(f"/api/versions/{version}/go-live", json={"number_id": number})
     assert answer.status_code == 409 and "approve" in answer.json()["message"]
     db.execute("UPDATE businesses SET status = 'approved'")
+    assert [a["number"] for a in asha.get("/api/agents").json()] == [None, None]
     assert asha.post(f"/api/versions/{version}/go-live", json={"number_id": number}).status_code == 200
+    assert [bool(a["number"]) for a in asha.get("/api/agents").json()] == [False, True]  # only the one that went live
 
 
 # History -----------------------------------------------------------------------------------------

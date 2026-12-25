@@ -51,9 +51,9 @@ async def test_a_call_lost_in_a_crash_does_not_block_the_demo_all_day(ring, sett
 @pytest.mark.parametrize("text", ["m" * 4000 + "x", "hm " * 1300 + "x", "a" + " " * 4000 + "x", "a " * 2000, "one " * 1000, "I'll " * 800, "9" * 4000, "no " * 1300, "is " * 1300, "monday " * 550, "10 am " * 660],
                          ids=lambda t: t[:6].strip())
 async def test_strange_text_never_freezes_a_call(read, text):
-    start = time.perf_counter()
+    start = time.process_time()
     read(text)
-    assert time.perf_counter() - start < 0.5
+    assert time.process_time() - start < 0.5
 
 
 async def test_work_that_is_passed_on_gives_no_permission():

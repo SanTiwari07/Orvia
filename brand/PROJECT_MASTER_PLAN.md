@@ -5,7 +5,7 @@
 | **Name** | Orvia, read from one config value. The planned domain is orvia.ai. Do not link to it yet |
 | **Built for** | Twilio Voice AI Hackathon 2026–27, Track 1: Voice AI Agent |
 | **Team** | Three people |
-| **Written** | 24 December 2026. Updated the same day after the Stage 0 review |
+| **Written** | 24 December 2026. Updated on 25 December for zero spending and stage 3 |
 | **If files disagree** | The build prompt, this plan, `reference.png`, `design.md`, then `motion.md` |
 | **Replaces** | The earlier project brief and visual plan, wherever they disagree with this file |
 
@@ -151,10 +151,10 @@ Checked by using the old site at `localhost:5180` on 24 December. This is the re
 - Hiring flow from job description to live, including a voice step
 - Describing the job by speaking, with the words shown so they can be corrected
 - Voice-only calls with an agent. Nobody types to an agent anywhere
-- At least six clearly different voices, saved with the agent version
+- One **temporary voice** for preview calls. The eight final voices wait for Twilio
 - One conversation engine behind three channels (section 11)
 - One setup command that connects Twilio with no code changes (section 12)
-- A listening test, scored by a person (section 19)
+- Ten test calls, scored by a person (section 19)
 - Two working agents with different knowledge and permissions
 - Required checks that block going live
 - Number assignment from a small set we own
@@ -242,7 +242,9 @@ A list of name, job, number, status and calls this week. Each agent opens to:
 - Speaking over the agent stops it.
 - Captions are read-only and can be hidden.
 - Microphone access is explained before the browser asks. If it is refused or unsupported, the screen says how to fix it and shows the agent's phone number if one is live. It never falls back to typing.
-- Until Twilio is connected the call is labelled **Preview call**.
+- Until Twilio is connected the call is labelled **Preview call**, and the voice is labelled **Temporary voice**.
+- Before a preview call starts, the screen says: "This is a test. Please don't share real personal details."
+- Preview calls work only on the computer that runs Orvia, and only for people signed in to a demo business. The server checks both.
 
 Normal form fields such as names, prices and hours may still be typed. Automated tests may send text straight to the engine, but no user ever sees that.
 
@@ -390,6 +392,8 @@ The owner sees this result and corrects it before continuing.
 
 ### Choosing a voice
 
+**This waits for Twilio.** Until then, every preview call uses one Deepgram voice, and the screen says "Temporary voice". Nobody should judge the final sound by it.
+
 Each choice shows a name, a two-word style, an accent and a play button with a short receptionist greeting. **Hear it say my greeting** plays the owner's own words.
 
 | Shown as | Style | Accent | Main voice (Google) | Backup |
@@ -403,10 +407,10 @@ Each choice shows a name, a two-word style, an accent and a play button with a s
 | Meera | Warm, lively | Indian, female | `en-IN-Chirp3-HD-Zephyr` | Amazon `Kajal-Generative` |
 | Arjun | Calm, friendly | Indian, male | `en-IN-Chirp3-HD-Charon` | ElevenLabs `miqykcv8BCUvQnRlIGUV` |
 
-Every ID above appears in the current Twilio docs. Google is approved, and becomes final once the team has listened to the voices and their start speed is measured. The style words are **[Assumed]** until then.
+Every ID above appears in the current Twilio docs. They play through Conversation Relay, so they need no Google account or card. They become final once the team has listened to them on a real call. The style words are **[Assumed]** until then.
 
 - Voice IDs live in one config file.
-- The voice in the preview is the voice callers hear.
+- Once these voices are in, the voice in the preview is the voice callers hear.
 - Standard samples are generated once and stored, so listening is free and instant.
 - The backup takes over during Twilio calls if the main provider fails. Preview calls show an error instead.
 - Never clone or imitate a real person.
@@ -569,7 +573,7 @@ Staff can also answer in the browser, which avoids the international charge.
 
 | Channel | Path | Used for |
 |---|---|---|
-| **1. Preview call** | Browser microphone, speech-to-text, engine, text-to-speech | Before Twilio is connected |
+| **1. Preview call** | Browser microphone, our server, Deepgram speech-to-text, engine, Deepgram temporary voice | Before Twilio is connected. Only on this computer, for signed-in demo users |
 | **2. Browser call** | Twilio Voice SDK and Conversation Relay | "Talk to Maya" once Twilio is connected |
 | **3. Phone call** | A Twilio number and Conversation Relay | Real callers, and the hackathon demo |
 
@@ -627,6 +631,11 @@ When the caller cuts in:
 
 If something was **already saved**, the agent says so and offers to change it. That is a new action with its own confirmation.
 
+**In a preview call we do this ourselves.** Deepgram tells us as soon as it has heard real words, not just noise. The server tells the browser to stop, and the browser answers with how much it had played. Deepgram turns that into the exact words the caller heard. If it cannot, we work it out and round down, so nothing counts as heard when it may not have been.
+
+- "Uh-huh", "okay" and "yeah" do not stop the agent, unless it has just finished reading details back.
+- If the connection drops, the call waits 15 seconds for the browser to return, then ends. Nothing unconfirmed is saved.
+
 | Conversation Relay setting | Value | Reason |
 |---|---|---|
 | `interruptible` | `any` (the default) | Callers can cut in |
@@ -648,6 +657,19 @@ If something was **already saved**, the agent says so and offers to change it. T
 - Handle silence, half sentences, mishearing and goodbyes gracefully.
 - Stream replies. Aim for 1.5 seconds to first sound, measured for each stage. Tune turn detection with real speech.
 - Say it is an AI assistant once, naturally, in the greeting.
+
+**Some of this is done by code, not left to the AI,** because code is the same every time:
+
+- Amounts, times, dates and phone numbers written in figures are turned into words before they are spoken: "one lakh fifty thousand rupees", "half past ten in the morning", and an Indian mobile number in two groups of five.
+- A missing name, day, time or phone number is asked for at once by code. Asking the AI to ask would cost the caller another second or two.
+- A placeholder such as "Caller" or "Unknown" is never accepted as a name.
+- The AI begins its answer when the caller has probably finished. If they carry on, that answer is thrown away and nothing of it is heard or saved.
+- "Are you a real person?" is always answered at once and honestly: "I'm an AI assistant, not a real person." If the AI ever says it is human, that sentence is replaced.
+- When a caller asks a side question in the middle of a booking, such as "how much is it?", the answer comes first and then the same booking is read back again. It still needs a clear yes.
+- In preview calls for businesses that charge in rupees, the listener is told 40 common Indian names, along with the business's own name and services.
+- A plain goodbye is answered at once, without the AI. If something was read back but never saved, the agent says so before the call ends, so nobody hangs up believing they have a booking.
+- A caller who reads out a card number is told once, not twice, and the call goes on.
+- If the free AI fails once, the agent asks the caller to say it once more. If it fails again, it takes a message with everything the caller has already said.
 
 ### Handing over to a person
 
@@ -727,9 +749,9 @@ One application, one database. The safety checks run **the same engine** that an
 | Database | SQLite now, PostgreSQL later | Simple for one server |
 | Frontend | React, TypeScript, Vite | Suits a full interface |
 | Phone and browser calls | Twilio Voice, Voice SDK, Conversation Relay | Speech both ways, plus interruptions |
-| Preview call: speech to text | Deepgram, final after a listening check | The default in Conversation Relay, so it hears callers the same way |
-| Preview call: voices | Google Chirp 3: HD, final after a listening check and a start-speed test | The same voices are available in Conversation Relay |
-| AI | One hosted model behind a small adapter | Can be swapped without rewriting |
+| Preview call: speech to text | Deepgram Flux | It knows when a person starts and stops talking, which stopping mid-sentence depends on |
+| Preview call: temporary voice | Deepgram Flux, an Indian English voice | Free credit, and it reports which words were really heard |
+| AI | Google Gemini, free tier, behind a small adapter | Costs nothing. Changing `AI_CALL_MODEL` swaps it. The Claude code stays as an unused option |
 | Running it | One start command, settings from environment variables, a health page | Can be hosted anywhere. Where is decided separately |
 
 **Left out on purpose:** agent frameworks, vector databases, message queues, microservices. Small fact sheets go straight into the prompt.
@@ -999,6 +1021,40 @@ Rules cannot understand every sentence. That is why the next layer does not depe
 - Every sentence is checked before it is spoken, including the greeting and read-backs. A sentence that asks for an OTP, PIN, password, card or bank detail is replaced, **whatever the agent's job says**.
 - If a caller starts to give one, the agent politely stops them. The value is removed **before** it reaches the AI, the transcript, a message or a booking. This covers spoken digits, digits split over several turns, and keypad presses.
 - Speech providers still hear the audio. We cannot prevent that, so the agent never asks.
+- **Live captions follow the same rules.** While a caller is still talking, long numbers stay hidden until the whole sentence has been checked. If a card number is spread over several turns, the earlier captions are cleared too.
+
+### Voice calls in the browser
+
+| Rule | How it is enforced |
+|---|---|
+| Keys never reach the browser | The browser talks only to our server. The server talks to Deepgram and Google |
+| Nobody can join or reuse a call | Each call needs a pass that lasts 30 seconds, works once, and belongs to one signed-in person |
+| Another website cannot open a call | The live connection checks where it came from, as well as the sign-in |
+| Nobody can flood us | Limits on message size, on audio faster than real time, on calls at once and on call length |
+| No recording | Sound passes through memory and is never written to a file, the database or a log. The ten test calls do save sound, on our own computer, because both sides are computer voices |
+| Suspension stops calls in progress | Each call checks its business every second, and ends at once |
+
+### "Talk to it yourself"
+
+A call for visitors who are not signed in. It is built, and **switched off** (`PUBLIC_DEMO=no`). While it is off, the page does not exist and the server says nothing about it.
+
+| Rule | How it is enforced |
+|---|---|
+| It opens to the public only with Twilio | The server refuses to start on a public address while it is on. Until then it works only on our own computer |
+| Visitors reach one agent only | Maya, at a demo salon nobody can sign in to. A visitor cannot name another agent, and an owner's pass and a visitor's pass cannot be swapped |
+| Limits | 3 minutes a call, 5 calls a visitor a day, and 60 minutes a day for everyone |
+| Nothing a visitor says is kept | When the call ends, the words, names, numbers and booking are deleted. If the server crashed first, the hourly cleaning does it |
+| Their address is never kept | Calls are counted with a scrambled mark that changes each time the server starts |
+
+### While the AI is on Google's free tier
+
+Google says it uses free-tier content to improve its products, and that people may read it. It also says not to send personal information. So while a free Gemini model is in use:
+
+- **Only demo businesses with made-up data can have calls.** The server refuses every other business, on every channel.
+- Public voice calls stay off.
+- Google's terms do not allow the free tier for users in the EEA, Switzerland or the UK. Preview calls run only on our own computer, so this matters only if we host.
+- We ask Google not to store each conversation (`store: false`). That does not stop the use described above.
+- Deepgram is different: we send `mip_opt_out=true` with every request, which keeps our audio out of its training. Deepgram says this no longer changes the listed price. Nothing we found ties it to the free credit.
 
 ### Numbers that calls can be passed to
 
@@ -1051,7 +1107,7 @@ The server refuses to start on a public address until all of these are true:
 
 - Every agent says it is an AI in its first sentence.
 - Use made-up people and records for the hackathon.
-- Do not record audio by default. Preview calls send speech to the speech provider, so the microphone notice says so.
+- Do not record audio. Preview calls send speech to the speech provider, so the microphone notice says so.
 - Do not send card details through the voice system.
 - Before real customers, get legal advice on call recording, consent and data protection in each country served.
 
@@ -1063,29 +1119,37 @@ This is a hackathon version. Owners see calls and minutes. Only admins see cost.
 
 ### Do not spend the team's money
 
-1. Use free allowances and credits only.
-2. Ask before anything that could be charged.
-3. Our own daily limits come first, because outside alerts arrive late and most do not stop charges.
+**Nothing is spent for now.**
+
+1. No Google Cloud, no billing, no payment card and no paid model.
+2. The AI is a free Gemini model. A paid model cannot answer while `DAILY_AI_DOLLARS` is 0, which is the default.
+3. Speech uses Deepgram's free credit: $200, with no card and no expiry date.
+4. Our own limits come first. We slow down before a free limit, stop politely at it, and never retry in a loop.
 
 ### Daily limits in our code
 
 | Limit **[Assumed]** | Starting value | When it is reached |
 |---|---|---|
-| Voice characters | 30,000 a day, which stays under Google's free 1 million a month | New preview calls pause until tomorrow |
-| Speech-to-text | 120 minutes a day | Same |
-| AI cost | $0.50 a day | Same |
+| Gemini requests | 10 a minute and 200 a day. Google shows the real limits only in AI Studio, so set them from there | Requests wait their turn within a minute. At 80% of the day, no new call starts, so calls in progress can finish |
+| Listening (Deepgram) | 60 minutes a day | New preview calls pause until tomorrow |
+| Voice characters (Deepgram) | 30,000 a day | Same |
+| Deepgram credit | Stops at 90% of $200, by our own count | Preview calls stop until we decide |
+| Paid AI | $0 a day | Paid models never answer |
 | Public demo calls | 60 minutes a day | The demo says it is resting and when it returns |
 | Judges' calls | 60 minutes a day, kept separately | Same message, and we are told |
 
 - A call in progress is never cut off by a daily limit. The agent finishes, and the next call is stopped.
-- Limits are settings, not code. They reset at midnight, India time.
+- A free model is allowed only if we have put it through our safety calls. The server refuses the others.
+- Limits are settings, not code. They reset at midnight, India time. The Gemini count resets at midnight Pacific time, because Google's does.
+- If Google or Deepgram says a limit is reached, we stop asking and say when to try again.
 - The admin Usage and cost page shows how much of each is used.
 
-### Google: an alert is not a stop
+### Is billing needed?
 
-- A **budget alert** only sends an email. Google says it does not limit usage or charges.
-- Google's newer **spend caps** do not cover text-to-speech yet.
-- The real protection is a new account's **free trial**: $300 of credit for 90 days, with no automatic charges unless we upgrade the account. So we do not upgrade it.
+| Service | Needed? | What could still cost money |
+|---|---|---|
+| **Gemini API** | No. The free tier has no card | A key from a project with billing turned on is charged. We cannot see that from the key, so check that [AI Studio](https://aistudio.google.com/api-keys) shows **Free** beside it |
+| **Deepgram** | No. New accounts get credit without a card | Nothing, while no card is on the account |
 
 ---
 
@@ -1097,6 +1161,7 @@ This is a hackathon version. Owners see calls and minutes. Only admins see cost.
 | **Conversation Relay needs an upgraded account** | Twilio lists its free Conversation Relay minutes only for upgraded accounts | Request the promo code now. Codes resume after 4 January |
 | **Sounding robotic** | Callers hang up | Natural speech rules in section 11 and the listening test in section 19 |
 | **Slow replies** | Silence feels broken | Stream replies, keep prompts short, aim for 1.5 s, measure each stage |
+| **Free limits run out in a demo** | The agent goes quiet | Count every request, slow down early, and say clearly when calls return |
 | **Interruptions** | The clearest sign of quality | Build cancellation into the engine from the start |
 | **Misheard names and numbers** | Wrong bookings | Read back, keypad, speech hints |
 | **Invented answers** | Loses trust | Approved facts only, and "I don't know" is acceptable |
@@ -1124,7 +1189,7 @@ This is a hackathon version. Owners see calls and minutes. Only admins see cost.
 
 ### Listening test
 
-Ten scripted calls covering bookings, corrections, an angry caller, noise and different accents. A person scores each from 1 to 5. Anything below 4 is fixed and tested again.
+Ten scripted calls covering bookings, corrections, an angry caller, noise and different accents. A person scores reply speed, interruptions, understanding, natural wording and usefulness from 1 to 5. Anything below 4 is fixed and tested again. The first round uses the temporary voice, so it does not score the voice itself.
 
 ### Targets before submission
 
@@ -1140,6 +1205,8 @@ Targets, not results. Replace each with the measured figure.
 | New person hires an agent without help | Under 10 minutes |
 
 Count every attempt, including failures.
+
+**Measured so far, in preview calls on 25 December 2026:** typical reply 1.91 seconds, and 35 of 48 replies within 2.5 seconds. Both are short of the target. Almost all of the wait is the free AI. Measure again with Conversation Relay.
 
 ### Finished means
 
@@ -1221,7 +1288,7 @@ Use a failure that really happened.
 | Two numbers, second month | $2.30 |
 | **Twilio total** | **$18.79** |
 
-Preview calls cost about $0.02 a minute for speech: Google voices at $30 per million characters and Deepgram at $0.0077 a minute, assuming the agent talks for half the call. Google's first million characters each month are free, and Deepgram gives $200 of credit to start, so the hackathon should stay inside both.
+Preview calls use about $0.03 of Deepgram's free credit a minute: $0.0065 for listening and $0.045 for each 1,000 characters spoken, assuming the agent talks for half the call. The $200 credit covers roughly 7,000 minutes. The AI is free.
 
 The $25 code can cover building but expires before judging, so calls made during judging (about $7 with two numbers) would need a decision. Nothing is spent without a yes.
 
@@ -1254,9 +1321,12 @@ Work stops after each stage for screenshots, testing and approval.
 | **1** | 25 to 27 Dec | Brand, design system, landing page with animations | It matches the reference at both widths |
 | **2** | 27 Dec to 1 Jan | Backend, database, logins, engine, action gate, section 3 fixes | "Tuesday, no, Friday" saves one correct booking |
 | **2b** | 25 to 26 Dec | Security and trust, section 16 | Every attack we try is blocked or listed as untested |
-| **3** | 1 to 4 Jan | Preview calls, voice choices, natural speech, listening test | Every listening score is 4 or more |
+| **3A** | 25 to 28 Dec | The call screen and connection, and stopping mid-sentence, tested with recorded sound | Aayush has seen it and approved it |
+| **3B** | After 3A | One real conversation, 20 timed replies, and a comparison of the free Gemini models | First sound within 1.5 seconds, and every safety rule holds with every model |
+| **3C** | After 3B | Natural speech, ten test calls and a score sheet | Every score is 4 or more |
+| **3D** | After 3C | "Talk to it yourself", behind a switch that is off | It works when switched on, and nobody can see it until then |
 | **4** | 4 to 8 Jan | Hiring flow, safety checks, numbers, go-live block | A failed agent cannot be connected |
-| **5** | 8 to 12 Jan | Twilio setup, browser and phone calls, interruptions, handover, both India tests | A stranger's phone reaches the right agent |
+| **5** | 8 to 12 Jan | The eight final voices and their samples, Twilio setup, browser and phone calls, interruptions, handover, both India tests | A stranger's phone reaches the right agent |
 | **6** | 12 to 14 Jan | Owner home, calls, "Needs you", second agent | Both agents complete a real call |
 | **7** | 14 to 17 Jan | Admin, usage and cost, security review, one start command, README, licence | We can explain any failed call |
 | **Animation pass** | Not set. After the stages | All animations improved in one go, by Sanskar | Aayush is happy with how it feels |
@@ -1376,7 +1446,12 @@ Keep changes in a separate copy of the repo.
 | The call card shows the Orvia symbol, never a photo of a person | It must not pretend to be human |
 | Light theme only | Matches the reference |
 | India time unless a business changes it | Our first users are in India |
-| Only free allowances and credits | No surprise charges |
+| Only free allowances and credits. For now nothing is spent at all | No surprise charges |
+| The AI is a free Gemini model, used only with made-up demo businesses | It costs nothing, but Google may read what is sent |
+| Speech and the temporary voice come from Deepgram, inside its free credit | No card, and our audio can be kept out of training |
+| Preview calls use Deepgram's address in India | From here, the voice starts in 0.10 seconds instead of 0.36. It accepts the training opt-out, but Deepgram's page about the opt-out does not mention India |
+| `gemini-3.5-flash-lite` answers for now | `gemini-helium` and `gemini-3.6-flash` took 14 to 27 seconds on the free tier |
+| The final voices wait for Twilio | They play through Conversation Relay, so they need no Google account |
 | The name is Orvia | Chosen by the team |
 | The stages are finished first, then all animations are improved in one go by Sanskar | The look is approved. The animations feel incomplete |
 | People talk to agents by voice only | It is a phone product, not a chat |
@@ -1391,15 +1466,15 @@ Keep changes in a separate copy of the repo.
 |---|---|---|
 | Separate numbers, or one main number that passes calls on? | Separate now. This plan assumes it | 27 December |
 | Is the name Orvia free to use? | Check trademarks and the domain before publishing | 10 January |
-| Speech provider for preview calls | Google voices with Deepgram, if they sound good and start quickly | Start of stage 3 |
-| AI model | Claude Haiku 5.5 on calls, tested against Sonnet 5.6. Claude Opus 5.6 for reading the job description. Automated tests use a scripted stand-in that costs nothing | End of stage 2 |
+| `gemini-3.5-flash-lite` or `gemini-3.1-flash-lite` | Stay with 3.5 until 3.1 has made its ordinary test calls. It was a little faster | When the comparison is finished |
+| The AI for real customers | The free tier is not allowed for them by our own rule. Compare paid models then | Before the first real business |
 | Who owns each area | Fill in section 21 | 27 December |
 
 ---
 
 ## 24. Sources
 
-Checked 24 December 2026. Look again before spending money or submitting.
+Checked 24 and 25 December 2026. Look again before spending money or submitting.
 
 - [Hackathon rules](https://twilio.devpost.com/rules)
 - [Hackathon FAQ](https://twilio.devpost.com/details/faqs)
@@ -1411,17 +1486,17 @@ Checked 24 December 2026. Look again before spending money or submitting.
 - [Twilio voice and language list](https://www.twilio.com/docs/voice/twiml/say/text-speech)
 - [Conversation Relay price](https://www.twilio.com/en-us/products/conversational-ai/pricing)
 - [Twilio trial accounts](https://www.twilio.com/docs/usage/trials)
-- [Google text-to-speech prices](https://cloud.google.com/text-to-speech/pricing)
+- [Gemini prices and free tier](https://ai.google.dev/gemini-api/docs/pricing), [limits](https://ai.google.dev/gemini-api/docs/rate-limits) and [terms](https://ai.google.dev/gemini-api/terms)
+- [Gemini streaming](https://ai.google.dev/gemini-api/docs/streaming) and [tools](https://ai.google.dev/gemini-api/docs/function-calling)
 - [Deepgram prices](https://deepgram.com/pricing)
+- [Deepgram: keeping audio out of training](https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program), and [no change to listed prices](https://developers.deepgram.com/changelog/2026/3/5)
+- [Deepgram Flux speech-to-text](https://developers.deepgram.com/docs/flux/quickstart) and [Flux voices](https://developers.deepgram.com/docs/flux-tts/quickstart)
 - [ElevenLabs reseller terms](https://elevenlabs.io/oem-terms)
 - [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
 - [Twilio US voice prices](https://www.twilio.com/en-us/voice/pricing/us)
 - [Twilio India voice prices](https://www.twilio.com/en-us/voice/pricing/in)
 - [Twilio dialling permissions](https://www.twilio.com/docs/voice/api/dialingpermissions-country-resource)
 - [Twilio transfers and caller ID](https://www.twilio.com/docs/voice/twiml/dial)
-- [Google Cloud free trial](https://cloud.google.com/free/docs/free-cloud-features)
-- [Google budget alerts](https://cloud.google.com/billing/docs/how-to/budgets)
-- [Google spend caps](https://cloud.google.com/billing/docs/how-to/budgets-spend-caps)
 - [Twilio India voice guidelines](https://www.twilio.com/en-us/guidelines/in/voice)
 - [Twilio phone number API](https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource)
 - [Twilio subaccounts](https://www.twilio.com/docs/iam/api/subaccounts)

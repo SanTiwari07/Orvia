@@ -6,6 +6,8 @@ import { NotFound } from '@/screens/NotFound';
 
 // Loaded only when opened, so the landing page stays small.
 const SignIn = lazy(() => import('@/SignIn'));
+const Demo = lazy(() => import('@/call/Demo'));
+const Agents = lazy(() => import('@/owner/Agents'));
 const Settings = lazy(() => import('@/owner/Settings'));
 const Report = lazy(() => import('@/screens/Report'));
 const AdminLayout = lazy(() => import('@/admin/AdminLayout'));
@@ -31,7 +33,9 @@ export function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/report" element={<Report />} />
+          <Route path="/demo" element={<Demo />} />
           <Route path="/sign-in" element={<SignIn key="owner" area="owner" />} />
+          <Route path="/agents" element={<Agents />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/admin/sign-in" element={<SignIn key="admin" area="admin" />} />
           <Route path="/admin" element={<AdminLayout />}>

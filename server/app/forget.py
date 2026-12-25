@@ -36,8 +36,21 @@ def _forget_call(db: sqlite3.Connection, call_id: str, now: datetime) -> None:
     db.execute("UPDATE calls SET caller = NULL, visitor = NULL, provider_id = NULL, result = coalesce(?, result), forgotten_at = ? WHERE id = ?", ("; ".join(did) or None, stamp(now), call_id))
 
 
+def demo_call(db: sqlite3.Connection, call_id: str, now: datetime) -> None:
+    """A visitor tried an agent. Nothing they said is kept, and the time they booked is free for the next one. Their hidden address stays, to count their calls."""
+    with transaction(db):
+        visitor = db.execute("SELECT visitor FROM calls WHERE id = ?", (call_id,)).fetchone()["visitor"]
+        _forget_call(db, call_id, now)
+        db.execute("DELETE FROM appointment_slots WHERE appointment_id IN (SELECT id FROM appointments WHERE call_id = ?)", (call_id,))
+        db.execute("DELETE FROM appointments WHERE call_id = ?", (call_id,))
+        db.execute("UPDATE calls SET visitor = ? WHERE id = ?", (visitor, call_id))
+    _wipe_log(db)
+
+
 def old(db: sqlite3.Connection, now: datetime, days: int) -> int:
     """Runs every hour. Returns how many calls were cleaned."""
+    for call in db.execute("SELECT id FROM calls WHERE audience = 'demo' AND forgotten_at IS NULL AND started_at < ?", (stamp(now - timedelta(hours=1)),)).fetchall():
+        demo_call(db, call["id"], now)  # the program stopped before it could
     with transaction(db):
         calls = db.execute("SELECT c.id FROM calls c LEFT JOIN transcripts t ON t.call_id = c.id WHERE c.forgotten_at IS NULL AND (c.started_at < ? OR t.delete_after < ?)", (stamp(now - timedelta(days=days)), stamp(now))).fetchall()
         for call in calls:

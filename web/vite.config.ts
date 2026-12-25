@@ -31,6 +31,6 @@ function brandPage(): Plugin {
 export default defineConfig({
   plugins: [react(), tailwindcss(), brandPage()],
   resolve: { alias: { '@': path('./src') } },
-  server: { port: 5180, proxy: { '/api': SERVER, '/admin/api': SERVER, '/health': SERVER }, fs: { allow: [path('.'), path('../brand')] } },
+  server: { port: 5180, proxy: { '/api': { target: SERVER, ws: true }, '/admin/api': SERVER, '/health': SERVER }, fs: { allow: [path('.'), path('../brand')] } },
   test: { include: ['tests/**/*.test.ts'], environment: 'node' },
 });

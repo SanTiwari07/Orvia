@@ -10,10 +10,10 @@ import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import accounts, backup, calls, compare, db as database, history, hosting, limits, samples, two_step
+from . import accounts, backup, calls, compare, db as database, history, hosting, limits, live_api, samples, two_step
 from .engine import HangUp, Say
 from .model import ScriptedModel, Tool
-from .settings import Settings, utc_now
+from .settings import FREE_MODELS, Settings, utc_now
 
 
 @contextlib.contextmanager
@@ -28,7 +28,21 @@ def start(settings: Settings) -> None:
     hosting.refuse_if_not_ready(settings)
     where = settings.public_url if not settings.is_local else f"http://localhost:{settings.port}"
     print(f"\n{settings.brand} is starting at {where}\nStop it with Control and C.\n", flush=True)
-    uvicorn.run("app.api:create_app", factory=True, host=settings.bind_address, port=settings.port, server_header=False, forwarded_allow_ips=settings.forwarded_allow_ips)
+    uvicorn.run("app.api:create_app", factory=True, host=settings.bind_address, port=settings.port, server_header=False, forwarded_allow_ips=settings.forwarded_allow_ips, **live_api.SERVER)
+
+
+def start_practice(settings: Settings) -> None:
+    """The whole product with scripted calls. No keys, no cost, and nothing leaves this computer."""
+    import uvicorn
+
+    from . import practice
+    own = practice.settings(settings)
+    own.database_path.parent.mkdir(parents=True, exist_ok=True)
+    logins = own.database_path.parent / "demo-logins.txt"
+    if not logins.exists():
+        add_demo(own, utc_now())
+    print(f"\nPractice mode is starting at {own.public_url}/agents\nSign in with the owner login in {logins}\nCalls are scripted: whatever you say, the agent hears the next line.\nStop it with Control and C.\n", flush=True)
+    uvicorn.run(practice.make_app(own), host=own.bind_address, port=own.port, server_header=False, **live_api.SERVER)
 
 
 def _new_password() -> str:
@@ -223,25 +237,25 @@ async def example_call(settings: Settings) -> list[sqlite3.Row]:
         return saved
 
 
-def compare_models(settings: Settings) -> None:
-    if not settings.anthropic_api_key.get_secret_value():
-        sys.exit("This needs an Anthropic key. Add ANTHROPIC_API_KEY to the .env file first. Nothing was spent.")
-    likely, most = compare.estimate(settings)
-    print(f"This plays {len(compare.CASES)} short calls {compare.TIMES} times with {' and '.join(compare.MODELS)}.\n"
-          f"It uses your Anthropic credit: about ${likely:.2f}, and at most about ${most:.2f}. Prices from {limits.PRICES_FROM}.\n"
-          f"It stops by itself when today's AI spending reaches ${settings.daily_ai_dollars:.2f}.")
-    if input("Type yes to start: ").strip().lower() != "yes":
-        sys.exit("Stopped. Nothing was spent.")
+def compare_models(settings: Settings, names: str = "") -> None:
+    """Free requests only. They come out of the same daily limit as calls."""
+    models = names.split(",") if names else compare.MODELS
+    if unknown := [m for m in models if m not in FREE_MODELS]:
+        sys.exit(f"{', '.join(unknown)} is not a free model. Choose from {', '.join(FREE_MODELS)}.")
+    if not settings.gemini_api_key.get_secret_value():
+        sys.exit("This needs a Gemini key. Add GEMINI_API_KEY to the .env file first.")
+    print(f"This plays {len(compare.CASES)} made-up calls with {' and '.join(models)}. It is free, takes a few minutes, "
+          f"and uses at most about {compare.requests_needed(1, models)} of today's {settings.gemini_requests_a_day} free requests.", flush=True)
     with opened(settings) as db:
-        print(asyncio.run(compare.compare(settings, db)))
+        print(asyncio.run(compare.compare(settings.model_copy(update={"ai_call_model": models[0]}), db, models=models)))
 
 
 def commands(settings: Settings, detail: str = "") -> dict:
     return {
-     "start": lambda: start(settings), "owner": lambda: add_person(settings, "owner"), "admin": lambda: add_person(settings, "admin"), "password": lambda: change_password(settings),
+     "start": lambda: start(settings), "practice": lambda: start_practice(settings), "owner": lambda: add_person(settings, "owner"), "admin": lambda: add_person(settings, "admin"), "password": lambda: change_password(settings),
      "two-step": lambda: link_app(settings), "judge": lambda: add_judge(settings, utc_now()), "demo-code": lambda: demo_code(settings, utc_now()),
      "backup-key": new_backup_key, "backup": lambda: make_backup(settings), "restore": lambda: restore_backup(settings, detail), "sign-out-everyone": lambda: sign_out_everyone(settings),
-     "demo": lambda: add_demo(settings, utc_now()), "example-call": lambda: asyncio.run(example_call(settings)), "compare-models": lambda: compare_models(settings),
+     "demo": lambda: add_demo(settings, utc_now()), "example-call": lambda: asyncio.run(example_call(settings)), "compare-models": lambda: compare_models(settings, detail),
     }
 
 

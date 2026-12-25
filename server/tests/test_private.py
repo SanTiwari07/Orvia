@@ -118,7 +118,8 @@ async def test_a_message_never_carries_a_card_number(ring, db):
 
 
 async def test_a_message_taken_word_for_word_leaves_it_out_too(ring, db):
-    call = ring([Down()])
+    call = ring([Down(), Down()])
+    await call.say("Hello?")
     await call.say("Hello?")
     await call.say(f"It's Riya, refund my card {CARD}")
     assert "4111" not in kept(db) and "Riya" in db.execute("SELECT wants FROM follow_ups").fetchone()[0]
@@ -163,3 +164,13 @@ def test_details_said_without_the_word_card_or_otp_are_removed(text, secret):
 @pytest.mark.parametrize("text", ["the number on my phone is 98123 45678", "it says 1042 on my order", "my voucher's expiry is 2027", "it says order 482913", "our PIN code is 560001, it says 560001 on the map"])
 def test_but_ordinary_numbers_are_kept(text):
     assert private.hide(text)[0] == text
+
+
+@pytest.mark.parametrize("ai, rest", [
+    (["Please don't share your card number. ", "We don't take card details over the phone."], "How can I help you today?"),  # from a real call: the caller was told off three times
+    (["Please don't give me your card details. ", "What did you want to pay for?"], "What did you want to pay for?"),
+    (["We can't take card payments on this call, but I can take a message. ", "What's your name?"], "We can't take card payments on this call, but I can take a message. What's your name?"),
+])
+async def test_a_caller_is_told_only_once_not_to_share_a_detail(ring, ai, rest):
+    call = ring([ai])
+    assert await call.say(f"I want to pay for my colour. My card number is {CARD}") == f"{guard.STOP} {rest}"

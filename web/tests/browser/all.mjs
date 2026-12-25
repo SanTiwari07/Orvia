@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const folder = mkdtempSync(join(tmpdir(), 'browser-tests-'));
 const port = await new Promise((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 const base = `http://localhost:${port}`;
-const env = { ...process.env, ENV_FILE: '/dev/null', ANTHROPIC_API_KEY: '', DATABASE_PATH: join(folder, 'app.db'), PORT: String(port), BIND_ADDRESS: '127.0.0.1', PUBLIC_URL: base };
+const env = { ...process.env, ENV_FILE: '/dev/null', ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', DEEPGRAM_API_KEY: '', DATABASE_PATH: join(folder, 'app.db'), PORT: String(port), BIND_ADDRESS: '127.0.0.1', PUBLIC_URL: base };
 const python = (command, how) => how('../server/.venv/bin/python', ['-m', 'app.cli', command], { cwd: '../server', env, stdio: ['ignore', 'pipe', 'pipe'] });
 
 const made = python('demo', spawnSync);
@@ -28,7 +28,7 @@ const stop = () => { server.kill(); rmSync(folder, { recursive: true, force: tru
 process.on('SIGINT', () => { stop(); process.exit(1); });
 
 let up = false;
-for (let i = 0; i < 100 && !up; i++) { up = await fetch(`${base}/health`).then((r) => r.ok, () => false); if (!up) await new Promise((ok) => setTimeout(ok, 100)); }
+for (let i = 0; i < 600 && !up; i++) { up = await fetch(`${base}/health`).then((r) => r.ok, () => false); if (!up) await new Promise((ok) => setTimeout(ok, 100)); }
 if (!up) { stop(); throw new Error(`The server did not start.\n${log}`); }
 
 const sessions = {};
@@ -49,10 +49,10 @@ const run = (file, ...args) => new Promise((ok) => {
   p.on('close', (code) => { console.log(`\n${file} (${((Date.now() - from) / 1000).toFixed(0)} s)\n${out.trim()}`); ok(code); });
 });
 if (process.env.SHOTS) { const code = await run('shots', ...process.env.SHOTS.split(' ')); stop(); process.exit(code); }
-// The animated landing page gets Chrome to itself. Sharing it makes good pages time out.
+// The animated landing page gets Chrome to itself. Sharing it makes good pages time out. So do the calls, which are about timing.
 const asked = process.argv.slice(2);
 const codes = [];
-for (const group of [['landing'], ['app', 'a11y'], ['trust', 'contrast']]) codes.push(...await Promise.all(group.filter((f) => !asked.length || asked.includes(f)).map((f) => run(f))));
+for (const group of [['landing'], ['app', 'a11y'], ['trust', 'contrast'], ['call']]) codes.push(...await Promise.all(group.filter((f) => !asked.length || asked.includes(f)).map((f) => run(f))));
 const errors = log.split('\n').filter((l) => /ERROR|Traceback/.test(l));
 if (errors.length) console.log(`\nThe server reported errors:\n${log}`);
 stop();

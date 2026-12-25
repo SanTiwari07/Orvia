@@ -237,7 +237,7 @@ def test_every_command_in_the_help_and_the_leak_plan_exists(settings):
     root = Path(cli.__file__).resolve().parents[2]
     runner = (root / "run.py").read_text()
     allowed = set(re.findall(r'"([a-z-]+)"', re.search(r"COMMANDS = \((.*?)\)", runner, re.S)[1]))
-    assert allowed == set(cli.commands(settings)) | {"test"}
+    assert allowed == set(cli.commands(settings)) | {"test", "test-calls"}  # these two live with the tests
     texts = [runner, *(p.read_text() for p in (root / "docs").glob("*.md")), (root / "README.md").read_text(), (root / ".env.example").read_text()]
     assert set(re.findall(r"run\.py ([a-z][a-z-]+)", "\n".join(texts))) <= allowed | {"help"}
     assert "sign-out-everyone" in (root / "docs" / "DATA_LEAK_PLAN.md").read_text()

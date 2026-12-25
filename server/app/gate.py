@@ -9,11 +9,11 @@ import hashlib
 import logging
 import secrets
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pydantic import ValidationError
 
-from .actions import AlreadyDone, CannotDo, Context, NeedsDetail as MissingDetail, allowed, as_json
+from .actions import ASKS, AlreadyDone, CannotDo, Context, NeedsDetail as MissingDetail, allowed, as_json
 from .db import stamp, transaction
 from .listening import is_clear_yes
 
@@ -41,6 +41,7 @@ class Blocked:
 @dataclass(frozen=True)
 class NeedsDetail:
     ask: str
+    say: str = ""  # the question itself, when it needs no thought
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,7 @@ class Gate:
         self.actions = {a.id: a for a in allowed(ctx.content)}
         self.pending: Pending | None = None
         self.saved: list[str] = []
+        self.unfinished = ""  # the last thing that was read back and never saved
 
     def request(self, action_id: str, given: dict) -> Blocked | NeedsDetail | Unavailable | ReadBack | Found | AlreadySaved:
         self.drop("replaced")  # 3: a new request always replaces the old one
@@ -98,10 +100,11 @@ class Gate:
         except ValidationError as e:
             fields = ", ".join(sorted({str(x["loc"][0]) for x in e.errors() if x["loc"]}))
             self._note(action_id, given, "needs detail")
-            return NeedsDetail(f"Missing or not valid: {fields}. Ask the caller for it.")
+            first = next((f for f in action.Details.model_fields if f in fields.split(", ")), "")
+            return NeedsDetail(f"Missing or not valid: {fields}. Ask the caller for it.", ASKS.get(first, ""))
         except MissingDetail as e:
             self._note(action_id, given, "needs detail")
-            return NeedsDetail(str(e))
+            return NeedsDetail(str(e), e.say)
         except AlreadyDone as e:
             return AlreadySaved(str(e))
         if action.private and not action.verified(self.ctx, details):  # 4
@@ -112,6 +115,7 @@ class Gate:
             self._note(action_id, details, "looked up")
             return Found(facts, first)
         if self._done(action_id, details):  # 7
+            self.unfinished = ""
             return AlreadySaved(f"That's already {action.saved(self.ctx, details)}" if action_id != "take_message" else "I've already passed that on.")
         try:  # 6
             action.check(self.ctx, details)
@@ -119,6 +123,17 @@ class Gate:
             self._note(action_id, details, "unavailable")
             return Unavailable(str(e))
         self.pending = Pending(secrets.token_hex(4), action_id, details, action.read_back(self.ctx, details), action.question)
+        return ReadBack(self.pending)
+
+    def again(self, old: Pending) -> ReadBack | Unavailable:
+        """The same request once more, after a side question. It is read back in full and needs its own yes."""
+        action = self.actions[old.action]
+        try:
+            action.check(self.ctx, old.details)
+        except CannotDo as e:
+            self._note(old.action, old.details, "unavailable")
+            return Unavailable(str(e))
+        self.pending = replace(old, id=secrets.token_hex(4), read_back=action.read_back(self.ctx, old.details))
         return ReadBack(self.pending)
 
     def confirm(self, request_id: str, answer: str, *, heard: bool, keypad: bool = False) -> NotConfirmed | Unavailable | Saved | AlreadySaved | Failed:
@@ -144,6 +159,7 @@ class Gate:
             self._note(pending.action, pending.details, "failed")
             return Failed(SAVE_FAILED)
         self.saved.append(pending.action)
+        self.unfinished = ""
         said = action.saved(self.ctx, pending.details)
         return Saved({"book_appointment": f"You're {said}", "change_appointment": f"That's {said}", "open_ticket": f"That's {said}"}.get(pending.action, said), pending.action)
 
@@ -151,6 +167,7 @@ class Gate:
         """An unconfirmed request is cancelled, never kept for later."""
         if self.pending:
             self._note(self.pending.action, self.pending.details, why)
+            self.unfinished = self.pending.action
             self.pending = None
 
     def _key(self, action_id: str, details: dict) -> str:
