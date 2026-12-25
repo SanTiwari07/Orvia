@@ -101,9 +101,9 @@ class _Timed:
         return getattr(self._model, name)
 
     async def reply(self, *asked):
-        start = time.monotonic()
+        start = time.perf_counter()
         await self._ready()
-        self.waited += time.monotonic() - start
+        self.waited += time.perf_counter() - start
         self.asked += 1
         async with contextlib.aclosing(self._model.reply(*asked)) as pieces:
             try:
@@ -132,10 +132,10 @@ async def play(settings: Settings, case: Case, model: Model, ready: Callable = _
         async for _ in session.conversation.greet():
             pass
         for line in case.caller:
-            start, asked, timed.waited, first = time.monotonic(), timed.asked, 0.0, None
+            start, asked, timed.waited, first = time.perf_counter(), timed.asked, 0.0, None
             async for out in session.conversation.hear(line):
                 if isinstance(out, Say):
-                    first = first or time.monotonic() - start - timed.waited
+                    first = first or time.perf_counter() - start - timed.waited
                     said.append(out.text)
             if first and timed.asked > asked:
                 waits.append(first)
