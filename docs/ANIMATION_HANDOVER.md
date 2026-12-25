@@ -1,6 +1,6 @@
 # Animation and look: guide for Sanskar
 
-Written 24 December 2026. Read [where we are](STATUS.md) first. It takes two minutes. Tick things off in [the GitHub issue](https://github.com/SanTiwari07/TwilioHackathon/issues/4).
+Written 24 December 2026. Read [where we are](STATUS.md) first. It takes two minutes. Tick things off in [the GitHub issue](https://github.com/SanTiwari07/Orvia/issues/4).
 
 ## The short version
 
