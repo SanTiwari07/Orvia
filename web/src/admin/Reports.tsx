@@ -1,3 +1,4 @@
+import * as m from 'motion/react-m';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { api, useLoad } from '@/api';
@@ -6,6 +7,7 @@ import { useCountAgain } from './AdminLayout';
 import { BUSINESS_STATUS, type BusinessStatus } from './Businesses';
 import { LoadError } from '@/ui/Shell';
 import { Button, Empty, PageHeader, Status } from '@/ui/kit';
+import { Arrive } from '@/ui/motion';
 import { useAsk } from '@/ui/useAsk';
 import { moment } from '@/ui/when';
 
@@ -25,9 +27,9 @@ export default function Reports() {
       <title>{`Reports, ${brand.name}`}</title>
       <PageHeader title="Reports" lead="What people told us on the public page. A report never stops a business by itself, because anyone can send one." />
       {error ? <LoadError message={error} retry={reload} /> : !data ? <div aria-busy="true" className="h-96 border-y border-line" /> : !data.length ? <Empty title="No reports">When someone reports an agent, it appears here for you to check.</Empty> : (
-        <ul className="divide-y divide-line border-y border-line">
+        <Arrive><ul className="divide-y divide-line border-y border-line">
           {data.map((r) => (
-            <li key={r.id} className="grid gap-x-8 gap-y-4 py-5 md:grid-cols-[minmax(0,1fr)_auto]">
+            <m.li key={r.id} layout="position" className="grid gap-x-8 gap-y-4 py-5 md:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0">
                 <h2 className="font-semibold">{r.about}</h2>
                 <p className="text-ink-2">{KIND[r.kind]}, {moment(r.at)}</p>
@@ -39,9 +41,9 @@ export default function Reports() {
                 {r.reason && <p className="mt-3 max-w-[68ch]"><span className="font-medium">What we found:</span> {r.reason}</p>}
               </div>
               <div className="flex items-start">{r.open ? <Button onClick={() => close(r)}>Close</Button> : <Status tone="plain">Closed</Status>}</div>
-            </li>
+            </m.li>
           ))}
-        </ul>
+        </ul></Arrive>
       )}
       {dialog}
     </>

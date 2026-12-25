@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { Landing } from '@/landing/Landing';
 import { NotFound } from '@/screens/NotFound';
+import { MotionRoot } from '@/ui/motion';
 
 // Loaded only when opened, so the landing page stays small.
 const SignIn = lazy(() => import('@/SignIn'));
@@ -27,7 +28,7 @@ function ScrollReset() {
 
 export function App() {
   return (
-    <Tooltip.Provider delayDuration={350} skipDelayDuration={400}>
+    <MotionRoot><Tooltip.Provider delayDuration={350} skipDelayDuration={400}>
       <ScrollReset />
       <Suspense fallback={null}>
         <Routes>
@@ -48,6 +49,6 @@ export function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-    </Tooltip.Provider>
+    </Tooltip.Provider></MotionRoot>
   );
 }

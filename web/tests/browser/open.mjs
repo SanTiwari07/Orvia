@@ -29,15 +29,16 @@ export const adminCode = async () => {
   throw new Error('No code after 35 seconds');
 };
 
-export async function open(path = '/', { width = 1440, height = width < 700 ? 844 : 900, as, noWebGL, ...options } = {}) {
+export async function open(path = '/', { width = 1440, height = width < 700 ? 844 : 900, as, noWebGL, block, ...options } = {}) {
   const phone = width < 700;
   const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, ...(as && { storageState: people.sessions[as] }), ...options });
   opened.getStore()?.push(context);
   if (noWebGL) await context.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); }; });
+  if (block) await context.route(block, (route) => route.abort());
   const page = await context.newPage();
   page.on('pageerror', (e) => noise.push(`${path} ${width}: ${e.message}`));
   // Chrome also logs refused requests, such as a wrong password. Those are part of the tests.
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/status of (401|422|429|502)/.test(m.text()) && noise.push(`${path} ${width}: ${m.text()}`));
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/status of (401|422|429|502)/.test(m.text()) && !(block && /ERR_FAILED|dynamically imported/.test(m.text())) && noise.push(`${path} ${width}: ${m.text()}`));
   await page.goto(BASE + path);
   await page.locator('h1').first().waitFor();
   await page.locator('[aria-busy=true]').first().waitFor({ state: 'detached' });

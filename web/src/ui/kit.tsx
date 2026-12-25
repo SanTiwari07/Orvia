@@ -1,6 +1,9 @@
 import { Dialog as D, DropdownMenu as M, RadioGroup as R, Select as S, Switch as Sw, Tooltip as T } from 'radix-ui';
 import { Check, ChevronDown, CircleAlert, CircleCheck, CircleDashed, CircleX, X } from 'lucide-react';
-import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { useId, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react';
+import { leave, standard } from './motion';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -10,6 +13,14 @@ export const btn = (v: Variant = 'secondary', extra = '') => `btn btn-${v} ${ext
 export function Button({ variant = 'secondary', className, ...p }: ComponentProps<'button'> & { variant?: Variant }) {
   return <button type="button" {...p} className={btn(variant, className)} />;
 }
+
+/** A button's words while it works. The space always fits the longer ones, so the button keeps its size. */
+export const Working = ({ busy, doing, children }: { busy: boolean; doing: string; children: ReactNode }) => (
+  <span className="grid justify-items-center *:col-start-1 *:row-start-1 *:transition-opacity *:duration-150">
+    <span className={busy ? 'invisible opacity-0' : undefined}>{children}</span>
+    <span className={busy ? undefined : 'invisible opacity-0'}>{doing}</span>
+  </span>
+);
 
 export function IconButton({ label, variant = 'quiet', className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; variant?: Variant }) {
   return (
@@ -34,13 +45,16 @@ export function Tip({ text, children }: { text: ReactNode; children: ReactNode }
 
 export type Tone = 'good' | 'bad' | 'warn' | 'plain';
 const TONE_ICON = { good: CircleCheck, bad: CircleX, warn: CircleAlert, plain: CircleDashed };
+/** When it changes, the old state fades out and the new one fades in. */
 export function Status({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
   const Icon = TONE_ICON[tone];
   return (
-    <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-sm font-medium', { good: 'bg-good-soft text-good', bad: 'bg-bad-soft text-bad', warn: 'bg-warn-soft text-warn', plain: 'bg-canvas-soft text-ink-2' }[tone], className)}>
+    <AnimatePresence mode="wait" initial={false}>
+    <m.span key={`${tone} ${children}`} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: leave }} className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-sm font-medium', { good: 'bg-good-soft text-good', bad: 'bg-bad-soft text-bad', warn: 'bg-warn-soft text-warn', plain: 'bg-canvas-soft text-ink-2' }[tone], className)}>
       <Icon size={14} strokeWidth={2.25} aria-hidden />
       {children}
-    </span>
+    </m.span>
+    </AnimatePresence>
   );
 }
 
@@ -71,15 +85,15 @@ export function Field({ label, hint, error, htmlFor, children, className }: { la
     <div className={className}>
       <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium">{label}</label>
       {children}
-      {error ? <p role="alert" className="mt-1.5 text-sm text-bad">{error}</p> : hint && <p className="mt-1.5 text-sm text-ink-3">{hint}</p>}
+      {error ? <m.p role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-1.5 text-sm text-bad">{error}</m.p> : hint && <p className="mt-1.5 text-sm text-ink-3">{hint}</p>}
     </div>
   );
 }
 
 export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (b: boolean) => void; label: string; disabled?: boolean }) {
   return (
-    <Sw.Root checked={checked} onCheckedChange={onChange} aria-label={label} disabled={disabled} className="relative h-6 w-11 shrink-0 rounded-full bg-line-strong transition-colors duration-150 after:absolute after:-inset-2.5 disabled:opacity-50 data-[state=checked]:bg-primary">
-      <Sw.Thumb className="block size-5 translate-x-0.5 rounded-full bg-surface transition-transform duration-150 ease-standard data-[state=checked]:translate-x-[22px]" />
+    <Sw.Root checked={checked} onCheckedChange={onChange} aria-label={label} disabled={disabled} className="relative h-6 w-11 shrink-0 rounded-full bg-line-strong transition-colors duration-200 after:absolute after:-inset-2.5 disabled:opacity-50 data-[state=checked]:bg-primary">
+      <Sw.Thumb className="block size-5 translate-x-0.5 rounded-full bg-surface transition-transform duration-200 ease-standard data-[state=checked]:translate-x-[22px]" />
     </Sw.Root>
   );
 }
@@ -108,11 +122,13 @@ export function Pick<V extends string>({ value, onChange, options, label, id, cl
 }
 
 export function Segmented<V extends string>({ value, onChange, options, label }: { value: V; onChange: (v: V) => void; options: { value: V; label: ReactNode }[]; label: string }) {
+  const thumb = useId();
   return (
     <R.Root value={value} onValueChange={(v) => onChange(v as V)} orientation="horizontal" aria-label={label} className="inline-flex max-w-full rounded-full bg-canvas-soft p-1 ring-1 ring-inset ring-line">
       {options.map((o) => (
-        <R.Item key={o.value} value={o.value} className={cx('min-h-9 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors duration-150 pointer-coarse:min-h-11', value === o.value ? 'bg-surface text-ink shadow-1' : 'text-ink-2 hover:text-ink')}>
-          {o.label}
+        <R.Item key={o.value} value={o.value} className={cx('relative min-h-9 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors duration-200 pointer-coarse:min-h-11', value === o.value ? 'text-ink' : 'text-ink-2 hover:text-ink')}>
+          {value === o.value && <m.span aria-hidden layoutId={thumb} layoutDependency={value} transition={standard} style={{ borderRadius: 999 }} className="absolute inset-0 bg-surface shadow-1" />}
+          <span className="relative">{o.label}</span>
         </R.Item>
       ))}
     </R.Root>

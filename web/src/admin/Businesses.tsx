@@ -1,9 +1,12 @@
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { toast } from 'sonner';
 import { api, useLoad } from '@/api';
 import { brand } from '@/brand';
 import { useCountAgain } from './AdminLayout';
 import { LoadError } from '@/ui/Shell';
 import { Button, PageHeader, Status, type Tone } from '@/ui/kit';
+import { Arrive, leave } from '@/ui/motion';
 import { useAsk } from '@/ui/useAsk';
 import { count, day } from '@/ui/when';
 
@@ -58,29 +61,33 @@ export default function Businesses() {
       <title>{`Businesses, ${brand.name}`}</title>
       <PageHeader title="Businesses" lead="Nothing goes live until a person here has approved the business." />
       {error ? <LoadError message={error} retry={() => { list.reload(); reviews.reload(); }} /> : !list.data || !reviews.data ? <div aria-busy="true" className="h-96 border-y border-line" /> : (
-        <div className="grid gap-12">
+        <Arrive className="relative grid gap-12">
+          <AnimatePresence initial={false} mode="popLayout">
           {reviews.data.length > 0 && (
-            <section aria-labelledby="jobs">
+            <m.section exit={{ opacity: 0, transition: leave }} aria-labelledby="jobs">
               <h2 id="jobs" className="text-lg font-semibold tracking-[-0.01em]">Jobs to check</h2>
               <p className="mt-1 text-ink-2">Our rules weren’t sure about these words, so the agent can’t go live until you decide.</p>
-              <ul className="mt-4 divide-y divide-line border-y border-line">
+              <ul className="relative mt-4 divide-y divide-line border-y border-line">
+                <AnimatePresence initial={false} mode="popLayout">
                 {reviews.data.map((r) => (
-                  <li key={r.id} className="grid gap-x-8 gap-y-4 py-5 md:grid-cols-[minmax(0,1fr)_auto]">
+                  <m.li key={r.id} layout="position" exit={{ opacity: 0, transition: leave }} className="grid gap-x-8 gap-y-4 py-5 md:grid-cols-[minmax(0,1fr)_auto]">
                     <div>
                       <h3 className="font-semibold">{r.agent} <span className="font-normal text-ink-2">at {r.business}</span></h3>
                       {r.problems.map((p) => <div key={p.said + p.why} className="mt-3"><q className="font-medium">{p.said}</q><p className="mt-0.5 max-w-[62ch] text-ink-2">{p.why}</p></div>)}
                     </div>
                     <div className="flex items-start gap-2"><Button onClick={() => decide(r, true)}>Allow</Button><Button onClick={() => decide(r, false)}>Refuse</Button></div>
-                  </li>
+                  </m.li>
                 ))}
+                </AnimatePresence>
               </ul>
-            </section>
+            </m.section>
           )}
-          <section aria-labelledby="all">
+          </AnimatePresence>
+          <m.section layout="position" aria-labelledby="all">
             <h2 id="all" className={reviews.data.length ? 'mb-4 text-lg font-semibold tracking-[-0.01em]' : 'sr-only'}>All businesses</h2>
             <ul className="divide-y divide-line border-y border-line">
               {list.data.map((b) => (
-                <li key={b.id} className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[minmax(0,1fr)_11.5rem_12.5rem]">
+                <m.li key={b.id} layout="position" className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[minmax(0,1fr)_11.5rem_12.5rem]">
                   <div className="min-w-0">
                     <h3 className="font-semibold">{b.name}</h3>
                     <p className="text-ink-2">{b.is_demo ? 'Demo business' : b.owner || 'No owner yet'}</p>
@@ -95,11 +102,11 @@ export default function Businesses() {
                     {b.status !== 'approved' && <Button variant={b.status === 'pending' ? 'primary' : 'secondary'} onClick={() => approve(b)}>Approve</Button>}
                     {b.status !== 'suspended' && <Button variant="quiet" onClick={() => suspend(b)} className="max-md:first:-ml-4 md:-mr-4">Suspend</Button>}
                   </div>
-                </li>
+                </m.li>
               ))}
             </ul>
-          </section>
-        </div>
+          </m.section>
+        </Arrive>
       )}
       {dialog}
     </>

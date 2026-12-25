@@ -1,4 +1,6 @@
 import { Captions as CaptionsIcon, CaptionsOff, Grid3x3, Mic, MicOff, PhoneOff, X } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { Dialog as D, Popover } from 'radix-ui';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { brand } from '@/brand';
@@ -75,12 +77,15 @@ function Words({ s, agent }: { s: CallState; agent: string }) {
   useLayoutEffect(() => { const b = box.current; if (b && following.current) b.scrollTop = b.scrollHeight; }, [lines.length, last?.text]);
   return (
     <div ref={box} role="region" aria-label="Captions" tabIndex={0} className="call-lines" onScroll={(e) => { const b = e.currentTarget; following.current = b.scrollHeight - b.scrollTop - b.clientHeight < 40; }}>
+      {/* Lines already there when this opens stand still. Each new one arrives. */}
+      <AnimatePresence initial={false}>
       {lines.map((l, i) => (
-        <p key={i} className={cx('call-line', i === lines.length - 1 && 'call-line-now')}>
+        <m.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cx('call-line', i === lines.length - 1 && 'call-line-now')}>
           <span className="call-speaker">{l.who === 'agent' ? <><img src={brand.logo.oneColour} width="16" height="16" alt="" />{agent}</> : 'You'}</span>
           {l.text}
-        </p>
+        </m.p>
       ))}
+      </AnimatePresence>
     </div>
   );
 }
@@ -121,6 +126,9 @@ export function CallScreen({ agent, line, preview, close }: { agent: Callee; lin
   useEffect(() => { if (s.phase === 'ringing') screen.current?.focus(); else if (s.phase === 'ended' || s.trouble) main.current?.focus(); }, [s.phase, s.trouble]);
 
   const doing = s.phase === 'ringing' ? 'Ringing' : s.phase === 'lost' ? 'Trying to reconnect' : s.phase === 'talking' ? (s.speaking ? `${agent.name} is speaking` : s.muted ? 'You’re muted' : 'Listening') : s.phase === 'ended' ? (s.ended!.seconds ? `Lasted ${clock(s.ended!.seconds)}` : '') : '';
+  // Whose turn it is, shown by the ring around the symbol and the colour of the waveform.
+  const voice = s.phase !== 'talking' ? undefined : s.speaking ? 'agent' : s.muted ? undefined : 'caller';
+  const stage = trouble ? 'help' : s.phase === 'before' || s.phase === 'asking' ? s.phase : s.phase === 'ended' ? 'ended' : captions ? 'words' : 'alone';
   let words: ReactNode;
   if (trouble) words = <Help trouble={trouble} agent={agent} />;
   else if (s.phase === 'before' || s.phase === 'asking') words = <Before agent={agent} preview={preview} visitor={line.path === '/demo'} asking={s.phase === 'asking'} />;
@@ -136,7 +144,7 @@ export function CallScreen({ agent, line, preview, close }: { agent: Callee; lin
             {!busy && <D.Close className="btn btn-quiet -mr-4"><X />Close</D.Close>}
           </header>
 
-          <div className={cx('call-stage', !words && 'call-stage-alone')}>
+          <m.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.36 }} className={cx('call-stage', !words && 'call-stage-alone')}>
             <div className="call-back"><Shapes className="call-shapes" /><div className="call-card" /></div>
 
             <div className="call-who">
@@ -144,15 +152,15 @@ export function CallScreen({ agent, line, preview, close }: { agent: Callee; lin
                 <span className="flex items-center gap-2.5"><i className={cx('size-2.5 rounded-full', s.phase === 'talking' ? 'bg-[#18b981]' : s.phase === 'lost' ? 'bg-warn' : 'bg-[#a6adc0]')} />{SAID[s.phase] || 'Ready to call'}</span>
                 {(s.phase === 'talking' || s.phase === 'lost') && <Timer from={s.startedAt} />}
               </p>
-              <div className={cx('rings', s.phase === 'ringing' && 'rings-ringing')}><Symbol size={92} /></div>
+              <div data-voice={voice} className={cx('rings', s.phase === 'ringing' && 'rings-ringing')}><Symbol size={92} /></div>
               <div className="call-name"><D.Title className="text-xl font-bold leading-snug tracking-[-0.02em]">{agent.name}</D.Title><p className="text-ink-2 first-letter:uppercase">{agent.role}</p></div>
             </div>
 
-            <div className="call-words">{words}</div>
+            <m.div key={stage} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="call-words">{words}</m.div>
 
             <div className="call-sound">
-              <Waveform read={call.level} active={s.phase === 'talking'} className="h-11" />
-              <p className="mt-1.5 h-6 text-center text-sm font-medium text-ink-2">{doing}</p>
+              <Waveform read={call.level} active={s.phase === 'talking'} caller={voice === 'caller'} className="h-11" />
+              <p className="mt-1.5 h-6 text-center text-sm font-medium text-ink-2"><m.span key={doing} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{doing}</m.span></p>
               {s.notice && busy && <p role="status" className="text-balance text-center text-sm font-medium text-warn">{s.notice}</p>}
             </div>
 
@@ -166,7 +174,7 @@ export function CallScreen({ agent, line, preview, close }: { agent: Callee; lin
                 {s.phase === 'ended' ? 'Call again' : s.trouble ? 'Try again' : s.phase === 'asking' ? 'Waiting for your microphone' : 'Start call'}
               </Button>}
             </div>
-          </div>
+          </m.div>
           <p role="status" className="sr-only">{SAID[s.phase]}</p>
         </D.Content>
       </D.Portal>

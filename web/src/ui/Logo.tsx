@@ -14,11 +14,11 @@ const SEEN = 'intro-seen';
 const INTRO_MS = 1150;
 const storage = () => { try { return window.sessionStorage; } catch { return null; } };
 /** True once per visit, and never for people who ask for less motion. Decided before the first paint. */
-export const playIntro = !storage()?.getItem(SEEN) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const firstTime = () => !storage()?.getItem(SEEN) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function Symbol({ size, intro = false, className }: { size: number; intro?: boolean; className?: string }) {
   const mask = `draw${useId().replace(/\W/g, '')}`;
-  const [drawing, setDrawing] = useState(intro && playIntro);
+  const [drawing, setDrawing] = useState(intro);
   useEffect(() => {
     if (!drawing) return;
     storage()?.setItem(SEEN, '1');
@@ -33,10 +33,11 @@ export function Symbol({ size, intro = false, className }: { size: number; intro
 }
 
 export function Logo({ onDark = false, intro = false, size = 40 }: { onDark?: boolean; intro?: boolean; size?: number }) {
+  const [draws] = useState(() => intro && firstTime());
   return (
     <span className={cx('inline-flex items-center gap-2 font-bold tracking-[-0.03em]', onDark ? 'text-white' : 'text-ink')} style={{ fontSize: size * 0.6 }}>
-      {onDark ? <img src={brand.logo.onDark} width={size} height={size} alt="" /> : <Symbol size={size} intro={intro} />}
-      {brand.name}
+      {onDark ? <img src={brand.logo.onDark} width={size} height={size} alt="" /> : <Symbol size={size} intro={draws} />}
+      <span className={draws ? 'logo-word' : undefined}>{brand.name}</span>
     </span>
   );
 }

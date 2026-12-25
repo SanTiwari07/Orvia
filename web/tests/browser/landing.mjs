@@ -180,6 +180,43 @@ const tests = {
     await p.locator('h1').waitFor();
     assert.equal(await p.locator('.logo-ribbon').count(), 0);
   },
+  async 'going to another page and back does not draw the logo again'() {
+    const p = await open();
+    await p.evaluate(() => sessionStorage.clear()); // a new visit
+    await p.reload();
+    await p.locator('.logo-ribbon').first().waitFor({ state: 'attached' });
+    await p.getByRole('link', { name: 'Sign in' }).first().click();
+    await p.getByRole('heading', { name: 'Sign in' }).waitFor();
+    await p.getByRole('link', { name: /home/ }).click();
+    await p.locator('.call-card').waitFor();
+    assert.equal(await p.locator('.logo-ribbon').count(), 0);
+  },
+  async 'each step acts out its example once, and ends complete'() {
+    const p = await open();
+    const waiting = (i) => p.evaluate((i) => [...document.querySelectorAll('.step-sheet')][i].querySelectorAll('[style*="opacity: 0"]:not([data-passing])').length, i);
+    for (let i = 0; i < 4; i++) {
+      const sheet = p.locator('.step-sheet').nth(i);
+      if (i !== 2) assert.ok(await waiting(i) > 0, `step ${i + 1} was over before anyone saw it`);
+      const words = await sheet.innerText();
+      await sheet.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await p.waitForFunction((i) => { const s = [...document.querySelectorAll('.step-sheet')][i]; return [...s.querySelectorAll('[style*="opacity"]')].every((e) => getComputedStyle(e).opacity === ('passing' in e.dataset ? '0' : '1')) && [...s.querySelectorAll('[style*="transform"]')].every((e) => !e.style.transform || e.style.transform === 'none' || e.style.transform === 'rotateY(180deg)'); }, i, { timeout: 9000 });
+      assert.equal(await sheet.innerText(), words); // the words were there all along
+    }
+    assert.match(await p.locator('.step-sheet').nth(3).innerText(), /Priya[\s\S]*Riya[\s\S]*Unknown/);
+    await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await p.waitForTimeout(300);
+    assert.equal(await waiting(0), 0, 'it started over');
+    const calm = await open('/', { reducedMotion: 'reduce' });
+    await calm.waitForFunction(() => !document.querySelector('.step-sheet [style*="opacity: 0"]:not([data-passing])'), null, { timeout: 5000 });
+  },
+  async 'if the animations cannot be loaded, everything can still be read'() {
+    const p = await open('/', { block: '**/features-*.js' });
+    await p.waitForFunction(() => 'still' in document.documentElement.dataset, null, { timeout: 5000 });
+    assert.equal(await p.evaluate(() => [...document.querySelectorAll('.step-sheet *')].filter((e) => getComputedStyle(e).opacity !== '1').length), 0);
+    await p.getByRole('link', { name: 'Sign in' }).first().click();
+    await p.getByRole('heading', { name: 'Sign in' }).waitFor();
+    assert.equal(await p.locator('h1').evaluate((e) => { for (let o = e; o; o = o.parentElement) if (getComputedStyle(o).opacity !== '1') return false; return true; }), true);
+  },
   async 'less motion: nothing plays or turns until asked'() {
     const p = await open('/', { reducedMotion: 'reduce' });
     assert.equal(await p.locator('.logo-ribbon').count(), 0);

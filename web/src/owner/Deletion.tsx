@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { api, type ApiError } from '@/api';
-import { Button, Field, Modal } from '@/ui/kit';
+import { Button, Field, Modal, Working } from '@/ui/kit';
 import { count } from '@/ui/when';
 import { Group } from './Group';
 
@@ -75,7 +75,7 @@ export function DeleteAccount({ name }: { name: string }) {
     <Group title="Delete this account" text="Removes your business, its agents, calls, bookings and messages. Your phone numbers stop.">
       <Button className="justify-self-start text-bad" onClick={() => { setError(''); setOpen(true); }}>Delete account</Button>
       <Modal open={open} onOpenChange={setOpen} title={`Delete ${name}?`} description="Everything goes at once, and this can’t be undone. Encrypted backups keep it for up to 14 days."
-        footer={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" form="delete" variant="danger" aria-disabled={busy}>{busy ? 'Deleting…' : `Delete ${name}`}</Button></>}>
+        footer={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" form="delete" variant="danger" aria-disabled={busy}><Working busy={busy} doing="Deleting…">Delete {name}</Working></Button></>}>
         <form id="delete" onSubmit={submit} noValidate>
           <Field label="Your password" htmlFor="own-password" error={error}><input id="own-password" name="password" type="password" autoComplete="current-password" autoFocus aria-invalid={!!error} className="input" /></Field>
         </form>

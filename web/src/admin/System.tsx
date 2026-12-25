@@ -1,4 +1,6 @@
 import { RefreshCw } from 'lucide-react';
+import * as m from 'motion/react-m';
+import { useState } from 'react';
 import { useLoad } from '@/api';
 import { brand } from '@/brand';
 import { LoadError } from '@/ui/Shell';
@@ -19,7 +21,7 @@ function Limit({ name, used, most, show }: { name: string; used: number; most: n
     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-2 py-4">
       <dt className="font-medium">{name}</dt>
       <dd className="tabular-nums text-ink-2">{show(used)} of {show(most)}</dd>
-      <div aria-hidden className="col-span-2 h-1.5 overflow-hidden rounded-full bg-canvas-soft"><div className={share >= 1 ? 'h-full bg-bad' : 'h-full bg-primary'} style={{ width: `${share * 100}%` }} /></div>
+      <div aria-hidden className="col-span-2 h-1.5 overflow-hidden rounded-full bg-canvas-soft"><m.div initial={{ scaleX: 0 }} animate={{ scaleX: share }} transition={{ duration: 0.52, ease: [0.16, 1, 0.3, 1] }} className={share >= 1 ? 'h-full origin-left bg-bad' : 'h-full origin-left bg-primary'} /></div>
     </div>
   );
 }
@@ -31,13 +33,14 @@ const dollars = (n: number) => `$${n.toFixed(n > 0 && n < 0.01 ? 4 : 2)}`;
 export default function System() {
   const parts = useLoad<Part[]>('admin', '/health');
   const usage = useLoad<Usage>('admin', '/usage');
+  const [turns, setTurns] = useState(0);
   const today = usage.data?.today;
   const free = usage.data?.free;
   return (
     <>
       <title>{`System, ${brand.name}`}</title>
       <PageHeader title="System" lead="Every part the service needs, and what to do when one isn’t working.">
-        <Button onClick={() => { parts.reload(); usage.reload(); }}><RefreshCw />Check again</Button>
+        <Button onClick={() => { setTurns(turns + 1); parts.reload(); usage.reload(); }}><m.span animate={{ rotate: turns * 360 }} transition={{ duration: 0.52 }} className="grid"><RefreshCw /></m.span>Check again</Button>
       </PageHeader>
       <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <section aria-label="Parts" aria-busy={!parts.data && !parts.error}>

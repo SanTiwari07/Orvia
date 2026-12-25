@@ -1,14 +1,16 @@
 import { ChevronDown, LogOut } from 'lucide-react';
 import { type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { toast, Toaster } from 'sonner';
 import { api, homePath, signInPath, type Area, type ApiError } from '@/api';
 import { Logo } from './Logo';
 import { btn, Button, Menu } from './kit';
+import { Arrive } from './motion';
 
 /** The frame around every signed-in page. */
 export function Shell({ area, name, menu, children }: { area: Area; name?: string; menu?: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const signOut = () => api(area, '/sign-out', { method: 'POST' }).then(() => navigate(signInPath[area], { replace: true }), (e: ApiError) => toast.error(e.message));
   return (
     <div className="min-h-dvh bg-surface">
@@ -25,7 +27,7 @@ export function Shell({ area, name, menu, children }: { area: Area; name?: strin
           />
         </div>
       </header>
-      <main className="wrap py-10">{children}</main>
+      <main className="wrap py-10"><Arrive key={pathname} rise={10}>{children}</Arrive></main>
       <Toaster position="bottom-right" />
     </div>
   );

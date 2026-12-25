@@ -1,11 +1,13 @@
 import { Eye, EyeOff } from 'lucide-react';
+import * as m from 'motion/react-m';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { api, homePath, type Area, type ApiError } from '@/api';
 import { brand } from '@/brand';
 import { Logo, Symbol } from '@/ui/Logo';
 import { Waveform } from '@/ui/Waveform';
-import { Button, cx, Field } from '@/ui/kit';
+import { Button, cx, Field, Working } from '@/ui/kit';
+import { Arrive } from '@/ui/motion';
 
 const TEXT = {
   owner: { title: 'Sign in', lead: 'For business owners.', help: `Accounts are added by the ${brand.name} team for now. If you’ve lost your password, they can set a new one.` },
@@ -14,6 +16,8 @@ const TEXT = {
 
 /** A quiet voice either side of the symbol, the same picture as the call card. */
 const wave = (i: number, n: number) => { const x = (i / (n - 1)) * 2 - 1; return Math.abs(x) < 0.34 ? 0 : (0.25 + 0.75 * Math.abs(Math.sin(i * 1.9) * Math.sin(i * 0.63))) * (1 - Math.abs(x)) * 1.5; };
+
+const ART = { duration: 0.76, ease: [0.22, 1, 0.36, 1] } as const;
 
 export default function SignIn({ area }: { area: Area }) {
   const navigate = useNavigate();
@@ -53,7 +57,7 @@ export default function SignIn({ area }: { area: Area }) {
       <title>{`${text.title}, ${brand.name}`}</title>
       <div className="flex flex-col px-5 py-6 sm:px-10">
         <Link to="/" aria-label={`${brand.name}, home`} className="self-start rounded-lg"><Logo size={40} /></Link>
-        <main className="m-auto w-full max-w-[25rem] py-12">
+        <main className="m-auto w-full max-w-[25rem] py-12"><Arrive rise={10}>
           <h1 className="text-3xl font-bold tracking-[-0.035em]">{text.title}</h1>
           <p className="mt-2 text-lg text-ink-2">{text.lead}</p>
           {deleted && <p role="status" className="mt-6 rounded-xl bg-good-soft px-4 py-3 text-good">Your account and everything in it were deleted.</p>}
@@ -66,20 +70,20 @@ export default function SignIn({ area }: { area: Area }) {
               </div>
             </Field>
             {needsCode && (
-              <Field label="Six-digit code" htmlFor="code" hint="Open your authenticator app. The code changes every 30 seconds.">
+              <Arrive rise={-6}><Field label="Six-digit code" htmlFor="code" hint="Open your authenticator app. The code changes every 30 seconds.">
                 <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus aria-describedby="problem" className="input text-lg tabular-nums tracking-[0.2em]" />
-              </Field>
+              </Field></Arrive>
             )}
-            <p id="problem" role="alert" className={cx('rounded-xl bg-bad-soft px-4 py-3 text-bad empty:hidden')}>{error}</p>
-            <Button type="submit" variant="primary" aria-disabled={busy} onClick={(e) => busy && e.preventDefault()} className="h-12! text-base!">{busy ? 'Signing in…' : 'Sign in'}</Button>
+            <p id="problem" role="alert" className={cx('rounded-xl bg-bad-soft px-4 py-3 text-bad empty:hidden')}>{error && <Arrive key={error} rise={-4}>{error}</Arrive>}</p>
+            <Button type="submit" variant="primary" aria-disabled={busy} onClick={(e) => busy && e.preventDefault()} className="h-12! text-base!"><Working busy={busy} doing="Signing in…">Sign in</Working></Button>
           </form>
           <p className="mt-8 text-sm text-ink-3">{text.help}</p>
-        </main>
+        </Arrive></main>
       </div>
       {area === 'owner' && (
         <div aria-hidden className="tint sign-in-art m-4 ml-0 hidden place-items-center lg:grid">
-          <div className="col-start-1 row-start-1 w-[78%]"><Waveform active={false} bars={55} read={wave} className="h-36" /></div>
-          <span className="rings col-start-1 row-start-1 m-0! scale-125"><Symbol size={92} /></span>
+          <m.div initial={{ opacity: 0, scaleY: 0.25 }} animate={{ opacity: 1, scaleY: 1 }} transition={ART} className="col-start-1 row-start-1 w-[78%]"><Waveform active={false} bars={55} read={wave} className="h-36" /></m.div>
+          <m.span initial={{ scale: 1.18 }} animate={{ scale: 1.25 }} transition={ART} className="rings col-start-1 row-start-1 m-0!"><Symbol size={92} /></m.span>
         </div>
       )}
     </div>

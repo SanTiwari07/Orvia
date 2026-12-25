@@ -4,7 +4,8 @@ import { toast } from 'sonner';
 import { api, signInPath, useLoad, type ApiError } from '@/api';
 import { brand } from '@/brand';
 import { LoadError } from '@/ui/Shell';
-import { Button, Field, PageHeader, Pick, Status } from '@/ui/kit';
+import { Button, Field, PageHeader, Pick, Status, Working } from '@/ui/kit';
+import { Arrive } from '@/ui/motion';
 import { DeleteAccount, DeleteCaller } from './Deletion';
 import { Group } from './Group';
 import { OwnerShell } from './OwnerShell';
@@ -71,7 +72,7 @@ function SettingsForm({ start, now, saved }: { start: Business; now: Business; s
           </div>
         )}
       </Group>
-      <div className="grid gap-x-16 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]"><Button type="submit" variant="primary" aria-disabled={busy} className="justify-self-start lg:col-start-2">{busy ? 'Saving…' : 'Save changes'}</Button></div>
+      <div className="grid gap-x-16 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]"><Button type="submit" variant="primary" aria-disabled={busy} className="justify-self-start lg:col-start-2"><Working busy={busy} doing="Saving…">Save changes</Working></Button></div>
     </form>
   );
 }
@@ -86,10 +87,10 @@ export default function Settings() {
       <PageHeader title="Settings" lead={now?.is_demo ? 'This is a demo account, so its name and phone numbers are fixed. Everything else works.' : now?.status === 'pending' ? 'Our team is checking your business. You can set everything up now, and agents can go live once it’s approved.' : undefined}>
         {now && <Status tone={now.is_demo ? 'plain' : now.status === 'pending' ? 'warn' : 'good'}>{now.is_demo ? 'Demo business' : now.status === 'pending' ? 'Waiting for approval' : 'Approved'}</Status>}
       </PageHeader>
-      {error ? <LoadError message={error} retry={reload} /> : data && now ? <>
+      {error ? <LoadError message={error} retry={reload} /> : data && now ? <Arrive>
         <SettingsForm start={data} now={now} saved={setLatest} />
         <div className="divide-y divide-line border-b border-line"><DeleteCaller />{!now.is_demo && <DeleteAccount name={now.name} />}</div>
-      </> : <div aria-busy="true" aria-label="Loading" className="h-[38rem] border-y border-line" />}
+      </Arrive> : <div aria-busy="true" aria-label="Loading" className="h-[38rem] border-y border-line" />}
     </OwnerShell>
   );
 }
