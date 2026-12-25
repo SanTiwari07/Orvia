@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
-from . import agents, checker, checks, history, jobs, numbers, scan, voices
+from . import agents, checker, checks, history, jobs, languages, numbers, scan, voices
 from .actions import ALWAYS, CATALOG
 from .db import stamp, transaction
 from .owner_api import JobText, _business, _review
@@ -33,6 +33,7 @@ def choices(owner: Owner, db: Db, config: Config) -> dict:
     """Everything the steps let an owner choose from."""
     return {"actions": [{"id": i, "label": WORDS[i][0], "explains": WORDS[i][1], "always": i in ALWAYS} for i in CATALOG],
             "voices": [{"id": v.id, "name": v.name, "style": v.style, "accent": v.accent} for v in voices.every()],
+            "languages": [{"id": k, "name": v} for k, v in languages.LANGUAGES.items()],
             "usual_voice": voices.find("", _business(db, owner)["currency"]).id, "temporary_voice": voices.temporary(), "voices_ready": getattr(config, "twilio_ready", False)}
 
 
@@ -51,7 +52,7 @@ def hire(form: NewAgent, owner: Owner, db: Db, now: Now) -> dict:
     if db.execute("SELECT count(*) FROM agents WHERE business_id = ? AND removed_at IS NULL", (b["id"],)).fetchone()[0] >= MOST_AGENTS:
         raise Problem(409, f"You already have {MOST_AGENTS} agents, which is the most for one business. Remove one first.")
     actions, limits = STARTS_WITH[form.role]
-    content = agents.Content(name=name, role=form.title.strip() or ("assistant" if form.role == "custom" else form.role), greeting=form.greeting.strip() or f"Hi, this is {name}, the AI assistant at {b['name']}. How can I help?", actions=actions, limits=limits)
+    content = agents.Content(name=name, role=form.title.strip() or ("assistant" if form.role == "custom" else form.role), greeting=form.greeting.strip() or f"Hi, this is {name}, the AI assistant at {b['name']}. How can I help?", actions=actions, limits=limits, languages=list(languages.LANGUAGES))
     version = agents.create(db, b["id"], content, now, step=1)
     return {"id": db.execute("SELECT agent_id FROM versions WHERE id = ?", (version,)).fetchone()["agent_id"]}
 
@@ -74,7 +75,7 @@ def one_agent(agent_id: int, owner: Owner, db: Db) -> dict:
     content = agents.Content.model_validate_json(v["content"])
     live = db.execute("SELECT n.*, w.number AS version FROM phone_numbers n JOIN versions w ON w.id = n.version_id WHERE w.agent_id = ? AND n.status = 'live'", (agent_id,)).fetchone()
     versions = db.execute("SELECT number, status, created_at FROM versions WHERE agent_id = ? ORDER BY number DESC", (agent_id,)).fetchall()
-    return {"id": agent_id, "step": v["step"], "version": v["number"], "version_id": v["id"], "status": v["status"], "content": content.model_dump(mode="json"), "spoken_greeting": scan.with_name(content, b).spoken_greeting(),
+    return {"id": agent_id, "step": v["step"], "version": v["number"], "version_id": v["id"], "status": v["status"], "content": content.model_dump(mode="json"), "spoken_greeting": scan.with_name(content, b).spoken_greeting(b["name"]),
             "facts": [asdict(f) for f in content.known_facts(b["currency"])], "missing": [asdict(m) for m in content.missing(bool(b["contact_phone"]))], "review": _review(db, b["id"], content),
             "number": _number(live) if live else None, "live_version": live["version"] if live else None, "business": b["name"], "approved": b["status"] == "approved", "versions": [dict(r) for r in versions]}
 

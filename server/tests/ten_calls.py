@@ -197,8 +197,8 @@ def timed(desk: live_api.LiveCalls, settings: Settings, counted, clock: Clock) -
 
     key, place = settings.deepgram_api_key.get_secret_value(), speech.PLACES[settings.deepgram_place]
     usual = desk.make_model
-    desk.make_ears = lambda words: Ears(key, f"{place}/v2/listen", words)
-    desk.make_voice = lambda: Voice(key, f"{place}/v2/speak")
+    desk.make_ears = lambda words, languages: Ears(key, f"{speech.listener(languages, settings.deepgram_place)[1]}/v2/listen", words, languages)
+    desk.make_voice = lambda language="en": Voice(key, f"{place}/v2/speak", language)
     desk.make_model = lambda db, http: Model(usual(counted, http))  # today's requests are counted in the usual database
 
 

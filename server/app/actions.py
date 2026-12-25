@@ -7,12 +7,13 @@ import re
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 
-from . import booking, numbers, private, scan
+from . import booking, languages, numbers, private, scan
 from .agents import Content, read
 from .db import stamp
 from .jobs import Service
@@ -53,6 +54,20 @@ class Context:
     caller: str | None
     contact: tuple[str, str] | None
     now: Callable[[], datetime]
+    lang: str = "en"  # what the caller speaks now
+    spelled: str = ""  # a name the caller spelled out, which is worth more than anything heard later
+
+    def t(self, english: str, **values: object) -> str:
+        return languages.t(self.lang, english, **values)
+
+    def time(self, at: time, part: bool = False) -> str:
+        return say_time(at, part) if self.lang == "en" else languages.say_time(at, self.lang)
+
+    def date(self, day: date, full: bool = False) -> str:
+        return say_date(day, self.today(), full) if self.lang == "en" else languages.say_date(day, self.today(), self.lang, full)
+
+    def either(self, items: list[str]) -> str:
+        return join(items, "or" if self.lang == "en" else languages.OR[self.lang])
 
     @classmethod
     def for_call(cls, db: sqlite3.Connection, call: sqlite3.Row, clock: Callable[[], datetime], countries: list[str]) -> "Context":
@@ -61,7 +76,7 @@ class Context:
         content = scan.with_name(read(db, b["id"], call["version_id"]), b)
         people = [(b["contact_name"] or "someone", b["contact_phone"]), *(("someone", h.phone) for h in content.handover)]
         contact = next(((name, phone) for name, phone in people if numbers.can_transfer(db, b["id"], phone, countries)), None)
-        return cls(db, call["id"], b["id"], b["name"], b["currency"], content, call["caller"], contact, lambda: clock().astimezone(zone))
+        return cls(db, call["id"], b["id"], b["name"], b["currency"], content, call["caller"], contact, lambda: clock().astimezone(zone), content.languages[0])
 
     def stopped(self) -> bool:
         """True once the business is suspended, or its data or this caller's data is deleted, even in the middle of a call."""
@@ -132,7 +147,7 @@ def _service(ctx: Context, name: str) -> Service:
 
 
 def _day(ctx: Context, said: str) -> date:
-    day = booking.parse_day(said, ctx.today())
+    day = booking.parse_day(languages.day_in_english(said), ctx.today())
     if not day or day < ctx.today():
         raise NeedsDetail("The day is not clear, or has already passed. Ask which day they want.", "Sorry, which day was that?")
     return day
@@ -141,13 +156,19 @@ def _day(ctx: Context, said: str) -> date:
 _NOT_A_NAME = re.compile(r"\W*|(?:the |a |an )?(?:caller|customer|client|user|guest|person|someone|somebody|unknown|anonymous|unnamed|name|first name|full name|sir|madam|ma'am|none|null|nil|n/?a|not (?:provided|given|known|specified|sure)|tbd|test|placeholder)\W*", re.I)
 
 
-def _name(said: str) -> str:
+def _name(ctx: Context, said: str) -> str:
     if _NOT_A_NAME.fullmatch(said.strip()):
         raise NeedsDetail("The caller has not said their name. Ask for it, and never fill in one yourself.", ASKS["name"])
-    return tidy_name(said)
+    name = tidy_name(languages.name_in_our_letters(said))
+    first, _, rest = name.partition(" ")
+    if ctx.spelled and SequenceMatcher(None, first.lower(), ctx.spelled.lower()).ratio() >= 0.5:
+        return f"{ctx.spelled} {rest}".strip()
+    return name
 
 
 def _on(ctx: Context, day: date) -> str:
+    if ctx.lang != "en":
+        return ctx.date(day)
     words = say_date(day, ctx.today())
     return words if words in ("today", "tomorrow") else f"on {words}"
 
@@ -159,12 +180,12 @@ def _cap(text: str) -> str:
 def _why_closed(ctx: Context, day: date, minutes: int, taken: set[datetime]) -> str | None:
     """The sentence a caller must hear first when a whole day is impossible."""
     if (day - ctx.today()).days > booking.FURTHEST:
-        return "I can only book up to three months ahead."
+        return ctx.t("I can only book up to three months ahead.")
     if not (ctx.content.hours or {}).get(day.weekday()):
-        return f"We're closed on {DAYS[day.weekday()]}s."
+        return ctx.t("We're closed on {day}s.", day=DAYS[day.weekday()] if ctx.lang == "en" else languages.weekday(day, ctx.lang))
     if not booking.open_times(ctx.content.hours, minutes, day, taken, ctx.now()):
-        when = say_date(day, ctx.today())
-        return "There's nothing left today." if when == "today" else f"{_cap(when)} is fully booked."
+        when = ctx.date(day)
+        return ctx.t("There's nothing left today.") if day == ctx.today() else ctx.t("{When} is fully booked.", When=_cap(when), when=when)
     return None
 
 
@@ -174,13 +195,13 @@ def _offer(ctx: Context, day: date, minutes: int, near: time | None, ignoring: i
     if times and near:
         gap = lambda t: abs((t.hour - near.hour) * 60 + t.minute - near.minute)
         picks = sorted(sorted(times, key=gap)[:2])
-        return f"I have {join([say_time(t) for t in picks], 'or')} instead. Would {'either of those' if len(picks) > 1 else 'that'} work?"
+        return ctx.t("I have {times} instead. Would {those} work?", times=ctx.either([ctx.time(t) for t in picks]), those="either of those" if len(picks) > 1 else "that")
     found = booking.nearest(hours, minutes, min(day, now.date() + timedelta(days=booking.FURTHEST - 14)), lambda d: ctx.taken_on(d, ignoring), now)
     if not found:
-        return "I can't see another time soon. Shall I take a message instead?"
+        return ctx.t("I can't see another time soon. Shall I take a message instead?")
     day, times = found
     picks = booking.spread(times, 2)
-    return f"The nearest I have is {say_date(day, ctx.today())}, at {join([say_time(t, part=True) for t in picks], 'or')}. Would {'either of those' if len(picks) > 1 else 'that'} work?"
+    return ctx.t("The nearest I have is {when}, at {times}. Would {those} work?", when=ctx.date(day), times=ctx.either([ctx.time(t, part=True) for t in picks]), those="either of those" if len(picks) > 1 else "that")
 
 
 def _check_slot(ctx: Context, start: datetime, minutes: int, late: bool, ignoring: int | None = None) -> None:
@@ -192,18 +213,20 @@ def _check_slot(ctx: Context, start: datetime, minutes: int, late: bool, ignorin
         return
     opens, closes = ctx.content.hours[day.weekday()]
     if taken & set(booking.slots_for(start, minutes)):
-        why = f"Sorry, {say_time(at)} {_on(ctx, day)} has just gone." if late else f"{_cap(say_time(at))} {_on(ctx, day)} is taken."
+        why = ctx.t("Sorry, {time} {on} has just gone." if late else "{Time} {on} is taken.", time=ctx.time(at), Time=_cap(ctx.time(at)), on=_on(ctx, day))
     elif start <= ctx.now():
-        why = "That time has already passed."
+        why = ctx.t("That time has already passed.")
     elif at < opens or at >= closes:
-        why = f"We're not open at {say_time(at, part=True)} {_on(ctx, day)}."
+        why = ctx.t("We're not open at {time} {on}.", time=ctx.time(at, part=True), on=_on(ctx, day))
     else:
-        why = f"I can't fit that in at {say_time(at)}."
+        why = ctx.t("I can't fit that in at {time}.", time=ctx.time(at))
     raise CannotDo(f"{why} {_offer(ctx, day, minutes, at, ignoring)}")
 
 
 def _when(ctx: Context, stored: str) -> str:
     at = ctx.local(stored)
+    if ctx.lang != "en":
+        return f"{_on(ctx, at.date())} {ctx.time(at.time())}"
     return f"{_on(ctx, at.date())} at {say_time(at.time())}"
 
 
@@ -238,7 +261,7 @@ class CheckTimes(Action):
 
     def resolve(self, ctx, given):
         service, day = _service(ctx, given.service), _day(ctx, given.day)
-        limits = {k: t.isoformat() if (t := booking.parse_time(v or "")) else None for k, v in (("after", given.after), ("before", given.before))}
+        limits = {k: t.isoformat() if (t := booking.parse_time(languages.time_in_english(v or ""))) else None for k, v in (("after", given.after), ("before", given.before))}
         return {"service": service.name, "minutes": service.minutes, "day": day.isoformat()} | limits
 
     def find(self, ctx, d):
@@ -274,11 +297,11 @@ class BookAppointment(Action):
         phone: str | None = Field(None, description="Only if they give a different number to the one they are calling from")
 
     def resolve(self, ctx, given):
-        service, day, at = _service(ctx, given.service), _day(ctx, given.day), booking.parse_time(given.time)
+        service, day, at = _service(ctx, given.service), _day(ctx, given.day), booking.parse_time(languages.time_in_english(given.time))
         if not at:
             raise NeedsDetail("The time is not clear. Ask what time they want.", ASKS["time"])
         start = datetime.combine(day, at, ctx.now().tzinfo)
-        return {"service": service.name, "minutes": service.minutes, "starts_at": stamp(start), "name": _name(given.name), "phone": ctx.phone(given.phone)}
+        return {"service": service.name, "minutes": service.minutes, "starts_at": stamp(start), "name": _name(ctx, given.name), "phone": ctx.phone(given.phone)}
 
     def check(self, ctx, d, late=False):
         _check_slot(ctx, ctx.local(d["starts_at"]), d["minutes"], late)
@@ -287,6 +310,9 @@ class BookAppointment(Action):
         return f"{'an' if d['service'][0] in 'AEIOU' else 'a'} {d['service'].lower()}"
 
     def read_back(self, ctx, d):
+        if ctx.lang != "en":
+            at = ctx.local(d["starts_at"])
+            return ctx.t("book", service=d["service"], date=ctx.date(at.date(), full=True), time=ctx.time(at.time()), name=d["name"])
         return f"That's {self._what(d)} on {_when_exactly(ctx, d['starts_at'])}, for {d['name']}."
 
     def save(self, ctx, d):
@@ -295,6 +321,8 @@ class BookAppointment(Action):
         _hold_slots(ctx, row.lastrowid, d)
 
     def saved(self, ctx, d):
+        if ctx.lang != "en":
+            return ctx.t("booked", service=d["service"], when=_when(ctx, d["starts_at"]), name=d["name"])
         return f"booked: {self._what(d)} {_when(ctx, d['starts_at'])}, for {d['name']}."
 
     def result(self, ctx, d):
@@ -314,12 +342,12 @@ class ChangeAppointment(Action):
         current = ctx.own_appointment()
         if not current:
             raise NeedsDetail("Nothing has been booked in this call, so there is nothing to move. For an older booking, offer to take a message.")
-        day, at = _day(ctx, given.day), booking.parse_time(given.time)
+        day, at = _day(ctx, given.day), booking.parse_time(languages.time_in_english(given.time))
         if not at:
             raise NeedsDetail("The time is not clear. Ask what time they want.", ASKS["time"])
         start = stamp(datetime.combine(day, at, ctx.now().tzinfo))
         if start == current["starts_at"]:
-            raise AlreadyDone(f"It's already {_when(ctx, start)}.")
+            raise AlreadyDone(ctx.t("It's already {when}.", when=_when(ctx, start)))
         moves = ctx.db.execute("SELECT count(*) FROM actions WHERE call_id = ? AND action = ? AND decision = 'saved'", (ctx.call_id, self.id)).fetchone()[0]
         return {"appointment": current["id"], "service": current["service"], "minutes": current["minutes"], "from": current["starts_at"], "starts_at": start, "move": moves + 1}
 
@@ -328,6 +356,9 @@ class ChangeAppointment(Action):
 
     def read_back(self, ctx, d):
         old = ctx.local(d["from"])
+        if ctx.lang != "en":
+            at = ctx.local(d["starts_at"])
+            return ctx.t("move", service=d["service"], old=f"{ctx.date(old.date()).removesuffix(' को')} {ctx.time(old.time())}", date=ctx.date(at.date(), full=True), time=ctx.time(at.time()))
         return f"That moves your {d['service'].lower()} from {say_date(old.date(), ctx.today())} at {say_time(old.time())} to {_when_exactly(ctx, d['starts_at'])}."
 
     def save(self, ctx, d):
@@ -336,6 +367,8 @@ class ChangeAppointment(Action):
         _hold_slots(ctx, d["appointment"], d)
 
     def saved(self, ctx, d):
+        if ctx.lang != "en":
+            return ctx.t("moved", service=d["service"], when=_when(ctx, d["starts_at"]).replace(" को ", " "))
         return f"moved: your {d['service'].lower()} is now {_when(ctx, d['starts_at'])}."
 
     def result(self, ctx, d):
@@ -384,9 +417,11 @@ class OpenTicket(Action):
         phone: str | None = None
 
     def resolve(self, ctx, given):
-        return given.model_dump() | {"issue": given.issue.strip(" ."), "name": _name(given.name), "phone": ctx.phone(given.phone)}
+        return given.model_dump() | {"issue": given.issue.strip(" ."), "name": _name(ctx, given.name), "phone": ctx.phone(given.phone)}
 
     def read_back(self, ctx, d):
+        if ctx.lang != "en":
+            return ctx.t("ticket for order" if d["order_number"] else "ticket", name=d["name"], issue=d["issue"], order=" ".join(d["order_number"] or ""))
         about = f" on order {' '.join(d['order_number'])}" if d["order_number"] else ""
         return f"So that's a note from {d['name']}{about}: {d['issue']}."
 
@@ -395,7 +430,7 @@ class OpenTicket(Action):
         follow_up(ctx, d["name"], d["phone"], d["issue"])
 
     def saved(self, ctx, d):
-        return "sent to the team."
+        return "sent to the team." if ctx.lang == "en" else ctx.t("ticket sent")
 
     def result(self, ctx, d):
         return f"Ticket opened: {d['issue']}"
@@ -421,16 +456,18 @@ class TakeMessage(Action):
         phone = ctx.phone(given.phone)
         if not phone:
             raise NeedsDetail("Their number is not known. Ask for a phone number to call back on.", ASKS["phone"])
-        return {"name": _name(given.name), "about": given.about.strip(" ."), "phone": phone}
+        return {"name": _name(ctx, given.name), "about": given.about.strip(" ."), "phone": phone}
 
     def read_back(self, ctx, d):
+        if ctx.lang != "en":
+            return ctx.t("message", name=d["name"], about=d["about"], phone=", ".join(languages.say_digits(g.replace(" ", ""), ctx.lang) for g in say_phone(d["phone"]).split(", ") if g.replace(" ", "").isdigit()))
         return f"So that's a message from {d['name']}, about {d['about'].removeprefix('about ')}, and the number is {say_phone(d['phone'])}."
 
     def save(self, ctx, d):
         follow_up(ctx, d["name"], d["phone"], d["about"])
 
     def saved(self, ctx, d):
-        return f"Thanks, {d['name']}. I've passed that on."
+        return f"Thanks, {d['name']}. I've passed that on." if ctx.lang == "en" else ctx.t("message sent", name=d["name"])
 
     def result(self, ctx, d):
         return f"Left a message: {d['about']}"

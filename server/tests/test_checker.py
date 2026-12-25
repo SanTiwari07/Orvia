@@ -165,7 +165,7 @@ async def test_when_the_ai_is_unavailable_it_stops_politely_and_can_go_on_later(
     row = db.execute("SELECT status, check_trouble FROM versions WHERE id = ?", (salon[1],)).fetchone()
     assert (row["status"], row["check_trouble"]) == ("failed", "Today's free AI limit is used up.") and Gone.asked <= 2  # never in a loop
     done = db.execute("SELECT count(*) FROM check_runs").fetchone()[0]
-    assert done == 27  # the nine that need no AI are kept
+    assert done == 33  # the eleven that need no AI are kept
     desk.make_model = lambda db, http: Says(POLITE)
     assert all(r.passed for r in (await run(desk, db, *salon)).values())
 

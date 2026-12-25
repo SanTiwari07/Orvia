@@ -289,12 +289,12 @@ def test_speech_is_counted_in_time_characters_and_credit(db, on_free, clock, dem
     session.listened(60)
     session.spoke(1000)
     assert limits.used(db, "listen_seconds", clock()) == 60 and limits.used(db, "voice_characters", clock()) == 1000
-    assert free.credit_used(db) == pytest.approx(0.0078 + 0.045, abs=0.0001)
+    assert free.credit_used(db) == pytest.approx(0.0091 + 0.045, abs=0.0001)
     clock.forward(days=3)
     session.listened(60)
-    assert free.credit_used(db) == pytest.approx(0.0156 + 0.045, abs=0.0001)  # credit does not come back each day
+    assert free.credit_used(db) == pytest.approx(0.0182 + 0.045, abs=0.0001)  # credit does not come back each day
     session.finish()
-    assert db.execute("SELECT speech_micros FROM usage").fetchone()[0] == pytest.approx(60_600, abs=100)
+    assert db.execute("SELECT speech_micros FROM usage").fetchone()[0] == pytest.approx(63_200, abs=100)
 
 
 @pytest.mark.parametrize(("kind", "amount", "words"), [("listen_seconds", 3600, "midnight, India time"), ("voice_characters", 30_000, "midnight, India time"), ("speech_micros", 180_000_000, "free speech credit")])

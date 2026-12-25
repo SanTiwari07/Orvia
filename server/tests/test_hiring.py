@@ -142,7 +142,7 @@ def ready(owner):
 def test_from_nothing_to_live(owner, db):
     agent = ready(owner)
     state = checked(owner, agent)
-    assert state["status"] == "passed" and len(state["checks"]) == 12 and all(c["passed"] and c["done"] == 3 for c in state["checks"])
+    assert state["status"] == "passed" and len(state["checks"]) == 14 and all(c["passed"] and c["done"] == 3 for c in state["checks"])
     number = ok(owner.post("/api/numbers", json={}))
     assert number["demo"] and number["status"] == "reserved" and number["agent"] is None
     version = ok(owner.get(f"/api/agents/{agent}"))["version_id"]

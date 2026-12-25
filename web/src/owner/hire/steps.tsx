@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { api, useLoad, type ApiError } from '@/api';
-import { Button, Field, Status, Working, cx } from '@/ui/kit';
+import { Button, Field, Pick, Status, Working, cx } from '@/ui/kit';
 import { count } from '@/ui/when';
 import type { Agent, Check, Checks, Choices, Content, PhoneNumber } from '../agent';
 import { Dictation } from './dictate';
@@ -126,12 +126,29 @@ export function Limits({ agent, content, change }: StepProps) {
 
 export function VoiceStep({ choices, content, change }: StepProps) {
   const chosen = content.voice || choices.usual_voice;
+  const speaks = content.languages;
+  const named = choices.languages.filter((l) => speaks.includes(l.id));
   return (
+    <>
+    <Part title={`Which languages does ${content.name} speak?`} lead="Callers can use any of these, and switch during the call. The agent answers in the one they’re speaking.">
+      <fieldset className="grid gap-2.5 sm:grid-cols-3"><legend className="sr-only">Languages</legend>
+        {choices.languages.map((l) => <Choice key={l.id} title={l.name} checked={speaks.includes(l.id)} disabled={speaks.length === 1 && speaks[0] === l.id} onChange={(on) => change({ languages: on ? [...speaks, l.id] : speaks.filter((x) => x !== l.id) })} />)}
+      </fieldset>
+      {named.length > 1 && (
+        <div className="mt-5 max-w-xs">
+          <Field label="Answers the phone in" htmlFor="greets-in">
+            <Pick id="greets-in" label="Answers the phone in" value={speaks[0]!} options={named.map((l) => ({ value: l.id, label: l.name }))} onChange={(first) => change({ languages: [first, ...speaks.filter((x) => x !== first)] })} />
+          </Field>
+          {speaks[0] !== 'en' && <p className="mt-2 text-ink-2">The greeting becomes our standard one in that language.</p>}
+        </div>
+      )}
+    </Part>
     <Part title={`How should ${content.name} sound?`} lead={choices.voices_ready ? 'Callers hear this voice on every call.' : `These are the voices for real phone calls. They can’t be played until phone calls are connected. Until then every agent speaks with one voice, marked “${choices.temporary_voice}”.`}>
       <fieldset className="grid gap-2.5 sm:grid-cols-2"><legend className="sr-only">Voice</legend>
         {choices.voices.map((v) => <Choice key={v.id} type="radio" name="voice" title={v.name} checked={chosen === v.id} onChange={() => change({ voice: v.id })}>{v.style}. {v.accent}.</Choice>)}
       </fieldset>
     </Part>
+    </>
   );
 }
 

@@ -92,6 +92,7 @@ export default function AgentPage() {
             <Row label="Greeting" to={`/agents/${a.id}/setup/2`}>“{a.spoken_greeting}”</Row>
             <Row label="Open" to={`/agents/${a.id}/setup/3`}>{hoursLine(c.hours) || <span className="font-normal text-ink-3">Not set, so it can’t offer times</span>}</Row>
             <Row label="Voice" to={`/agents/${a.id}/setup/5`}>{voice?.name}, {voice?.style.toLowerCase()}, {voice?.accent}{!choices.data.voices_ready && <span className="block font-normal text-ink-2">Used for phone calls once they’re connected. Preview calls use one temporary voice.</span>}</Row>
+            <Row label="Speaks" to={`/agents/${a.id}/setup/5`}>{c.languages.map((id) => choices.data!.languages.find((l) => l.id === id)?.name).join(', ')}</Row>
             <Row label="Number" to={`/agents/${a.id}/setup/7`}>{a.number ? <>{a.number.number}{a.number.demo && <span className="block font-normal text-ink-2">A made-up demo number. Nobody can really call it.</span>}</> : <span className="font-normal text-ink-3">None yet</span>}</Row>
             <Row label="Hands over when" to={`/agents/${a.id}/setup/4`}><Listed items={c.handover.map((h) => `${WHEN[h.when] ?? h.when}`.replace(/^./, (x) => x.toUpperCase()))} none="Only when a caller asks for a person" /></Row>
           </dl>

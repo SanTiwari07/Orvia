@@ -144,7 +144,7 @@ def join(items: list[str], word: str = "and") -> str:
 class Sentences:
     """Collects streamed text and hands back each sentence once it is complete, so speech can start early."""
 
-    _END = re.compile(r"(?<!\bRs)(?<!\bDr)(?<!\bMr)(?<!\bMs)(?<!\bMrs)(?<!\bSt)(?<!\bNo)(?<!\b[ap]\.m)[.?!]+[\"')]*(?=\s)|\n+")
+    _END = re.compile(r"(?<!\bRs)(?<!\bDr)(?<!\bMr)(?<!\bMs)(?<!\bMrs)(?<!\bSt)(?<!\bNo)(?<!\b[ap]\.m)[.?!।]+[\"')]*(?=\s)|\n+")
 
     def __init__(self) -> None:
         self._text = ""

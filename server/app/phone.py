@@ -113,8 +113,10 @@ def say_and_end(text: str) -> Response:
     return twiml(words, ET.Element("Hangup"))
 
 
-def connect(settings: Settings, voice: voices.RelayVoice, words: list[str], greeting: str | None) -> ET.Element:
+def connect(settings: Settings, call: "PhoneCall", greeting: str | None) -> ET.Element:
     """Hands the call to Conversation Relay, in the agent's own voice."""
+    voice, words = call.voice, call.words
+    others = [] if call.other_voice else [x for x in call.talk.ctx.content.languages if x != "en"]  # after a fault, only what every call can do
     whole = ET.Element("Connect", {"action": f"{settings.phone_url}/twilio/after-relay", "method": "POST"})
     about = {
         "url": f"{settings.phone_url.replace('https://', 'wss://', 1)}/twilio/relay",
@@ -125,7 +127,13 @@ def connect(settings: Settings, voice: voices.RelayVoice, words: list[str], gree
     }
     if greeting:
         about |= {"welcomeGreeting": greeting, "welcomeGreetingInterruptible": "any"}
-    ET.SubElement(whole, "ConversationRelay", about)
+    if others:  # Deepgram finds out which of these is spoken. What is said is in the language of the caller's last words
+        now = voices.speaking(voice, call.talk.ctx.lang)
+        about |= {"language": now.language, "ttsLanguage": now.language, "ttsProvider": now.provider, "voice": now.voice, "transcriptionLanguage": "multi", "speechModel": "flux"}
+    relay = ET.SubElement(whole, "ConversationRelay", about)
+    for x in ["en", *others] if others else []:
+        v = voices.speaking(voice, x)
+        ET.SubElement(relay, "Language", {"code": v.language, "ttsProvider": v.provider, "voice": v.voice, "transcriptionProvider": "Deepgram", "speechModel": "flux"})
     return whole
 
 
@@ -145,6 +153,7 @@ class PhoneCall:
         self.next = "greeting"  # what the agent does when Twilio connects: greeting, going on, or nobody picked up
         self.task: asyncio.Task | None = None
         self.finished = self.stopped = self.other_voice = False
+        self._speaks = self.talk.ctx.lang
         self.dialled, self.region = 0, "IN"  # seconds that a person was on the line, and where
         self._work: asyncio.Task | None = None
         self._said: list[str] = []
@@ -313,6 +322,7 @@ class PhoneCall:
                         if self._asked:  # Twilio makes the sound, so the time ends when the words go to Twilio
                             self.session.answered(*[time.monotonic() - self._asked] * 2)
                             self._asked = 0.0
+                        await self._speak(self.talk.ctx.lang)
                         self._said.append(out.text)
                         self._done_at = max(self._done_at, time.monotonic()) + len(out.text) / self.pace.speaks
                         await self.send({"type": "text", "token": f"{out.text} ", "last": False})
@@ -328,6 +338,11 @@ class PhoneCall:
             self._work.cancel()
             await asyncio.gather(self._work, return_exceptions=True)
         self._work = None
+
+    async def _speak(self, lang: str) -> None:
+        if lang != self._speaks and not self.other_voice:
+            self._speaks, v = lang, voices.speaking(self.voice, lang)
+            await self.send({"type": "language", "ttsLanguage": v.language, "ttsProvider": v.provider, "voice": v.voice})
 
     async def use_backup_voice(self) -> None:
         """Every voice has a second one from another company. Twilio does not say which part failed, so this is tried once."""
@@ -426,7 +441,7 @@ async def voice(request: Request) -> Response:
     desk: PhoneCalls = request.app.state.phone
     settings, sid = desk.settings, asked.get("CallSid", "")
     if call := desk.going.get(sid):  # Twilio asks again when an answer was slow
-        return twiml(connect(settings, call.voice, call.words, call.said or None))
+        return twiml(connect(settings, call, call.said or None))
     outgoing = asked.get("Direction", "").startswith("outbound")  # only the test call from the System page
     ours, caller = (asked.get("From", ""), asked.get("To", "")) if outgoing else (asked.get("To", ""), asked.get("From", ""))
     with contextlib.closing(database.connect(settings.database_path)) as db:
@@ -446,7 +461,7 @@ async def voice(request: Request) -> Response:
     except (calls.NotAnswering, limits.LimitReached) as e:
         log.info("A call was not answered: %s", e)
         return say_and_end(NOBODY)
-    return twiml(connect(settings, call.voice, call.words, await call.greeting()))
+    return twiml(connect(settings, call, await call.greeting()))
 
 
 def _from_browser(db: sqlite3.Connection, token: str, now: datetime) -> dict | None:
@@ -473,7 +488,7 @@ async def after_relay(request: Request) -> Response:
         call.session.trouble = f"Twilio {asked.get('ErrorCode', '')}: {asked.get('ErrorMessage', '')}"[:200]
     if call and failed and here and not call.finished and not call.other_voice:
         await call.use_backup_voice()
-        return twiml(connect(desk.settings, call.voice, call.words, None))
+        return twiml(connect(desk.settings, call, None))
     stopped = bool(call and call.stopped)
     await desk.over(sid, error=failed)
     return say_and_end(STOPPED if stopped else BROKE) if (failed or stopped) and here else twiml(ET.Element("Hangup"))
@@ -493,7 +508,7 @@ async def after_transfer(request: Request) -> Response:
     await asyncio.wait([call.task], timeout=5)
     call.transfer, call.next = None, "nobody picked up"
     desk.go_on(call)
-    return twiml(connect(desk.settings, call.voice, call.words, None))
+    return twiml(connect(desk.settings, call, None))
 
 
 @router.post("/status", include_in_schema=False, status_code=204)
