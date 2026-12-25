@@ -304,14 +304,14 @@ Good places to start reading:
 
 Orvia is a working prototype. Here is what has been shown to work, and what hasn't.
 
-| | Status |
-|---|---|
-| ✅ **Hiring, safety checks, owner and admin pages** | Built and covered by automated tests |
-| ✅ **Talking to an agent in the browser** | Works with real speech and a real AI, for demo businesses |
-| ✅ **English, Hindi and Marathi** | Tested in full calls with computer voices. No Hindi or Marathi speaker has tried it yet |
-| 🟡 **Reply speed** | Typically 1.9 seconds to the first sound. The target is 1.5 |
-| 🟡 **Phone calls through Twilio** | Built, and tested against a stand-in that follows Twilio's documents. **No real call has been made through Twilio yet** |
-| ⬜ **Hosting for real businesses** | Not started |
+| Part | Status | Details |
+|---|---|---|
+| **Hiring, safety checks, owner and admin pages** | Working | Built and covered by automated tests |
+| **Talking to an agent in the browser** | Working | Works with real speech and a real AI, for demo businesses |
+| **English, Hindi and Marathi** | Working | Tested in full calls with computer voices. No Hindi or Marathi speaker has tried it yet |
+| **Reply speed** | In progress | Typically 1.9 seconds to the first sound. The target is 1.5 |
+| **Phone calls through Twilio** | In progress | Built, and tested against a stand-in that follows Twilio's documents. **No real call has been made through Twilio yet** |
+| **Hosting for real businesses** | Not started | No business is using it on a public server yet |
 
 The full list, with measurements, is in [where we are](docs/product/status.md).
 
