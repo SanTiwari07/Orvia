@@ -28,10 +28,11 @@ export const adminCode = async () => {
   throw new Error('No code after 35 seconds');
 };
 
-export async function open(path = '/', { width = 1440, height = width < 700 ? 844 : 900, as, ...options } = {}) {
+export async function open(path = '/', { width = 1440, height = width < 700 ? 844 : 900, as, noWebGL, ...options } = {}) {
   const phone = width < 700;
   const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, ...(as && { storageState: people.sessions[as] }), ...options });
   opened.getStore()?.push(context);
+  if (noWebGL) await context.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); }; });
   const page = await context.newPage();
   page.on('pageerror', (e) => noise.push(`${path} ${width}: ${e.message}`));
   // Chrome also logs refused requests, such as a wrong password. Those are part of the tests.

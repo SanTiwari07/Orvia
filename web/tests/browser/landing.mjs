@@ -9,11 +9,13 @@ const resize = async (p, width) => {
   await p.setViewportSize({ width, height: 900 });
   await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
 };
+/** The call sits below the first screen and starts when it can be seen. */
+const openCall = async (options) => { const p = await open('/', options); await p.locator('.call-card').scrollIntoViewIfNeeded(); return p; };
 const inView = (p, sel) => p.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight * 0.6 && r.bottom > 0; });
 
 const tests = {
   async 'the call plays by itself, and pause really pauses'() {
-    const p = await open();
+    const p = await openCall();
     await p.getByRole('button', { name: 'Pause', exact: true }).waitFor();
     await p.waitForFunction(() => document.querySelector('.call-card').textContent.includes('AI assistant'), null, { timeout: 12000 });
     await p.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -24,7 +26,7 @@ const tests = {
     await p.waitForFunction((t) => document.querySelector('.call-card').innerText !== t, before);
   },
   async 'skip shows the result, play again starts over'() {
-    const p = await open();
+    const p = await openCall();
     await p.getByRole('button', { name: 'Skip to the result' }).click();
     assert.match(await slip(p), /Friday, 11 am\s+Booked/);
     assert.match(await p.locator('.call-card').innerText(), /One booking saved/);
@@ -33,7 +35,7 @@ const tests = {
     assert.equal(await clock(p), '00:00');
   },
   async 'Tuesday is dropped, then only Friday is booked'() {
-    const p = await open();
+    const p = await openCall();
     const seen = [];
     for (const want of [/Tuesday\s+Checking/, /Tuesday\s+Request dropped/, /Friday\s+Checking/, /Friday, 11 am\s+Waiting/, /Friday, 11 am\s+Booked/]) {
       await p.waitForFunction((s) => new RegExp(s).test(document.querySelector('.slip').innerText), want.source, { timeout: 25000, polling: 100 });
@@ -42,7 +44,7 @@ const tests = {
     assert.equal(seen.length, 5);
   },
   async 'the call waits while it is off screen'() {
-    const p = await open();
+    const p = await openCall();
     await p.waitForFunction(() => document.querySelector('.tabular-nums').textContent === '00:01', null, { timeout: 12000 });
     await p.locator('#questions').scrollIntoViewIfNeeded();
     await p.waitForTimeout(700);
@@ -105,6 +107,8 @@ const tests = {
     assert.equal(await p.locator('.logo-ribbon').count(), 0);
     assert.match(await slip(p), /Booked/);
     assert.equal(await p.locator('.card-turn').evaluate((e) => getComputedStyle(e).transform), 'none');
+    // The still picture takes the place of the 3D layer.
+    await p.waitForFunction(() => document.documentElement.dataset.ribbon3d === 'off' && getComputedStyle(document.querySelector('.poster')).opacity === '1');
     await p.waitForTimeout(1800);
     await p.getByRole('button', { name: 'Play again' }).click();
     await p.waitForFunction(() => /Maya, the/.test(document.querySelector('.call-card').textContent), null, { timeout: 8000 });
@@ -168,6 +172,21 @@ const tests = {
       }
     }));
     assert.deepEqual(wrong, []);
+  },
+  async 'the 3D layer starts, never takes a click, and is cleaned up'() {
+    const p = await open();
+    await p.waitForFunction(() => document.documentElement.dataset.ribbon3d === 'on', null, { timeout: 20000 });
+    assert.equal(await p.evaluate(() => document.elementFromPoint(innerWidth - 200, innerHeight / 2).tagName !== 'CANVAS'), true);
+    await p.getByRole('link', { name: 'Sign in' }).first().click();
+    await p.locator('.ribbon-canvas').waitFor({ state: 'detached' });
+    assert.equal(await p.locator('html').getAttribute('data-ribbon3d'), null);
+  },
+  async 'without WebGL the page still works and shows the still picture'() {
+    const p = await open('/', { noWebGL: true });
+    await p.waitForFunction(() => document.documentElement.dataset.ribbon3d === 'off');
+    assert.equal(await p.locator('.poster').evaluate((e) => getComputedStyle(e).opacity), '1');
+    await p.getByRole('button', { name: 'Watch the demo call' }).first().click();
+    await p.waitForFunction(() => { const r = document.querySelector('.call-card').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 2; });
   },
   async 'a wrong address offers a way back'() {
     const p = await open('/nothing-here');
