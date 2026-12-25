@@ -1,6 +1,6 @@
 # Web
 
-The website: landing page, sign-in, owner Settings, admin System and the shared design parts. More app screens arrive in later stages.
+The website: the landing page, sign-in, hiring, calls, the owner's pages, the admin's pages and the shared design parts.
 
 ```bash
 npm install
