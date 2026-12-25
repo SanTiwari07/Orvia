@@ -32,9 +32,9 @@ class Settings(BaseSettings):
 
     ai_call_model: str = "gemini-3.5-flash-lite"
     gemini_api_key: SecretStr = SecretStr("")
+    gemini_paid: bool = False  # only when the key is on Google's paid tier, where Google does not use what it is sent
     deepgram_api_key: SecretStr = SecretStr("")
     deepgram_place: str = "india"
-    anthropic_api_key: SecretStr = SecretStr("")  # not used while the model is a free one
 
     twilio_account_sid: str = ""
     twilio_auth_token: SecretStr = SecretStr("")
@@ -72,8 +72,8 @@ class Settings(BaseSettings):
     def _known_model(cls, name: str) -> str:
         if name in FREE_MODELS and name not in SAFE_MODELS:
             raise ValueError(f"AI_CALL_MODEL is {name}, which has not passed our safety calls. Use {' or '.join(SAFE_MODELS)}")
-        if name not in FREE_MODELS and not name.startswith("claude-"):
-            raise ValueError(f"AI_CALL_MODEL has to be a free Gemini model: {' or '.join(SAFE_MODELS)}")
+        if name not in FREE_MODELS:
+            raise ValueError(f"AI_CALL_MODEL has to be one of our Gemini models: {' or '.join(SAFE_MODELS)}")
         return name
 
     @field_validator("twilio_url")
@@ -100,7 +100,7 @@ class Settings(BaseSettings):
 
     @property
     def ai_is_free(self) -> bool:
-        return self.ai_call_model in FREE_MODELS
+        return not self.gemini_paid
 
     @property
     def phone_url(self) -> str:

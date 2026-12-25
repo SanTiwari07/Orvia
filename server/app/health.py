@@ -57,13 +57,9 @@ class Health:
 
     async def ai(self) -> Part:
         s = self.settings
-        if s.ai_is_free:
-            key = s.gemini_api_key.get_secret_value()
-            return await self._part("ai", "AI model", key, free.check_ai, Service("Google", "GEMINI_API_KEY", f"https://generativelanguage.googleapis.com/v1beta/models/{s.ai_call_model}", {"x-goog-api-key": key}, "aistudio.google.com/api-keys",
-                                    f"Using {s.ai_call_model}, on the free tier. Google may read what it is sent, so only demo businesses can take calls."))
-        key = s.anthropic_api_key.get_secret_value()
-        return await self._part("ai", "AI model", key, lambda *_: None, Service("Anthropic", "ANTHROPIC_API_KEY", f"https://api.anthropic.com/v1/models/{s.ai_call_model}", {"x-api-key": key, "anthropic-version": "2023-06-01"}, "platform.claude.com",
-                                f"Using {s.ai_call_model}. Each day stops at ${s.daily_ai_dollars:.2f}."))
+        key = s.gemini_api_key.get_secret_value()
+        works = f"Using {s.ai_call_model}, on the free tier. Google may read what it is sent, so only demo businesses can take calls." if s.ai_is_free else f"Using {s.ai_call_model}, on the paid tier. Each day stops at ${s.daily_ai_dollars:.2f}."
+        return await self._part("ai", "AI model", key, free.check_ai, Service("Google", "GEMINI_API_KEY", f"https://generativelanguage.googleapis.com/v1beta/models/{s.ai_call_model}", {"x-goog-api-key": key}, "aistudio.google.com/api-keys", works))
 
     async def speech(self) -> Part:
         key = self.settings.deepgram_api_key.get_secret_value()

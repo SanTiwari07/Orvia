@@ -187,23 +187,23 @@ def test_health_reports_each_part_and_gives_nothing_away(app, world, settings):
     assert answer.status_code == 200
     assert answer.json() == {"status": "ok", "parts": {"database": "connected", "ai": "not connected", "speech": "not connected", "phone": "not connected"}}
     parts = client(app, "team@example.com", "/admin").get("/admin/api/health").json()
-    assert {p["id"]: p["fix"].split(" to ")[0] for p in parts if p["id"] in ("ai", "speech")} == {"ai": "Add ANTHROPIC_API_KEY", "speech": "Add DEEPGRAM_API_KEY"}
+    assert {p["id"]: p["fix"].split(" to ")[0] for p in parts if p["id"] in ("ai", "speech")} == {"ai": "Add GEMINI_API_KEY", "speech": "Add DEEPGRAM_API_KEY"}
 
 
-KEYS = [("gemini-3.5-flash-lite", "gemini_api_key", "ai", "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite", "x-goog-api-key", "not-a-real-key"),
-        ("claude-haiku-5-5", "anthropic_api_key", "ai", "https://api.anthropic.com/v1/models/claude-haiku-5-5", "x-api-key", "not-a-real-key"),
-        ("gemini-3.5-flash-lite", "deepgram_api_key", "speech", "https://api.deepgram.com/v1/projects", "authorization", "Token not-a-real-key")]
+KEYS = [(False, "gemini_api_key", "ai", "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite", "x-goog-api-key", "not-a-real-key"),
+        (True, "gemini_api_key", "ai", "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite", "x-goog-api-key", "not-a-real-key"),
+        (False, "deepgram_api_key", "speech", "https://api.deepgram.com/v1/projects", "authorization", "Token not-a-real-key")]
 
 
 @pytest.mark.parametrize("status, state, fix", [(200, "connected", ""), (400, "error", "Create a new key"), (401, "error", "Create a new key"), (403, "error", "Create a new key"), (404, "error", "Correct AI_CALL_MODEL"), (500, "error", "internet connection"), (None, "error", "internet connection")])
-@pytest.mark.parametrize("model, key, part, address, header, value", KEYS)
-def test_a_key_is_really_checked_and_not_on_every_visit(settings, clock, db, status, state, fix, model, key, part, address, header, value):
+@pytest.mark.parametrize("paid, key, part, address, header, value", KEYS)
+def test_a_key_is_really_checked_and_not_on_every_visit(settings, clock, db, status, state, fix, paid, key, part, address, header, value):
     import asyncio
 
     import httpx2
 
     from app.health import Health
-    settings.ai_call_model = model
+    settings.gemini_paid = paid
     setattr(settings, key, SecretStr("not-a-real-key"))
     asked = []
 
@@ -227,7 +227,7 @@ def test_a_key_is_really_checked_and_not_on_every_visit(settings, clock, db, sta
 
 
 def test_the_system_page_shows_what_is_left_of_each_free_limit(app, world, db, settings, clock):
-    settings.ai_call_model = "gemini-3.5-flash-lite"
+    settings.gemini_paid = False
     limits.add(db, "listen_seconds", 90, clock())
     limits.add(db, "voice_characters", 1200, clock())
     limits.add(db, "speech_micros", 1_500_000, clock())
@@ -243,13 +243,13 @@ def test_a_reached_limit_shows_on_the_system_page(settings, clock, db):
 
     from app import free
     from app.health import Health
-    settings.ai_call_model = "gemini-3.5-flash-lite"
+    settings.gemini_paid = False
     settings.gemini_api_key = settings.deepgram_api_key = SecretStr("not-a-real-key")
     free.speech_refused(db, 402, clock())
     db.executemany("INSERT INTO ai_requests (at) VALUES (?)", [(database.stamp(clock()),)] * 160)
     health = Health(settings, clock, httpx2.MockTransport(lambda _: httpx2.Response(200, json={})))
     ai, speech = asyncio.run(health.ai()), asyncio.run(health.speech())
-    assert ai.state == "error" and "free AI limit is used up" in ai.detail and speech.state == "error" and "credit is used up" in speech.detail
+    assert ai.state == "error" and "AI limit is used up" in ai.detail and speech.state == "error" and "credit is used up" in speech.detail
 
 
 def test_a_check_call_is_not_shown_to_the_owner_but_its_cost_is_counted(app, world, db):
@@ -308,4 +308,4 @@ def test_a_strange_address_is_never_a_server_error_or_a_leak(app, path):
     with TestClient(app, raise_server_exceptions=False) as visitor:
         answer = visitor.get(path)
     assert answer.status_code in (200, 404, 503)
-    assert "ANTHROPIC" not in answer.text and "import " not in answer.text
+    assert "GEMINI_API_KEY" not in answer.text and "import " not in answer.text

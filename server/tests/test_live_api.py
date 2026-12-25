@@ -26,7 +26,7 @@ class Desk:
 
     def __init__(self, settings, clock, db):
         settings.deepgram_api_key = SecretStr("dg-secret-key")
-        settings.anthropic_api_key = SecretStr("ai-secret-key")
+        settings.gemini_api_key = SecretStr("ai-secret-key")
         self.settings, self.db, self.clock, self.ears, self.voices = settings, db, clock, [], []
         self.app = create_app(settings, clock)
         self.calls = self.app.state.live
@@ -165,7 +165,7 @@ def test_only_a_few_calls_at_once(desk, monkeypatch):
         assert desk.ask(b, "ravi").status_code == 429
 
 
-@pytest.mark.parametrize("missing, says", [("deepgram_api_key", "DEEPGRAM_API_KEY"), ("anthropic_api_key", "AI")])
+@pytest.mark.parametrize("missing, says", [("deepgram_api_key", "DEEPGRAM_API_KEY"), ("gemini_api_key", "AI")])
 def test_without_a_key_the_page_says_so_and_no_call_starts(desk, missing, says):
     setattr(desk.settings, missing, SecretStr(""))
     c = desk.client("asha")
@@ -398,7 +398,7 @@ def test_no_key_and_no_inner_detail_reaches_the_browser(desk):
             seen.append(str(ws.receive()))
         ws.send_json({"type": "end"})
         seen.append(str(until(ws, "ended")))
-    assert not any(word in "".join(seen) for word in ("secret-key", "deepgram", "Deepgram", "claude", "gemini", "flux"))
+    assert not any(word in "".join(seen) for word in ("secret-key", "deepgram", "Deepgram", "gemini", "flux"))
 
 
 def test_a_fault_inside_the_call_is_not_described_to_the_browser(desk):

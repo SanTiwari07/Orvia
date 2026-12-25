@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from app import accounts, agents, calls, free, limits
 from app.db import stamp
-from app.model import Agent, Caller, ClaudeModel, GeminiModel, ModelDown, Note, Raw, ScriptedModel, Tokens, Tool, ToolSpec, Used, to_steps
+from app.model import Agent, Caller, GeminiModel, ModelDown, Note, Raw, ScriptedModel, Tokens, Tool, ToolSpec, Used, to_steps
 from app.settings import FREE_MODELS, SAFE_MODELS, Settings
 
 from .conftest import IST, salon_content
@@ -19,8 +19,8 @@ TOOLS = [ToolSpec("book_appointment", "Book.", {"type": "object", "properties": 
 
 @pytest.fixture
 def on_free(settings):
-    """The settings everyone starts with: a free Gemini model."""
-    return settings.model_copy(update={"ai_call_model": "gemini-3.5-flash-lite", "daily_ai_dollars": 0})
+    """The settings everyone starts with: Gemini's free tier."""
+    return settings.model_copy(update={"gemini_paid": False, "daily_ai_dollars": 0})
 
 
 @pytest.fixture
@@ -43,8 +43,23 @@ def test_nothing_is_spent_unless_someone_changes_a_setting():
 
 
 def test_one_setting_swaps_the_ai(db, settings, clock):
-    make = lambda name: calls.make_model(settings.model_copy(update={"ai_call_model": name}), db, clock)  # noqa: E731
-    assert isinstance(make("gemini-helium"), GeminiModel) and isinstance(make("claude-haiku-5-5"), ClaudeModel)
+    assert calls.make_model(settings.model_copy(update={"ai_call_model": "gemini-3.1-flash-lite"}), db, clock).name == "gemini-3.1-flash-lite"
+
+
+def test_only_the_paid_tier_may_hear_real_businesses_and_it_never_answers_early(db, settings, on_free, clock):
+    paid, not_paid = calls.make_model(settings, db, clock), calls.make_model(on_free, db, clock)
+    assert not paid.read_by_others and not paid.has_room()  # an early answer may be thrown away, and this one costs money
+    assert not_paid.read_by_others and not_paid.has_room()
+
+
+def test_the_paid_tier_is_counted_and_the_free_one_costs_nothing(db, settings, on_free, clock, demo):
+    spent = {}
+    for kind in (settings, on_free):
+        session = calls.CallSession(db, kind, ring(db, kind, clock, demo), calls.make_model(kind, db, clock), clock, can_transfer=False)
+        session._count(Tokens(fresh=1000, cache_read=10_000, out=200))
+        spent[kind.gemini_paid] = session.ai_micros
+        session.finish()
+    assert spent == {True: 1100, False: 0}
 
 
 @pytest.mark.parametrize("name", ["gemini-4-carbon", "gemini-4-neon", "gemini-2.5-pro", "gpt-5", ""])
@@ -134,7 +149,7 @@ async def test_new_calls_stop_at_80_percent_so_calls_in_progress_can_finish(db, 
     fill(db, clock, 39)
     ring(db, on_free, clock, demo)
     fill(db, clock, 1)
-    with pytest.raises(limits.LimitReached, match="free AI"):
+    with pytest.raises(limits.LimitReached, match="AI limit"):
         ring(db, on_free, clock, demo)
     await budget.take()
 
@@ -143,7 +158,7 @@ async def test_the_day_ends_politely_and_starts_again_at_googles_midnight(db, cl
     fill(db, clock, 50)
     with pytest.raises(free.NothingLeft) as e:
         await budget.take()
-    assert str(e.value) == "Today's free AI limit is used up. Calls start again at 1:30 pm, India time."  # midnight in California, in winter
+    assert str(e.value) == "Today's AI limit is used up. Calls start again at 1:30 pm, India time."  # midnight in California, in winter
     clock.now = clock.now.replace(hour=13, minute=29)
     with pytest.raises(free.NothingLeft):
         await budget.take()
@@ -155,7 +170,7 @@ async def test_a_call_in_progress_says_so_and_takes_a_message(db, on_free, clock
     session = calls.CallSession(db, on_free, ring(db, on_free, clock, demo), GeminiModel("gemini-helium", "k", None, budget), clock, can_transfer=False)
     fill(db, clock, 50)
     said = " ".join([o.text async for o in session.conversation.hear("Do you do beards?")])
-    assert "pass it on word for word" in said and session.conversation.trouble.startswith("Today's free AI limit is used up.")
+    assert "pass it on word for word" in said and session.conversation.trouble.startswith("Today's AI limit is used up.")
 
 
 # Google's answers ------------------------------------------------------------------------------------

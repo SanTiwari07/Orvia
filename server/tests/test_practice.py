@@ -19,7 +19,7 @@ def signed_in(app, settings):
 
 
 def test_a_practice_call_follows_the_script_without_any_key(settings, clock, monkeypatch):
-    settings.ai_call_model, settings.daily_ai_dollars = "gemini-3.5-flash-lite", 0
+    settings.gemini_paid, settings.daily_ai_dollars = False, 0
     cli.add_demo(settings, clock())
     real = socket.getaddrinfo
     monkeypatch.setattr(socket, "getaddrinfo", lambda host, *a, **k: real(host, *a, **k) if host in ("127.0.0.1", "localhost", None) else (_ for _ in ()).throw(AssertionError(f"asked for {host}")))
@@ -43,7 +43,7 @@ def test_a_practice_call_follows_the_script_without_any_key(settings, clock, mon
 
 def test_practice_uses_its_own_database_and_none_of_the_keys(tmp_path):
     kept = tmp_path / "app.db"
-    mine = Settings(_env_file=None, database_path=kept, gemini_api_key="g", deepgram_api_key="d", anthropic_api_key="a", port=8000)
+    mine = Settings(_env_file=None, database_path=kept, gemini_api_key="g", deepgram_api_key="d", port=8000)
     own = practice.settings(mine)
     assert own.database_path == tmp_path / "practice" / "app.db" and own.port == 8001 and own.is_local and own.public_url == "http://localhost:8001"
-    assert not any(k in json.dumps(own.model_dump(), default=lambda v: v.get_secret_value() if hasattr(v, "get_secret_value") else str(v)) for k in ('"g"', '"d"', '"a"'))
+    assert not any(k in json.dumps(own.model_dump(), default=lambda v: v.get_secret_value() if hasattr(v, "get_secret_value") else str(v)) for k in ('"g"', '"d"'))

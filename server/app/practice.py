@@ -239,7 +239,7 @@ def settings(mine: Settings) -> Settings:
     """The usual settings, with another address, another database and no keys at all."""
     port = mine.port + 1
     return Settings(_env_file=None, port=port, public_url=f"http://localhost:{port}", bind_address="127.0.0.1", database_path=mine.database_path.parent / "practice" / "app.db", web_path=mine.web_path,
-                    gemini_api_key="", deepgram_api_key="", anthropic_api_key="", public_demo=mine.public_demo)
+                    gemini_api_key="", deepgram_api_key="", public_demo=mine.public_demo)
 
 
 def make_app(settings: Settings, clock: Callable[[], datetime] = utc_now, lines: list = PRACTICE, answers: dict = ANSWERS, voice: Callable[[str], bytes] | None = None) -> FastAPI:

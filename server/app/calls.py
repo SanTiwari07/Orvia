@@ -11,7 +11,7 @@ from .actions import Context
 from .db import stamp, transaction
 from .engine import Conversation
 from .gate import Gate
-from .model import ClaudeModel, GeminiModel, Model, Tokens
+from .model import GeminiModel, Model, Tokens
 from .settings import Settings
 
 
@@ -24,9 +24,7 @@ ONLY_DEMO = "This agent can't take calls yet. The free AI may only talk for demo
 
 def make_model(settings: Settings, db: sqlite3.Connection, clock: Callable[[], datetime], http=None) -> Model:
     """The one place that turns AI_CALL_MODEL into an AI."""
-    if settings.ai_is_free:
-        return GeminiModel(settings.ai_call_model, settings.gemini_api_key.get_secret_value(), http, free.Requests(db, settings, clock))
-    return ClaudeModel(settings.ai_call_model, settings.anthropic_api_key.get_secret_value() or "none")
+    return GeminiModel(settings.ai_call_model, settings.gemini_api_key.get_secret_value(), http, free.Requests(db, settings, clock), paid=settings.gemini_paid)
 
 
 def open_call(db: sqlite3.Connection, settings: Settings, *, business_id: int, version_id: int, channel: str, now: datetime,
@@ -36,10 +34,9 @@ def open_call(db: sqlite3.Connection, settings: Settings, *, business_id: int, v
         business = db.execute("SELECT status, is_demo FROM businesses WHERE id = ?", (business_id,)).fetchone()
         if not business or business["status"] == "suspended" or (channel == "phone" and business["status"] != "approved"):
             raise NotAnswering("Sorry, this number isn't taking calls right now. Goodbye.")
-        if settings.ai_is_free:  # Google may read what its free AI is sent
-            if not business["is_demo"]:
-                raise NotAnswering(ONLY_DEMO)
-            free.check_ai(db, settings, now)
+        if settings.ai_is_free and not business["is_demo"]:  # Google may read what its free AI is sent
+            raise NotAnswering(ONLY_DEMO)
+        free.check_ai(db, settings, now)
         if channel == "preview":
             free.check_speech(db, settings, now)
         limits.check_new_call(db, settings, audience, visitor, now)
@@ -65,7 +62,7 @@ class CallSession:
         return timedelta(minutes=self.settings.demo_call_minutes if self.call["audience"] == "demo" else self.settings.max_call_minutes)
 
     def _count(self, tokens: Tokens) -> None:
-        cost = limits.cost_micros(self.model.name, tokens)
+        cost = 0 if self.settings.ai_is_free else limits.cost_micros(self.model.name, tokens)
         self.ai_micros += cost
         limits.add(self.db, "ai_micros", cost, self.clock())
 

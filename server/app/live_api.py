@@ -91,8 +91,7 @@ def why_not(connection: HTTPConnection, settings: Settings, db: sqlite3.Connecti
         return 403, NOT_HERE
     if not db.execute("SELECT is_demo FROM businesses WHERE id = ?", (business_id,)).fetchone()["is_demo"]:
         return 403, NOT_DEMO
-    ai = settings.gemini_api_key if settings.ai_is_free else settings.anthropic_api_key
-    if not practice and not (ai.get_secret_value() and settings.deepgram_api_key.get_secret_value()):
+    if not practice and not (settings.gemini_api_key.get_secret_value() and settings.deepgram_api_key.get_secret_value()):
         return 409, NOT_SET_UP
     return None
 
@@ -382,8 +381,7 @@ def _pass(desk: LiveCalls, db: sqlite3.Connection, person: Person, version_id: i
     else:
         try:
             desk.refuse_new(person)
-            if desk.settings.ai_is_free:
-                free.check_ai(db, desk.settings, now)
+            free.check_ai(db, desk.settings, now)
             free.check_speech(db, desk.settings, now)
             limits.check_new_call(db, desk.settings, person.audience, person.visitor, now)
         except calls.NotAnswering as e:

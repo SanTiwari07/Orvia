@@ -5,16 +5,16 @@ from zoneinfo import ZoneInfo
 
 from .db import stamp
 from .model import Tokens
-from .settings import FREE_MODELS, Settings
+from .settings import Settings
 
 INDIA = ZoneInfo("Asia/Kolkata")
 
 # Dollars for a million tokens: read, read from the short-term copy, kept as a copy, written.
-# From Anthropic's price list on PRICES_FROM, for prompts under 100,000 tokens.
-PRICES_FROM = "2026-12-10"
+# From Google's price list for the paid tier on PRICES_FROM. Google keeps its short-term copies by itself, so making one costs the same as reading.
+PRICES_FROM = "2026-12-25"
 PRICES = {
-    "claude-haiku-5-5": (0.10, 0.01, 0.125, 0.50),
-    "claude-sonnet-5-6": (2.00, 0.10, 2.50, 10.00),
+    "gemini-3.5-flash-lite": (0.30, 0.03, 0.30, 2.50),
+    "gemini-3.1-flash-lite": (0.25, 0.025, 0.25, 1.50),
 }
 
 
@@ -24,7 +24,7 @@ class LimitReached(Exception):
 
 def cost_micros(model: str, t: Tokens) -> int:
     """Millionths of a dollar. Dollars for a million tokens is the same as millionths for one."""
-    if model == "scripted" or model in FREE_MODELS:
+    if model == "scripted":
         return 0
     return round(sum(price * n for price, n in zip(PRICES[model], (t.fresh, t.cache_read, t.cache_write, t.out), strict=True)))
 

@@ -1,5 +1,6 @@
 """The demo salon and the commands that use it."""
 import asyncio
+import os
 from datetime import timedelta
 
 import pytest
@@ -32,7 +33,7 @@ def test_demo_logins_work_and_are_replaced_when_run_again(settings, db, clock):
     cli.add_demo(settings, clock())
     first = file.read_text()
     cli.add_demo(settings, clock())
-    assert file.read_text() != first and oct(file.stat().st_mode)[-3:] == "600"
+    assert file.read_text() != first and (os.name == "nt" or oct(file.stat().st_mode)[-3:] == "600")  # Windows has no such permissions
     assert db.execute("SELECT count(*) FROM businesses").fetchone()[0] == 1
     for area in ("owner", "admin"):
         line = next(x for x in file.read_text().splitlines() if x.startswith(area.capitalize()))
@@ -113,7 +114,7 @@ class Free(ScriptedModel):
 
 @pytest.fixture
 def on_free(settings):
-    return settings.model_copy(update={"ai_call_model": "gemini-3.5-flash-lite", "daily_ai_dollars": 0})
+    return settings.model_copy(update={"gemini_paid": False, "daily_ai_dollars": 0})
 
 
 def test_a_full_comparison_reports_every_model_and_names_what_broke(on_free, db, clock):
@@ -135,7 +136,7 @@ def test_the_comparison_stops_at_a_limit_and_asks_nothing_more(on_free, db, cloc
     class Limited(Free):
         async def reply(self, *_):
             asked.append(self.name)
-            raise requests.refused() if why == "google" else free.NothingLeft("Today's free AI limit is used up.")
+            raise requests.refused() if why == "google" else free.NothingLeft("Today's AI limit is used up.")
             yield
 
     requests = free.Requests(db, on_free, clock)
@@ -179,12 +180,6 @@ def test_a_comparison_waits_its_turn_so_the_wait_is_never_blamed_on_the_ai(on_fr
     slept = asyncio.run(_waits_for_room(on_free, db, clock))
     times = [r["at"] for r in db.execute("SELECT at FROM ai_requests ORDER BY at")]
     assert len(times) == 12 and sum(slept) >= 50
-
-
-def test_real_calls_go_straight_to_anthropic(monkeypatch):
-    from app.model import ClaudeModel
-    monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://localhost:1")
-    assert str(ClaudeModel("claude-haiku-5-5", "test")._client.base_url).startswith("https://api.anthropic.com")
 
 
 def test_being_honest_about_the_ai_does_not_depend_on_the_model(settings):  # both free models once failed this one, because of our own code

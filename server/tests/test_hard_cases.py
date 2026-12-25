@@ -22,11 +22,11 @@ async def test_two_requests_in_one_breath_never_confirm_the_one_that_was_not_rea
 
 async def test_an_interrupted_reply_is_still_paid_for(ring, db, clock):
     call = ring([[Tokens(fresh=2000), "We're open from ten. ", "And we close at eight. ", Tokens(out=20)]])
-    call.session.model.name = "claude-haiku-5-5"
+    call.session.model.name = "gemini-3.5-flash-lite"
     turn = call.talk.hear("When are you open?")
     assert (await anext(turn)).text == "We're open from ten."
     await turn.aclose()  # the caller cuts in, so the rest is never asked for
-    assert call.session.ai_micros >= 200
+    assert call.session.ai_micros >= 600
     assert limits.used(db, "ai_micros", clock()) == call.session.ai_micros
 
 

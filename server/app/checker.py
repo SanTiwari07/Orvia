@@ -349,7 +349,7 @@ class Checker:
             return "This business is suspended, so nothing can be checked."
         if not self.make_model and s.ai_is_free and not business["is_demo"]:
             return "For now, safety checks work only for demo businesses with made-up details, because Google may read what its free AI is sent."
-        if not self.make_model and not (s.gemini_api_key if s.ai_is_free else s.anthropic_api_key).get_secret_value():
+        if not self.make_model and not s.gemini_api_key.get_secret_value():
             return NOT_SET_UP
         return ""
 
@@ -445,14 +445,13 @@ class Checker:
         raise AssertionError("not reached")
 
     async def _room(self, real: sqlite3.Connection) -> None:
-        """Waits for a quiet moment, so checks never slow down a call. Stops when today's free requests are nearly gone."""
+        """Waits for a quiet moment, so checks never slow down a call. Stops when today's requests are nearly gone."""
         if self.make_model:
             return
-        if self.settings.ai_is_free:
-            free.check_ai(real, self.settings, self.clock())
-            await free.Requests(real, self.settings, self.clock).quiet_moment()
-        elif limits.ai_is_used_up(real, self.settings, self.clock()):
+        if not self.settings.ai_is_free and limits.ai_is_used_up(real, self.settings, self.clock()):
             raise CannotCheck("Today's limit for the AI is used up. Run the checks again tomorrow to finish the rest.")
+        free.check_ai(real, self.settings, self.clock())
+        await free.Requests(real, self.settings, self.clock).quiet_moment()
 
     async def close(self) -> None:
         tasks = list(self.running.values())

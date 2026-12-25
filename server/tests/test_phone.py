@@ -32,7 +32,7 @@ class Line:
 
     def __init__(self, settings, clock, db, salon):
         settings.twilio_account_sid, settings.twilio_auth_token, settings.twilio_url = SID, SecretStr(TOKEN), HOME
-        settings.anthropic_api_key = SecretStr("ai-secret-key")
+        settings.gemini_api_key = SecretStr("ai-secret-key")
         self.db, self.salon, self.settings, self.clock = db, salon, settings, clock
         self.app = create_app(settings, clock)
         self.script = [["We open at ten."]]

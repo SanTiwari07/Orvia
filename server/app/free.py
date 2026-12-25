@@ -36,7 +36,7 @@ def _todays_start(now: datetime) -> datetime:
 
 def _back_at(now: datetime) -> str:
     at = (_todays_start(now) + timedelta(days=1)).astimezone(limits.INDIA)
-    return f"Today's free AI limit is used up. Calls start again at {at.hour % 12 or 12}:{at.minute:02} {'am' if at.hour < 12 else 'pm'}, India time."
+    return f"Today's AI limit is used up. Calls start again at {at.hour % 12 or 12}:{at.minute:02} {'am' if at.hour < 12 else 'pm'}, India time."
 
 
 def _paused(db: sqlite3.Connection, service: str, now: datetime) -> str:
@@ -53,7 +53,7 @@ def requests_today(db: sqlite3.Connection, now: datetime) -> int:
 
 
 class Requests:
-    """The free AI's requests for one call. They are counted together with every other call's."""
+    """The AI's requests for one call. They are counted together with every other call's."""
 
     def __init__(self, db: sqlite3.Connection, settings: Settings, clock: Callable[[], datetime], sleep: Callable[[float], Awaitable] = asyncio.sleep) -> None:
         self.db, self.settings, self.clock, self.sleep = db, settings, clock, sleep
@@ -72,7 +72,7 @@ class Requests:
                 break
             wait = 1.0 if len(recent) < most else (datetime.fromisoformat(recent[most - 1]) + MINUTE - now).total_seconds() + 1
             if wait > LONGEST_WAIT:
-                raise NothingLeft("The free AI is busy. Try again in a minute.")
+                raise NothingLeft("The AI is busy. Try again in a minute.")
             slowed = True
             await self.sleep(wait)
         with transaction(self.db):
@@ -98,7 +98,7 @@ class Requests:
         """Google says a limit is reached. We wait a minute. If it says so again, today's requests are gone."""
         now = self.clock()
         before = self.db.execute("SELECT 1 FROM paused WHERE service = 'ai' AND since > ?", (stamp(now - timedelta(minutes=10)),)).fetchone()
-        until, why = (_todays_start(now) + timedelta(days=1), _back_at(now)) if before else (now + MINUTE, "The free AI is busy. Try again in a minute.")
+        until, why = (_todays_start(now) + timedelta(days=1), _back_at(now)) if before else (now + MINUTE, "The AI is busy. Try again in a minute.")
         _pause(self.db, "ai", now, until, why)
         return NothingLeft(why)
 

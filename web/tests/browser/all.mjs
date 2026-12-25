@@ -10,7 +10,7 @@ import { PYTHON, REMOVE } from './machine.mjs';
 const folder = mkdtempSync(join(tmpdir(), 'browser-tests-'));
 const port = await new Promise((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 const base = `http://localhost:${port}`;
-const env = { ...process.env, ENV_FILE: '/dev/null', ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', DEEPGRAM_API_KEY: '', DATABASE_PATH: join(folder, 'app.db'), PORT: String(port), BIND_ADDRESS: '127.0.0.1', PUBLIC_URL: base };
+const env = { ...process.env, ENV_FILE: '/dev/null', GEMINI_API_KEY: '', DEEPGRAM_API_KEY: '', DATABASE_PATH: join(folder, 'app.db'), PORT: String(port), BIND_ADDRESS: '127.0.0.1', PUBLIC_URL: base };
 const python = (command, how) => how(PYTHON, ['-m', 'app.cli', command], { cwd: '../server', env, stdio: ['ignore', 'pipe', 'pipe'] });
 
 const made = python('demo', spawnSync);

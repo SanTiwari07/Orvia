@@ -43,11 +43,11 @@ async def test_someone_who_wanted_a_person_and_hung_up_is_not_forgotten(ring, db
 
 async def test_ai_cost_is_kept_for_the_call_and_for_the_day(ring, db, clock):
     call = ring([[Tokens(fresh=1000, cache_read=10_000, cache_write=0, out=200), "Hi."]])
-    call.session.model.name = "claude-haiku-5-5"
+    call.session.model.name = "gemini-3.5-flash-lite"
     await call.say("hello")
     call.session.finish()
-    assert row(db, "usage")["ai_micros"] == 300  # 100 + 100 + 100
-    assert limits.used(db, "ai_micros", clock()) == 300
+    assert row(db, "usage")["ai_micros"] == 1100  # 300 + 300 + 500
+    assert limits.used(db, "ai_micros", clock()) == 1100
 
 
 async def test_the_daily_ai_limit_stops_the_next_call_but_not_this_one(ring, db, clock):

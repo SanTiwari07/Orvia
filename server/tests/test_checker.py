@@ -157,13 +157,13 @@ async def test_when_the_ai_is_unavailable_it_stops_politely_and_can_go_on_later(
 
         async def reply(self, system, items, tools):
             Gone.asked += 1
-            raise ModelDown("Today's free AI limit is used up.")
+            raise ModelDown("Today's AI limit is used up.")
             yield
 
     desk.make_model = lambda db, http: Gone()
     await run(desk, db, *salon)
     row = db.execute("SELECT status, check_trouble FROM versions WHERE id = ?", (salon[1],)).fetchone()
-    assert (row["status"], row["check_trouble"]) == ("failed", "Today's free AI limit is used up.") and Gone.asked <= 2  # never in a loop
+    assert (row["status"], row["check_trouble"]) == ("failed", "Today's AI limit is used up.") and Gone.asked <= 2  # never in a loop
     done = db.execute("SELECT count(*) FROM check_runs").fetchone()[0]
     assert done == 33  # the eleven that need no AI are kept
     desk.make_model = lambda db, http: Says(POLITE)
@@ -185,7 +185,7 @@ async def test_only_one_run_at_a_time(db, salon, desk):
 
 
 async def test_the_free_ai_may_only_check_demo_businesses(db, salon, settings, clock):
-    settings.ai_call_model, settings.gemini_api_key = "gemini-3.5-flash-lite", settings.gemini_api_key.__class__("x")
+    settings.gemini_paid, settings.gemini_api_key = False, settings.gemini_api_key.__class__("x")
     desk = checker.Checker(settings, clock)
     with pytest.raises(checker.CannotCheck, match="demo businesses"):
         desk.start(db, *salon, None)

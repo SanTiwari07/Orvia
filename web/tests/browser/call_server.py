@@ -31,7 +31,7 @@ if __name__ == "__main__":
     scene, folder, port = sys.argv[1], Path(sys.argv[2]), int(sys.argv[3])
     sound, lines = SCENES[scene]()
     save(sound, folder / "caller.wav")
-    settings = Settings(_env_file=None, database_path=folder / "app.db", port=port, public_url=f"http://localhost:{port}", bind_address="127.0.0.1", gemini_api_key="", deepgram_api_key="", anthropic_api_key="", public_demo="visitor" in sys.argv[4:])
+    settings = Settings(_env_file=None, database_path=folder / "app.db", port=port, public_url=f"http://localhost:{port}", bind_address="127.0.0.1", gemini_api_key="", deepgram_api_key="", public_demo="visitor" in sys.argv[4:])
     cli.add_demo(settings, datetime.now(UTC))
     app = practice.make_app(settings, lines=lines, voice=practice.tone)
 

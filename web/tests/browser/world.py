@@ -9,7 +9,7 @@ from app.model import ScriptedModel, Tool
 from app.settings import Settings, utc_now
 
 settings, now = Settings(), utc_now()
-paid = settings.model_copy(update={"ai_call_model": "claude-haiku-5-5", "daily_ai_dollars": 1})  # never asked. The free one may not talk for these businesses
+paid = settings.model_copy(update={"gemini_paid": True, "daily_ai_dollars": 1})  # never asked. The free one may not talk for these businesses
 if not settings.is_local or "browser-tests-" not in str(settings.database_path):
     sys.exit("This only fills the browser tests' own database.")
 db = database.connect(settings.database_path)

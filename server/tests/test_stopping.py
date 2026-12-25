@@ -529,14 +529,14 @@ async def test_the_reason_the_ai_stopped_is_shown(phone):
 
     class Empty(ScriptedModel):
         async def reply(self, *_):
-            raise NothingLeft("The free AI is busy. Try again in a minute.")
+            raise NothingLeft("The AI is busy. Try again in a minute.")
             yield
 
     p = phone(Empty([]))
     await p.finish(1)
     p.hear("Hi", done=True)
     await p.finish(2)
-    assert [n["text"] for n in p.browser.of("notice")] == ["The free AI is busy. Try again in a minute."]
+    assert [n["text"] for n in p.browser.of("notice")] == ["The AI is busy. Try again in a minute."]
 
 
 async def test_credit_is_counted_for_every_sound_heard_and_word_said(phone, db):
