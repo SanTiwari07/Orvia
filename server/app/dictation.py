@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from starlette.websockets import WebSocketDisconnect
 
 from . import accounts, db as database, free, limits, private
-from .live_api import FIRST_WORD, HEAR_RATE, INDIAN_NAMES, Browser, Hung, Person, Rude, _close, from_our_page, give_pass, use_pass, why_not
+from .live_api import FIRST_WORD, HEAR_RATE, Browser, Hung, Person, Rude, _close, from_our_page, give_pass, use_pass, why_not
 from .speech import SpeechDown
 from .web import COOKIE, Config, Db, Now, Owner, Problem
 
@@ -55,8 +55,8 @@ async def dictate(ws: WebSocket) -> None:
         if not used:
             await _close(ws, 1008)
             return
-        business = db.execute("SELECT name, currency FROM businesses WHERE id = ?", (person.business_id,)).fetchone()
-        ears = desk.make_writer([business["name"], *(INDIAN_NAMES if business["currency"] == "INR" else ())])
+        business = db.execute("SELECT name FROM businesses WHERE id = ?", (person.business_id,)).fetchone()
+        ears = desk.make_writer([business["name"]])
         seconds, unfinished, quiet = 0.0, "", asyncio.Event()
         quiet.set()
 

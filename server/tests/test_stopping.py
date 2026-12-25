@@ -127,6 +127,9 @@ class Voice:
     async def open(self):
         pass
 
+    async def tune(self, language, speed):
+        self.tuned = (language, round(speed, 2))
+
     async def say(self, text):
         self.words += text.split()
         self.making = True
@@ -565,3 +568,22 @@ async def test_a_name_heard_in_capitals_is_not_kept_that_way(phone):
     p.hear("It's RIA.", done=True)
     await p.turn(2)
     assert ("caller", "It's Ria.") in p.browser.lines
+
+
+# The caller's language and speed -------------------------------------------------------------------------
+
+def test_the_agent_follows_how_fast_the_caller_talks(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(live.time, "monotonic", lambda: now[0])
+    def speed(words_a_second):
+        call = live.LiveCall.__new__(live.LiveCall)
+        call._first, call._newest, call._speed = None, (0.0, 0), 1.0
+        for _ in range(3):
+            said = "one two three four five six seven eight nine ten".split()
+            for n in range(1, 11):
+                now[0] += 1 / words_a_second
+                call._match(Heard(" ".join(said[:n])))
+            now[0] += 2  # the quiet at the end does not count
+            call._match(Heard(" ".join(said), done=True))
+        return call._speed
+    assert speed(4) > 1.15 and 0.95 < speed(2.6) < 1.05 and speed(1.5) < 0.88

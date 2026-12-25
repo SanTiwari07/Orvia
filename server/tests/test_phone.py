@@ -88,6 +88,8 @@ def test_a_call_to_a_live_number_connects_to_the_right_agent_in_its_own_voice(li
     assert r.get("url") == "wss://calls.example.com/twilio/relay" and twiml.find("./Connect").get("action") == f"{HOME}/twilio/after-relay"
     assert "AI" in r.get("welcomeGreeting") and r.get("welcomeGreetingInterruptible") == "any"
     assert (r.get("ttsProvider"), r.get("voice"), r.get("language"), r.get("transcriptionProvider"), r.get("dtmfDetection")) == ("Google", "en-IN-Chirp3-HD-Zephyr", "en-IN", "Deepgram", "true")
+    assert (r.get("transcriptionLanguage"), r.get("speechModel")) == ("multi", "flux")
+    assert [(x.get("code"), x.get("voice")) for x in r.findall("Language")] == [("en-IN", "en-IN-Chirp3-HD-Zephyr"), ("hi-IN", "hi-IN-Chirp3-HD-Zephyr"), ("mr-IN", "mr-IN-Chirp3-HD-Zephyr")]
     call = line.db.execute("SELECT * FROM calls").fetchone()
     assert (call["channel"], call["provider_id"], call["caller"], call["version_id"]) == ("phone", CALL, CALLER, line.salon[1])
 
@@ -273,6 +275,7 @@ def test_a_call_that_breaks_tries_the_other_voice_once_and_then_ends_politely(li
     line.ring(line.client)
     again = relay(ET.fromstring(line.post(line.client, "/twilio/after-relay", SessionStatus="failed", CallStatus="in-progress", ErrorCode="64102").text))
     assert (again.get("ttsProvider"), again.get("voice"), again.get("welcomeGreeting")) == ("Amazon", "Kajal-Generative", None)
+    assert again.get("transcriptionLanguage") is None and again.findall("Language") == []  # only what surely works
     twiml = ET.fromstring(line.post(line.client, "/twilio/after-relay", SessionStatus="failed", CallStatus="in-progress", ErrorCode="64102").text)
     assert twiml.findtext("Say") and twiml.find("Hangup") is not None
     assert line.db.execute("SELECT outcome FROM calls").fetchone()[0] in ("error", "left")
@@ -375,3 +378,26 @@ def test_the_call_screen_uses_twilio_as_soon_as_its_keys_are_there(line):
         line.settings.twilio_api_key, line.settings.twilio_api_secret, line.settings.twilio_app_sid = "SK1", SecretStr("app-secret"), "AP1"
         now = owner.get("/api/preview").json()
         assert (now["twilio"], now["open"], now["practice"]) == (True, True, False)
+
+
+def test_twilio_is_told_when_the_caller_speaks_another_language(line):
+    line.script[:] = [["हाँ, हम खुले हैं।"], ["Yes, we are."]]
+    line.ring(line.client)
+    with line.open(line.client) as ws:
+        ws.send_json(setup())
+        ws.send_json({"type": "prompt", "voicePrompt": "क्या आप कल खुले हैं?", "lang": "hi-IN", "last": True})
+        assert ws.receive_json() == {"type": "language", "ttsLanguage": "hi-IN", "ttsProvider": "Google", "voice": "hi-IN-Chirp3-HD-Zephyr"}
+        assert reply(ws)[0] == "हाँ, हम खुले हैं।"
+        ws.send_json({"type": "prompt", "voicePrompt": "And are you open on Friday?", "lang": "en-IN", "last": True})
+        assert ws.receive_json() == {"type": "language", "ttsLanguage": "en-IN", "ttsProvider": "Google", "voice": "en-IN-Chirp3-HD-Zephyr"}
+        assert reply(ws)[0] == "Yes, we are."
+
+
+def test_an_agent_that_speaks_only_english_is_set_up_as_before(line, clock):
+    from app import agents
+    from .conftest import salon_content
+    version = agents.create(line.db, line.salon[0], salon_content(languages=["en"]), clock())
+    line.db.execute("UPDATE phone_numbers SET version_id = ?", (version,))
+    line.db.execute("UPDATE versions SET status = 'live' WHERE id = ?", (version,))
+    r = relay(line.ring(line.client))
+    assert r.get("transcriptionLanguage") is None and r.findall("Language") == [] and r.get("language") == "en-IN"

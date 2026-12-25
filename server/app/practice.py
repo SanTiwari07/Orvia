@@ -87,7 +87,7 @@ class StandIn:
 
     async def _connected(self, line) -> None:
         url = urlsplit(line.request.path)
-        self.asked.append((url.path, {k: v if k == "keyterm" else v[0] for k, v in parse_qs(url.query).items()}, line.request.headers.get("Authorization", "")))
+        self.asked.append((url.path, {k: v if k in ("keyterm", "language_hint") else v[0] for k, v in parse_qs(url.query).items()}, line.request.headers.get("Authorization", "")))
         self.lines_open.add(line)
         try:
             await line.send(json.dumps({"type": "Connected", "request_id": "stand-in", "sequence_id": 0}))
@@ -181,6 +181,8 @@ class StandIn:
                             state["talking"] = True
                             await line.send(json.dumps({"type": "SpeechStarted", "speech_id": "s"}))
                         waiting.put_nowait((message["text"], state["stop"]))
+                    case "Configure":
+                        await line.send(json.dumps({"type": "ConfigureSuccess", "speed": message["speed"]}))
                     case "Flush":
                         waiting.put_nowait((None, state["stop"]))
                     case "Interrupt":
@@ -256,8 +258,8 @@ def make_app(settings: Settings, clock: Callable[[], datetime] = utc_now, lines:
                 return PracticeModel(answers)
 
             desk.make_model = new_call
-            desk.make_ears = lambda words: DeepgramEars("practice", f"{deepgram.address}/v2/listen/{script()}", words)
-            desk.make_voice = lambda: DeepgramVoice("practice", f"{deepgram.address}/v2/speak")
+            desk.make_ears = lambda words, languages: DeepgramEars("practice", f"{deepgram.address}/v2/listen/{script()}", words, languages)
+            desk.make_voice = lambda language="en": DeepgramVoice("practice", f"{deepgram.address}/v2/speak", language)
 
             def new_writer(words: list[str]) -> DeepgramEars:  # an owner who reads out the example job
                 key = str(len(deepgram.lines) + 1)

@@ -18,6 +18,7 @@ from .speech import HEAR_RATE, VOICE_MS, Ears, Finished, Heard, SpeechDown, Voic
 from .spoken import tidy_capitals
 
 log = logging.getLogger(__name__)
+USUAL = 2.6  # words a second in an ordinary phone call
 SURE = 0.5  # less certain than this is more likely noise than a word
 
 
@@ -79,6 +80,10 @@ class LiveCall:
         self._ending = ""
         self._started = self._quiet_since = self._looked = time.monotonic()
         self._heard_seconds = 0.0
+        self._first: tuple[float, int] | None = None  # when this turn's first words came, and how many
+        self._newest = (0.0, 0)
+        self._speed = 1.0  # how fast the caller talks, compared with most people
+        self._tuning: asyncio.Task | None = None
         self._asked = self._worded = 0.0  # when the caller finished, and when the AI's first words came. Zero when nobody is waiting
 
     # What the connection calls ---------------------------------------------------------------------
@@ -236,10 +241,11 @@ class LiveCall:
             self.events.put_nowait(("down", e))
 
     async def _close_speech(self) -> None:
-        for task in self._helpers:
+        helpers = [*self._helpers, *([self._tuning] if self._tuning else [])]
+        for task in helpers:
             task.cancel()
-        await asyncio.gather(*self._helpers, return_exceptions=True)
-        self._helpers = []
+        await asyncio.gather(*helpers, return_exceptions=True)
+        self._helpers, self._tuning = [], None
         for end in (self.ears, self.voice):
             if end:
                 await end.close()
@@ -286,6 +292,7 @@ class LiveCall:
 
     async def _heard(self, heard: Heard) -> None:
         heard, sure = replace(heard, text=tidy_capitals(heard.text)), heard.sure >= SURE
+        self._match(heard)
         if self.speaking:
             nod = is_nod(heard.text)
             if nod and heard.done and sure and not self.talk.is_mumble(heard.text):
@@ -305,6 +312,20 @@ class LiveCall:
         elif not self._unclear:  # asked once. After that, a noisy room is not a conversation
             self._unclear = True
             await self._start(self.talk.unclear())
+
+    def _match(self, heard: Heard) -> None:
+        """How fast they talk, from when each word arrived. Only a longer sentence says anything, and it is followed gently."""
+        now, count = time.monotonic(), len(heard.text.split())
+        if self._first is None:
+            self._first = self._newest = (now, count)
+        elif count > self._newest[1]:
+            self._newest = (now, count)
+        if not heard.done:
+            return
+        seconds, words = self._newest[0] - self._first[0], self._newest[1] - self._first[1]
+        self._first = None
+        if words >= 5 and seconds >= 1.5:
+            self._speed = (self._speed + min(max(words / seconds / USUAL, 0.8), 1.25)) / 2
 
     async def _pressed(self, digit: str) -> None:
         if self.speaking and digit != "0":
@@ -326,11 +347,19 @@ class LiveCall:
         self._bytes = self._played = 0
         self._all_sent, self._finish_by = False, float("inf")
         await self._lines()
+        self._tuning = asyncio.create_task(self._tune(self._tuning))  # while the AI thinks, so it costs no time
         self._work = asyncio.create_task(self._perform(steps, self.turn))
         await asyncio.sleep(0)  # what the caller just said is dealt with before anything newer
 
+    async def _tune(self, before: asyncio.Task | None) -> None:
+        if before:
+            await asyncio.wait([before])  # one change at a time. It is never cancelled half way, even when the caller cuts in
+        if self.voice:
+            await self.voice.tune(self.talk.ctx.lang, 1.0 if 0.92 < self._speed < 1.08 else self._speed)
+
     async def _perform(self, steps: AsyncIterator[Output], turn: int) -> None:
         try:
+            tuning = self._tuning
             async with aclosing(steps):
                 async for out in steps:
                     if isinstance(out, HangUp):
@@ -342,6 +371,7 @@ class LiveCall:
                         self._said.append(out.text)
                         self.session.spoke(len(out.text) + 1)
                         await self._send({"type": "say", "turn": turn, "text": out.text})
+                        await asyncio.shield(tuning)
                         await self.voice.say(out.text)
             if self._said:
                 await self.voice.finish()

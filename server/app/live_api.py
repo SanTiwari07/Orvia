@@ -29,7 +29,7 @@ from .hosting import ONLY_THIS_COMPUTER
 from .live import LiveCall
 from .model import Model
 from .settings import Settings
-from .speech import HEAR_RATE, INDIAN_NAMES, PLACES, DeepgramEars, DeepgramVoice, SpeechDown
+from .speech import HEAR_RATE, PLACES, DeepgramEars, DeepgramVoice, SpeechDown, listener
 from .web import COOKIE, PASSED_ON, Config, Db, Now, Owner, Problem
 
 log = logging.getLogger(__name__)
@@ -141,15 +141,15 @@ class LiveCalls:
     def make_model(self, db: sqlite3.Connection, http: httpx2.AsyncClient) -> Model:
         return calls.make_model(self.settings, db, self.clock, http)
 
-    def make_ears(self, words: list[str]):
-        return DeepgramEars(self.settings.deepgram_api_key.get_secret_value(), f"{PLACES[self.settings.deepgram_place]}/v2/listen", words)
+    def make_ears(self, words: list[str], languages: list[str]):
+        return DeepgramEars(self.settings.deepgram_api_key.get_secret_value(), f"{listener(languages, self.settings.deepgram_place)[1]}/v2/listen", words, languages)
 
     def make_writer(self, words: list[str]):
         """Ears for an owner who speaks the job description."""
-        return self.make_ears(words)
+        return self.make_ears(words, ["en"])
 
-    def make_voice(self):
-        return DeepgramVoice(self.settings.deepgram_api_key.get_secret_value(), f"{PLACES[self.settings.deepgram_place]}/v2/speak")
+    def make_voice(self, language: str = "en"):
+        return DeepgramVoice(self.settings.deepgram_api_key.get_secret_value(), f"{PLACES[self.settings.deepgram_place]}/v2/speak", language)
 
     def visitor(self, connection: HTTPConnection) -> str:
         """The same address gives the same mark, which is how one visitor's calls are counted."""
@@ -189,8 +189,8 @@ class LiveCalls:
             return free.speech_refused(db, status, self.clock()) if status in (402, 429) else str(SpeechDown())
 
         content = session.gate.ctx.content
-        words = [session.gate.ctx.business, content.name, *(s.name for s in content.services), *(INDIAN_NAMES if session.gate.ctx.currency == "INR" else ())]
-        live = LiveCall(session, lambda: self.make_ears(words), self.make_voice, allowed=lambda: person.visitor or accounts.who(db, "owner", cookie, self.clock()), refused=refused)
+        words = [session.gate.ctx.business, content.name, *(s.name for s in content.services)]
+        live = LiveCall(session, lambda: self.make_ears(words, content.languages), lambda: self.make_voice(session.gate.ctx.lang), allowed=lambda: person.visitor or accounts.who(db, "owner", cookie, self.clock()), refused=refused)
 
         async def warm() -> None:
             with contextlib.suppress(Exception):  # only a head start

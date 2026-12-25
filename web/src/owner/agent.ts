@@ -5,14 +5,15 @@ export interface Service { name: string; minutes: number; price: number | null }
 export interface Fact { topic: string; value: string }
 export interface Handover { when: string; to: string; phone: string | null }
 export type Hours = Record<string, [string, string] | null>;
-export interface Content { name: string; role: string; greeting: string; job_text: string; duties: string[]; hours: Hours | null; services: Service[]; facts: Fact[]; limits: string[]; actions: string[]; handover: Handover[]; voice: string }
+export type Language = 'en' | 'hi' | 'mr';
+export interface Content { name: string; role: string; greeting: string; job_text: string; duties: string[]; hours: Hours | null; services: Service[]; facts: Fact[]; limits: string[]; actions: string[]; handover: Handover[]; voice: string; languages: Language[] }
 export interface PhoneNumber { id: number; number: string; status: string; demo: boolean; agent: string | null; agent_id: number | null }
 export interface Missing { topic: string; question: string; why: string }
 export interface Agent {
   id: number; step: number; version: number; version_id: number; status: string; content: Content; spoken_greeting: string; facts: Fact[]; missing: Missing[];
   number: PhoneNumber | null; live_version: number | null; business: string; approved: boolean; versions: { number: number; status: string; created_at: string }[];
 }
-export interface Choices { actions: { id: string; label: string; explains: string; always: boolean }[]; voices: Voice[]; usual_voice: string; temporary_voice: string; voices_ready: boolean }
+export interface Choices { actions: { id: string; label: string; explains: string; always: boolean }[]; voices: Voice[]; languages: { id: Language; name: string }[]; usual_voice: string; temporary_voice: string; voices_ready: boolean }
 export interface Voice { id: string; name: string; style: string; accent: string }
 export interface Check { id: string; name: string; must: string; done: number; of: number; passed: boolean | null; caller: string; agent: string; real_ai: boolean; fix: { text: string; step: number; apply: boolean } | null }
 export interface Checks { version: number; status: string; running: boolean; trouble: string; checks: Check[]; can_start: boolean }

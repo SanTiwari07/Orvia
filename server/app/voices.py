@@ -39,6 +39,13 @@ def temporary() -> str:
     return _file()["temporary"]["name"]
 
 
+def speaking(voice: RelayVoice, lang: str) -> RelayVoice:
+    """The same Google voice in Hindi or Marathi. Twilio's list has all eight of ours in both."""
+    if lang == "en":
+        return voice
+    return replace(voice, language=f"{lang}-IN", provider="Google", voice=f"{lang}-IN-Chirp3-HD-{voice.voice.rsplit('-', 1)[-1]}")
+
+
 def backup(voice: RelayVoice) -> RelayVoice:
     """The same accent and sex from another company, for when the first one fails."""
     return replace(voice, provider=voice.backup["provider"], voice=voice.backup["voice"])
