@@ -104,6 +104,15 @@ def test_usage_is_shown_by_agent_and_by_week_and_never_as_money(app, day, db, se
     assert "cost" not in str(usage) and "$" not in str(usage)
 
 
+def test_the_minutes_together_are_the_agents_minutes_added_up(app, world, db, settings, clock, salon):  # noqa: F811
+    business, _ = salon
+    leo = samples.add_support(db, business, clock())
+    play(db, settings, clock, *salon, ["Hello"], [["Hi."]], seconds=5)
+    play(db, settings, clock, business, leo, ["Hello"], [["Hi."]], seconds=5)
+    usage = client(app, "asha@example.com").get("/api/usage").json()
+    assert [a["minutes"] for a in usage["agents"]] == [2, 1] and usage["minutes"] == 3
+
+
 # The second agent ------------------------------------------------------------------------------------
 
 @pytest.fixture

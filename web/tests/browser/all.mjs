@@ -55,7 +55,7 @@ if (process.env.SHOTS) { const code = await run('shots', ...process.env.SHOTS.sp
 // The animated landing page gets Chrome to itself. Sharing it makes good pages time out. So do the calls, which are about timing.
 const asked = process.argv.slice(2);
 const codes = [];
-for (const group of [['landing'], ['app', 'a11y'], ['trust', 'contrast', 'days'], ['call']]) codes.push(...await Promise.all(group.filter((f) => !asked.length || asked.includes(f)).map((f) => run(f))));
+for (const group of [['landing'], ['app', 'a11y'], ['trust', 'contrast', 'days'], ['hire'], ['call']]) codes.push(...await Promise.all(group.filter((f) => !asked.length || asked.includes(f)).map((f) => run(f))));
 const errors = log.split('\n').filter((l) => /ERROR|Traceback/.test(l));
 if (errors.length) console.log(`\nThe server reported errors:\n${log}`);
 stop();

@@ -1,6 +1,6 @@
 # Orvia: Stage 0 plan
 
-Approved on 24 December 2026, with the changes below. Updated on 25 December for zero spending. The product rules live in [the master plan](../brand/PROJECT_MASTER_PLAN.md).
+Approved on 24 December 2026, with the changes below. Updated on 25 December for zero spending, and again when stages 4 to 7 and the languages were built. The product rules live in [the master plan](../brand/PROJECT_MASTER_PLAN.md).
 
 ## 1. What was decided
 
@@ -17,6 +17,7 @@ Approved on 24 December 2026, with the changes below. Updated on 25 December for
 | 9 | **No spending at all for now:** no Google Cloud, billing, card or paid model |
 | 10 | **Hosting:** decided separately. The project stays easy to host anywhere |
 | 11 | **Real calls first:** the day credits arrive, the current stage pauses and we make one basic real call |
+| 12 | **Languages:** English, Hindi and Marathi. The agent follows the caller's language and speed |
 
 ## 2. What I found by hiring an agent
 
@@ -259,8 +260,8 @@ You put the keys into a local `.env` file yourself. Please do not paste them int
 
 ## 13. Not checked yet
 
-- No person has listened to the voice or scored the ten test calls.
-- No person has talked to the agent yet. The callers so far were computer voices.
+- Nobody has scored the ten test calls.
+- No Hindi or Marathi speaker has talked to the agent. Those callers were computer voices.
 - The comparison of the two free Gemini models is not complete.
 - No Twilio account has been used.
 - No call to or from India has been made.
