@@ -158,12 +158,14 @@ def add_demo(settings: Settings, now: datetime) -> None:
         for role, (email, password) in people.items():
             if not accounts.set_password(db, email, password):
                 accounts.add_user(db, email, password, role, samples.add_salon(db, now)[0] if role == "owner" else None, now)
+        samples.add_support(db, db.execute("SELECT business_id FROM users WHERE email = ?", (people["owner"][0],)).fetchone()[0], now)
         secret = two_step.new_secret()
         two_step.link(db, db.execute("SELECT id FROM users WHERE email = ?", (people["admin"][0],)).fetchone()["id"], secret, two_step.code_at(secret, two_step.step(now) - 1), now)
     file = _private_file(settings, "demo-logins.txt")
     file.write_text("Logins for the demo on this computer only. Running the demo command again replaces them.\n\n"
                     + "".join(f"{role.capitalize():<7}{settings.public_url}{'/admin' if role == 'admin' else ''}/sign-in   {email}   {password}\n" for role, (email, password) in people.items())
-                    + f"\nThe admin also needs a six-digit code. Get one with: python3 run.py demo-code\nOr add this key to an authenticator app: {secret}\n")
+                    + f"\nThe admin also needs a six-digit code. Get one with: python3 run.py demo-code\nOr add this key to an authenticator app: {secret}\n"
+                    + "\nLeo, the second agent, looks up two made-up orders: 1042 for a phone number ending in 0167, and 1043 for one ending in 0182.\n")
     print(f"The demo salon is ready. Its logins are in {file}")
 
 
@@ -197,6 +199,7 @@ def add_judge(settings: Settings, now: datetime) -> None:
             number += 1
         email, password = f"judge{number}@demo.test", secrets.token_urlsafe(12)
         business, _ = samples.add_salon(db, now)
+        samples.add_support(db, business, now)
         with database.transaction(db):
             user = accounts.add_user(db, email, password, "owner", business, now)
             history.add(db, now, "Judge added", user=user, business=business)

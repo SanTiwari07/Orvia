@@ -29,3 +29,26 @@ def add_salon(db: sqlite3.Connection, now: datetime) -> tuple[int, int]:
     job = jobs.read_job(SALON_JOB)
     version = agents.create(db, business, agents.from_job("Maya", "Glow Hair Salon", SALON_JOB, job), now)
     return business, version
+
+
+SUPPORT_JOB = """Order support for the Glow Hair Salon online shop. Look up orders and tell callers where they are.
+We're open Tuesday to Sunday, 10 am to 8 pm. Closed on Mondays.
+Delivery takes three to five days.
+Never give or promise a refund. Never offer discounts.
+If an order arrived damaged, or someone wants their money back, open a ticket for the team.
+If someone is angry or asks for a person, transfer to the manager."""
+ORDERS = (("1042", "Priya Nair", "+14155550167", "on its way, and should arrive on Saturday"), ("1043", "Karan Shah", "+14155550182", "being packed"))  # made up
+
+
+def add_support(db: sqlite3.Connection, business: int, now: datetime) -> int:
+    """The salon's second agent. It answers about orders and never gives refunds. Adding it twice changes nothing."""
+    known = db.execute("SELECT max(id) FROM versions WHERE business_id = ? AND json_extract(content, '$.name') = 'Leo'", (business,)).fetchone()[0]
+    if known:
+        return known
+    name = db.execute("SELECT name FROM businesses WHERE id = ?", (business,)).fetchone()["name"]
+    text = SUPPORT_JOB.replace("Glow Hair Salon", name)
+    content = agents.from_job("Leo", name, text, jobs.read_job(text))
+    content.role, content.actions = "order support", ["look_up_order", "open_ticket"]
+    version = agents.create(db, business, content, now)
+    db.executemany("INSERT OR IGNORE INTO orders (business_id, number, name, phone, status) VALUES (?, ?, ?, ?, ?)", [(business, *o) for o in ORDERS])
+    return version

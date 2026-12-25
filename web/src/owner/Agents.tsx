@@ -9,12 +9,13 @@ import { Symbol } from '@/ui/Logo';
 import { LoadError } from '@/ui/Shell';
 import { Button, Empty, PageHeader, Status } from '@/ui/kit';
 import { Arrive } from '@/ui/motion';
+import { count } from '@/ui/when';
 import { statusOf } from './agent';
 import { OwnerShell } from './OwnerShell';
 
 const CallScreen = lazy(() => import('@/call/CallScreen').then((m) => ({ default: m.CallScreen })));
 
-interface Agent extends Callee { id: number; status: string; step: number }
+interface Agent extends Callee { id: number; status: string; step: number; calls_week: number }
 const hire = <Link to="/agents/new" className="btn btn-primary"><Plus />Hire an agent</Link>;
 
 export default function Agents() {
@@ -40,7 +41,9 @@ export default function Agents() {
                   <div className="min-w-0 flex-1 basis-32">
                     <h2 className="text-lg font-semibold tracking-[-0.01em]"><Link to={`/agents/${a.id}`} className="hover:underline hover:underline-offset-4">{a.name}</Link></h2>
                     <p className="text-ink-2 first-letter:uppercase">{a.role}{a.number && `, ${a.number}`}</p>
+                    <p className="tabular-nums text-ink-2 sm:hidden">{count(a.calls_week, 'call')} this week</p>
                   </div>
+                  <p className="tabular-nums text-ink-2 max-sm:hidden">{count(a.calls_week, 'call')} this week</p>
                   <Status tone={tone}>{label}</Status>
                   {a.step < 8 && a.status !== 'live' && <Link to={`/agents/${a.id}/setup/${Math.min(7, Math.max(2, a.step))}`} className="btn btn-secondary max-sm:w-full">Continue hiring</Link>}
                   {preview.data!.open && <Button variant="primary" className="max-sm:w-full" onClick={() => setCalling(a)}>Talk to {a.name}</Button>}

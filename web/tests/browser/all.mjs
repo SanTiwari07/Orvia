@@ -29,14 +29,15 @@ server.stderr.on('data', (d) => { log += d; });
 const stop = () => { server.kill(); rmSync(folder, REMOVE); };
 process.on('SIGINT', () => { stop(); process.exit(1); });
 
+// Made before the first request. Making it stops this program for a moment, and the server may close a waiting connection meanwhile.
+const code = String(python('demo-code', spawnSync).stdout).trim();
 let up = false;
 for (let i = 0; i < 600 && !up; i++) { up = await fetch(`${base}/health`).then((r) => r.ok, () => false); if (!up) await new Promise((ok) => setTimeout(ok, 100)); }
 if (!up) { stop(); throw new Error(`The server did not start.\n${log}`); }
 
 const sessions = {};
-for (const [who, login] of Object.entries(logins)) {
-  const code = who === 'admin' ? String(python('demo-code', spawnSync).stdout).trim() : '';
-  const answer = await fetch(`${base}${who === 'admin' ? '/admin' : ''}/api/sign-in`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...login, code }) });
+for (const [who, login] of Object.entries(logins).sort(([a], [b]) => (b === 'admin') - (a === 'admin'))) { // the admin first, while the code is fresh
+  const answer = await fetch(`${base}${who === 'admin' ? '/admin' : ''}/api/sign-in`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...login, code: who === 'admin' ? code : '' }) });
   if (!answer.ok) { stop(); throw new Error(`${who} could not sign in: ${await answer.text()}`); }
   const [, name, value] = /^(\w+)=([^;]+)/.exec(answer.headers.get('set-cookie'));
   sessions[who] = { cookies: [{ name, value, domain: 'localhost', path: who === 'admin' ? '/admin' : '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' }], origins: [] };
@@ -54,7 +55,7 @@ if (process.env.SHOTS) { const code = await run('shots', ...process.env.SHOTS.sp
 // The animated landing page gets Chrome to itself. Sharing it makes good pages time out. So do the calls, which are about timing.
 const asked = process.argv.slice(2);
 const codes = [];
-for (const group of [['landing'], ['app', 'a11y'], ['trust', 'contrast'], ['call']]) codes.push(...await Promise.all(group.filter((f) => !asked.length || asked.includes(f)).map((f) => run(f))));
+for (const group of [['landing'], ['app', 'a11y'], ['trust', 'contrast', 'days'], ['call']]) codes.push(...await Promise.all(group.filter((f) => !asked.length || asked.includes(f)).map((f) => run(f))));
 const errors = log.split('\n').filter((l) => /ERROR|Traceback/.test(l));
 if (errors.length) console.log(`\nThe server reported errors:\n${log}`);
 stop();

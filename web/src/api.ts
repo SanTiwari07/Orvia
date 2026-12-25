@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 
 export type Area = 'owner' | 'admin';
 export const signInPath = { owner: '/sign-in', admin: '/admin/sign-in' };
-export const homePath = { owner: '/settings', admin: '/admin' };
+export const homePath = { owner: '/home', admin: '/admin' };
 const base = { owner: '/api', admin: '/admin/api' };
 
 /** What went wrong, in words the person can act on. `fields` names the form fields to fix. */

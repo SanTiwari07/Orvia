@@ -8,7 +8,7 @@ from datetime import datetime
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import admin_api, backup, checker, db as database, dictation, forget, hiring_api, hosting, live_api, numbers, owner_api, phone, reports
+from . import admin_api, backup, checker, db as database, dictation, forget, hiring_api, home_api, hosting, live_api, numbers, owner_api, phone, reports
 from .health import Health
 from .settings import Settings, utc_now
 from .web import Problem, protect
@@ -55,6 +55,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
     app.state.phone = phone.PhoneCalls(settings, clock)
     protect(app, settings)
     app.include_router(owner_api.router)
+    app.include_router(home_api.router)
     app.include_router(hiring_api.router)
     app.include_router(dictation.router)
     app.include_router(admin_api.router)
