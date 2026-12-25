@@ -60,7 +60,7 @@ The full list is in [the stage 0 plan](first-plan.md#1-what-was-decided).
 | First version of the logo intro and the hero demo call | `web/src/ui/Logo.tsx`, `web/src/landing/` |
 | Tests in a real browser, plus accessibility and contrast | `web/tests/` |
 
-**Removed:** the old Switchboard screens. To see them again, look at commit `f582df7`.
+**Removed:** the old Switchboard screens. To see them again, look at commit `079373a`.
 
 ![Landing page, first view](../screenshots/earlier/landing-first-view.jpg)
 
