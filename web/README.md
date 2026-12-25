@@ -1,40 +1,23 @@
-# Switchboard web
+# Web
 
-The frontend for the voice agent platform: prepare an agent, test it at the release gate, connect the approved release to a number, and follow its calls. "Switchboard" is a working name.
+The website: landing page, sign-in, owner Settings, admin System and the shared design parts. More app screens arrive in later stages.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5180
-npm test         # domain rules
-npm run build
+npm run dev
 ```
 
-With the dev server running and Chrome installed (set `BASE` to test another address, such as `npx vite preview`):
+Then open http://localhost:5180. The shared parts are at http://localhost:5180/design, which exists only while developing.
 
-```bash
-node tests/browser/flows.mjs    # main workflows, end to end
-node tests/browser/a11y.mjs     # axe audit; add "dark" or "light mobile"
-node tests/browser/stress.mjs   # long content at 320, 768 and 1024px
-node tests/browser/shots.mjs    # screenshots into .review/
-```
+This is for working on the website, because changes show at once. The landing page works by itself. Signing in also needs the server, so run `python3 run.py` from the main folder in a second terminal.
 
-## What is real and what is simulated
+| Command | What it does |
+|---|---|
+| `npm test` | Name, wording and demo call timing |
+| `npm run check:browser` | Uses every page in Chrome: controls, links, widths, motion, logins, accessibility and contrast. It tests the built site, so run `npm run build` first. Needs Chrome, and `python3 run.py` run once before |
+| `node tests/browser/landing.mjs` | Only the landing page, against `npm run dev` |
+| `npm run build` | Makes the finished site in `dist/` |
 
-| Real logic, running in the browser | Simulated |
-| --- | --- |
-| Tool gateway: permission, arguments, verification, confirmation, stale-turn and duplicate checks | Calls, callers and timings |
-| 11 hard release-gate checks, run against the exact draft | Quality scores (soft checks) |
-| Immutable, versioned releases, number mapping, rollback and undo | Conversation in **Try it** follows fixed rules, not a model |
-| Drafting from a job description: finds facts, tools and gaps by rule, invents nothing | Tool results |
-
-No Twilio account, phone line or model is connected. Data lives in the browser's local storage. **Settings > Restore demo data** resets it.
-
-## Layout
-
-- `src/domain`: types and rules, with no React. Names follow `team/Voice_Agent_Platform_Architecture.md`.
-- `src/app/store.ts`: every read and write. **To connect the FastAPI backend, replace the bodies of these actions with requests.**
-- `src/screens`: one file per screen.
-- `src/ui`: shared controls and the patch cord.
-- `src/index.css`: design tokens for both themes.
-
-The server must repeat every gateway and gate check. The browser copies exist so the interface behaves truthfully, not as a security boundary.
+- The product name comes from `../brand/brand.json`. Change it there and it changes everywhere.
+- The logos are read from `../brand/` and never edited.
+- The website only shows what the server says. Booking rules, prices and permissions live in `../server/`.
