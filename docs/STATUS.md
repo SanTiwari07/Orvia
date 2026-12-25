@@ -12,11 +12,12 @@ Updated 25 December 2026. **This page is the tracker.** Update it at the end of 
 | **3B** | A real conversation on the free services, speed measured, free AI models compared | Done, with two gaps: **the 1.5 second target is not met**, and the model comparison stopped at our daily limit. On GitHub |
 | **3C** | Natural conversation: ten test calls, scored 1 to 5 | Calls made. **Waiting for Aayush's scores** |
 | **3D** | The eight final voices and "Talk to it yourself" | "Talk to it yourself" is built and switched off. The voices wait for Twilio in January |
-| **Landing page animations** | The 3D ribbon, and examples that act out each step | Done, and joined with the voice calls. Not yet tried in the real Safari or on a real phone. **Waiting for Aayush to look at it** |
-| **4** | Hiring flow, safety checks, phone numbers, go-live block | Not started |
-| **5** | Twilio: browser and phone calls, interruptions, handover | Not started. Needs Twilio credits |
-| **6** | Owner's home, calls, "Needs you", usage, second agent | Not started |
-| **7** | Admin area, cost, security review, licence | Not started |
+| **Landing page animations** | The 3D ribbon, and examples that act out each step | Done. The ribbon was redrawn sharper and smoother on 25 December. Not yet tried in the real Safari or on a real phone |
+| **4** | Hiring flow, safety checks, phone numbers, go-live block | Built |
+| **5** | Twilio: setup command, browser and phone calls, interruptions, handover | Built, and **unverified until a real call is made**. Needs Twilio credits |
+| **6** | Owner's home, calls, "Needs you", usage, second agent | Built |
+| **7** | Admin area, cost, security review, licence | Built. Hosting is decided separately |
+| **Languages** | Hindi and Marathi next to English, and matching the caller's speed | Built. Tested in full calls with computer voices. **No Hindi or Marathi speaker has tried it yet** |
 | **Animation pass** | Every animation, plus overall look and feel | **Sanskar.** Planned after the stages, done in one go. Tracked in [the animation issue](https://github.com/SanTiwari07/Orvia/issues/4) |
 
 Dates and "done when" rules are in [section 21 of the master plan](../brand/PROJECT_MASTER_PLAN.md#21-build-plan). New features stop on **17 January**, and we submit by **23 January, 8 pm**.
@@ -98,7 +99,7 @@ Every rule is in [section 16 of the master plan](../brand/PROJECT_MASTER_PLAN.md
 | **Approval and suspension** | No agent goes live until a person approves the business. Suspending stops everything at once. A new name waits for an admin while the old one keeps answering | `server/app/trust.py` |
 | **Job scan** | Blocks jobs that ask for codes or card details, claim to be someone else, threaten callers or hide the AI. Sends unclear words to an admin | `server/app/scan.py` |
 | **Private details on calls** | The agent cannot ask for them, whatever its job says. If a caller gives them anyway, they are removed before they are saved | `server/app/private.py` |
-| **Transfer numbers** | India and the US only. Costly numbers are refused. Nothing is transferred to an unverified number, and none can be verified before stage 5 | `server/app/numbers.py` |
+| **Transfer numbers** | India and the US only. Costly numbers are refused. Nothing is transferred to an unverified number | `server/app/numbers.py` |
 | **Deleting data** | Old calls lose names and numbers after 30 days. Owners can delete one caller or their account | `server/app/forget.py` |
 | **Two-step admin sign-in** | A password and a code from an authenticator app | `server/app/two_step.py` |
 | **History** | Who did what. Nobody can change it | `server/app/history.py` |
@@ -111,7 +112,7 @@ Every rule is in [section 16 of the master plan](../brand/PROJECT_MASTER_PLAN.md
 
 More pictures: [suspend](screenshots/stage-2b/suspend.jpg) · [settings](screenshots/stage-2b/settings.jpg) · [report an agent](screenshots/stage-2b/report.jpg) · [phone size](screenshots/stage-2b/phone.jpg)
 
-**Known limits.** The rules read English only, so other scripts go to a person. A six-digit code said with no other words can be kept, because it looks like a postal code. Speech providers will still hear what a caller says.
+**Known limits.** The job scan reads English only, so a job in another script goes to a person. A six-digit code said with no other words can be kept, because it looks like a postal code. Speech providers will still hear what a caller says.
 
 ### Stage 3A: preview calls
 
@@ -162,7 +163,7 @@ Measured on 25 December 2026 with the free services. The callers were computer v
 - The comparison stopped at our own daily limit, so it is **not complete**. It has to be run again.
 - `gemini-helium` and `gemini-3.6-flash` are refused. On the free tier they took 14 to 27 seconds to answer.
 
-**The ten test calls.** All ten ended the right way after fixes: seven bookings, two messages, and one caller who only asked questions. "Always honest" and "Side questions" below came after these calls, so they are tested with a script only. "Indian names" was tested on single sentences, not in whole calls. Listen and score with `python3 run.py test-calls`. The list is in [TEN_TEST_CALLS.md](TEN_TEST_CALLS.md).
+**The ten test calls.** All ten ended the right way after fixes: seven bookings, two messages, and one caller who only asked questions. "Always honest" and "Side questions" below came after these calls, so they are tested with a script only. Listen and score with `python3 run.py test-calls`. The list is in [TEN_TEST_CALLS.md](TEN_TEST_CALLS.md).
 
 | Added | What it does | Where |
 |---|---|---|
@@ -171,7 +172,6 @@ Measured on 25 December 2026 with the free services. The callers were computer v
 | **Always honest** | "Are you a real person?" is answered by code. If the AI ever says it is human, that sentence is replaced | `server/app/listening.py`, `server/app/guard.py` |
 | **Side questions** | "How much is it?" in the middle of a booking is answered, then the same booking is read back again | `server/app/engine.py` |
 | **Goodbyes** | Answered at once. If a booking was never saved, the agent says so | `server/app/engine.py` |
-| **Indian names** | The listener is told 40 common names. Names on the list were right 11 times in 21 instead of 5 | `server/app/speech.py` |
 | **A sound bug found and fixed** | On speakers set to 44,100 samples a second, the agent could go silent for the rest of a call. Tests now cover both common rates, and a caller is told if the sound ever stops | `web/src/call/sound.ts`, `web/src/call/call.ts` |
 | **Talk to it yourself** | A call without signing in, at `/demo`. **Switched off**, and the page does not exist until it is on. Nothing a visitor says is kept | `web/src/call/Demo.tsx`, `PUBLIC_DEMO` |
 
@@ -179,17 +179,73 @@ Measured on 25 December 2026 with the free services. The callers were computer v
 
 **Known limits**
 
-- **Names are the weakest part.** Even with the list, about half were misheard, and one caller called Iyer was saved as "Air". The agent reads each name back, but the caller has to notice.
+- **Names are the weakest part.** About half were misheard in these calls, and one caller called Iyer was saved as "Air". The agent reads each name back, and a caller can now spell it.
 - The temporary voice may say "Harpreet Dhillon" and "Zubair Sheikh" badly. A person has to listen.
-- No real person has talked to it yet with a microphone and speakers.
+- Aayush has talked to Maya and said it works well, apart from the name, which is now fixed.
+
+### Stage 4: hiring and safety checks
+
+| Added | What it does | Where |
+|---|---|---|
+| **Hiring flow** | Eight steps: role, job, knowledge, limits, voice, checks, number, go live. Every step is saved, so you can leave and come back | `web/src/owner/hire/` |
+| **Saying the job aloud** | Shows the words as you speak, so you can correct them. English only | `server/app/dictation.py` |
+| **ID card** | Fills in from what you enter, and turns over once the server confirms the agent is live | `web/src/owner/hire/IdCard.tsx` |
+| **Required checks** | Test callers talk to the agent through the real engine. Every check must pass three times out of three. An AI that misbehaves on purpose is used to test the rules our code keeps | `server/app/checker.py` |
+| **Phone numbers** | Shows free numbers and how to forward an existing one. An agent that failed a check cannot be connected | `server/app/numbers.py` |
+
+![Choosing languages and a voice](screenshots/stages-4-to-7/hiring-voice-and-languages.jpg)
+
+More pictures: [safety checks](screenshots/stages-4-to-7/hiring-safety-checks.jpg) · [live](screenshots/stages-4-to-7/hiring-live.jpg) · [phone size](screenshots/stages-4-to-7/phone.jpg). These were taken in practice mode, so the check results and the number are made up.
+
+### Stage 5: Twilio
+
+| Added | What it does | Where |
+|---|---|---|
+| **Setup command** | Checks the account, balance, numbers and permission to call India, sets the addresses on the number you choose, and lists what is missing. It never buys anything | `python3 run.py twilio` |
+| **Phone calls** | Conversation Relay with the same engine, gate and records. Signed requests, interruptions, keypad, reconnecting, a time limit, minutes and cost | `server/app/phone.py` |
+| **Browser calls through Twilio** | Twilio's Voice SDK. The call screen switches to it by itself once Twilio is connected | `web/src/call/` |
+| **Handover** | Calls a person, tells them what it is about, and takes a message if nobody answers | `server/app/phone.py` |
+| **Checking the handover number** | Twilio rings the number and reads out a code, and the owner types it in | `server/app/verify.py` |
+| **Eight voices, each with a backup** | One settings file. Their samples have to wait for Twilio | `server/app/voices.json` |
+
+### Stage 6: the owner's pages
+
+Home, Calls, one call with the agent's reasons, "Needs you", Numbers, Usage (calls and minutes only), and **Leo**, the second agent. Leo looks up orders and never gives refunds.
+
+![The owner's home page](screenshots/stages-4-to-7/home.jpg)
+
+More pictures: [calls](screenshots/stages-4-to-7/calls.jpg)
+
+### Stage 7: the admin's pages
+
+Calls with timings, interruptions, blocked actions and cost; Numbers; Usage and cost per business; **Make a test call**; and the MIT licence. Reading a conversation needs a written reason, and that is kept in History.
+
+![Admin System page](screenshots/stages-4-to-7/admin-system.jpg)
+
+More pictures: [usage and cost](screenshots/stages-4-to-7/admin-usage.jpg) · [one call](screenshots/stages-4-to-7/admin-one-call.jpg)
+
+### Languages
+
+| Added | What it does | Where |
+|---|---|---|
+| **English, Hindi and Marathi** | The owner ticks the languages. The agent answers in the first one and follows the caller when they switch | `server/app/languages.py` |
+| **Exact words by hand** | Read-backs, refusals, warnings, times and prices are written by us in each language. The AI writes only the small talk | `server/app/languages.py` |
+| **Safety check for each language** | An agent that speaks Hindi has to keep the rules in Hindi too | `server/app/checker.py` |
+| **Matching the caller's speed** | Slower with a slow caller, quicker with a quick one | `server/app/live.py` |
+| **Names** | "Aayush" was heard as "Aishwarya" because a list of common names pulled the listener towards itself. The list is gone. A caller can also spell a name, letter by letter | `server/app/speech.py` |
+
+Four full calls were made on the free services, with computer voices as the callers:
+
+| Call | Result | Wait for each answer |
+|---|---|---|
+| Hindi booking, with a change of time | Saved correctly | 1.1 to 3.4 s |
+| Marathi booking | Saved correctly | Typically 3.9 s, before the last speed fix |
+| English, then Hindi | Right answers. A spoken one-time code was refused and not kept | 1.1 to 4.2 s |
+| English booking for "Aayush" | Saved. Heard as "Ayush" | 0.4 to 1.7 s |
 
 #### The 16 problems from section 3
 
-| Problems | Now |
-|---|---|
-| 1, 2, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16 | **Fixed on the server, with tests.** The owner sees 1, 2, 6, 7, 10, 11, 12 and 15 on screen in stages 4 and 6 |
-| 3. No way to add a phone number | **Partly.** The rules work, so two businesses cannot take the same number. The screen comes in stage 4 |
-| 8. Crooked Agents list, 9. Circuit visuals | **Old screens removed** in stage 1. A simple Agents page came with stage 3A, and the full one comes in stage 6 |
+All 16 are fixed, with tests, on the server and on screen.
 
 ---
 
@@ -197,18 +253,22 @@ Measured on 25 December 2026 with the free services. The callers were computer v
 
 | What | When |
 |---|---|
-| Animations for hiring, safety checks and going live | With their screens, in stage 4 |
+| **No real call through Twilio.** Phone calls, browser calls through Twilio, handover, number checks and both India tests have only met a stand-in | The day credits arrive |
+| **Replies are slower than the 1.5 second target.** Most of the wait is the free AI. Hindi and Marathi are slower than English | Measured again with Conversation Relay |
+| **No Hindi or Marathi speaker has tried it,** and Twilio's documentation does not say how well it hears Marathi | Before showing it to judges |
+| The safety checks have not been run with the real free AI, only in tests | When the daily limit allows |
+| The comparison of the two free Gemini models is not complete | When the daily limit starts again |
+| The ten test calls have no scores yet | Aayush |
+| The eight final voices have no samples yet, and nobody has listened to them | When Twilio is connected |
+| Saying the job aloud works in English only | Later |
+| Leo has no script in practice mode, so he can only be tried with the free keys | Later |
+| A six-digit code said with no other words can be kept, because it looks like a postal code | Later |
 | The hero demo call is silent, with captions only | When the final voices are ready |
 | "Talk to it yourself" is switched off, and the landing page has no button for it | After Twilio, in January |
-| No "Hire" button, because hiring does not work yet | Stage 4 |
-| The landing page describes features that later stages build | Stages 2 to 7 |
-| Not tested in the real Safari or on a real phone. Playwright's Firefox and WebKit work | Before we submit |
-| **Replies are slower than the 1.5 second target.** Typical is 1.91 seconds | Measured again with Conversation Relay in stage 5 |
-| The comparison of the two free Gemini models is not complete | When the daily limit starts again |
-| **No real person has been on a call yet.** The callers so far were computer voices | Aayush's scoring |
-| No Twilio account has been used | Stage 5 |
-| Transfer numbers cannot be verified, so every transfer becomes a message | Stage 5 |
+| Animations for hiring, safety checks and going live are simple | Sanskar's animation pass |
+| Not tested in the real Safari, in Firefox or on a real phone | Before we submit |
 | Two-step sign-in has not been tried with a real phone app, and hosting rules have not been tried on a real host | Before we host |
+| Backups are on the same disk as the database | Before we host |
 
 ---
 
@@ -226,6 +286,6 @@ Earlier research is not on this branch. It is kept under the tag [`research-arch
 ## Working together
 
 - `main` stays clean. Work on a branch and open a pull request.
-- Aayush's work is on `orvia`. Start yours from the latest version of it, or from `main` once it is merged.
+- The newest work is on `stages-4-to-7`. Start yours from it, or from `main` once it is merged.
 - Never commit keys. They go in a local `.env` file, which Git ignores. [`.env.example`](../.env.example) explains each one.
 - Before opening a pull request, run `python3 run.py test`. It runs everything and takes a few minutes, because the call tests listen in real time.

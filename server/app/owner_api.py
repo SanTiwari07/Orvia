@@ -286,7 +286,7 @@ def usage(owner: Owner, db: Db, now: Now) -> dict:
     rows = db.execute(f"SELECT agent, count(*) AS calls, sum(coalesce(seconds, 0)) AS seconds FROM ({CALLS} AND c.started_at >= ?) GROUP BY agent ORDER BY calls DESC",
                       (owner["business_id"], month_start(now, _business(db, owner)["timezone"]))).fetchall()
     minutes = lambda seconds: math.ceil(seconds / 60)
-    return {"calls": sum(r["calls"] for r in rows), "minutes": minutes(sum(r["seconds"] for r in rows)), "agents": [{"name": r["agent"], "calls": r["calls"], "minutes": minutes(r["seconds"])} for r in rows],
+    return {"calls": sum(r["calls"] for r in rows), "minutes": sum(minutes(r["seconds"]) for r in rows), "agents": [{"name": r["agent"], "calls": r["calls"], "minutes": minutes(r["seconds"])} for r in rows],
             "weeks": [{"starts": day, "calls": calls, "minutes": minutes(seconds)} for day, calls, seconds in _weeks(db, owner, now)]}
 
 

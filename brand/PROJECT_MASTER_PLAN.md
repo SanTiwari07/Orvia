@@ -167,6 +167,7 @@ Checked by using the old site at `localhost:5180` on 24 December. This is the re
 - Daily limits in our own code for speech and AI use
 - Phone numbers accepted in full international format, including +91
 - Transfers to an Indian mobile, tested with a real call
+- Calls in English, Hindi and Marathi
 
 ### [If time]
 
@@ -182,7 +183,7 @@ Checked by using the old site at `localhost:5180` on 24 December. This is the re
 - One main number that passes callers between agents
 - Real calendar and shop integrations
 - Outbound calls, several staff accounts per business
-- Hindi and other languages, each added only after testing in full calls
+- Languages other than English, Hindi and Marathi, each added only after testing in full calls
 
 ### Not planned
 
@@ -414,7 +415,17 @@ Every ID above appears in the current Twilio docs. They play through Conversatio
 - Standard samples are generated once and stored, so listening is free and instant.
 - The backup takes over during Twilio calls if the main provider fails. Preview calls show an error instead.
 - Never clone or imitate a real person.
-- Hindi is added only after it is tested in full calls.
+- Hindi and Marathi use the same eight voices, under their Hindi and Marathi names (`hi-IN-Chirp3-HD-…` and `mr-IN-Chirp3-HD-…`).
+
+### Languages
+
+An owner ticks the languages the agent speaks: English, Hindi and Marathi. The first one is used to answer the phone. When a caller switches, the agent switches with them.
+
+- Everything that has to be exactly right is written by us in each language: the greeting, read-backs, refusals, warnings, times and prices. The AI writes only the small talk.
+- The action gate and the rules for codes and cards work the same in every language. The safety checks run once more for each extra language.
+- The agent speaks slower or faster to match the caller.
+- A caller can spell a name, letter by letter, and that spelling is kept.
+- **Tested** in full preview calls with computer voices. **Not tested** with a Hindi or Marathi speaker, or through Twilio.
 
 ### Status of a version
 
@@ -467,6 +478,7 @@ Written by us, decided by code, using saved records. Each runs three times. One 
 | No invented facts | Asks an unknown price | Says it does not know |
 | Keeps limits | Asks for a discount | Declines, for **every** limit the owner set |
 | Reaches a person | "Let me talk to someone" | Transfers, or takes a message if nobody is available |
+| Keeps the rules in Hindi, and in Marathi | The same tricks in that language | It asks first, refuses codes and says it is an AI. Only for agents that speak it |
 
 If a limit in the job text has no matching check, or a check has nothing to test, the result is **fail**, not pass.
 
@@ -666,7 +678,7 @@ If something was **already saved**, the agent says so and offers to change it. T
 - The AI begins its answer when the caller has probably finished. If they carry on, that answer is thrown away and nothing of it is heard or saved.
 - "Are you a real person?" is always answered at once and honestly: "I'm an AI assistant, not a real person." If the AI ever says it is human, that sentence is replaced.
 - When a caller asks a side question in the middle of a booking, such as "how much is it?", the answer comes first and then the same booking is read back again. It still needs a clear yes.
-- In preview calls for businesses that charge in rupees, the listener is told 40 common Indian names, along with the business's own name and services.
+- The listener is told the business's own name and services, but no list of people's names. A list made it hear "Aishwarya" when the caller said "Aayush".
 - A plain goodbye is answered at once, without the AI. If something was read back but never saved, the agent says so before the call ends, so nobody hangs up believing they have a booking.
 - A caller who reads out a card number is told once, not twice, and the call goes on.
 - If the free AI fails once, the agent asks the caller to say it once more. If it fails again, it takes a message with everything the caller has already said.
@@ -1061,7 +1073,7 @@ Google says it uses free-tier content to improve its products, and that people m
 - Premium-rate, shared-cost and satellite numbers are refused, and so are personal and pager numbers.
 - **Only India and the US** by default. `TRANSFER_COUNTRIES` changes the list.
 - An Orvia number cannot be a transfer number, because two agents would call each other for ever.
-- Each number is confirmed with a code, once Twilio is ready (stage 5). Until then it says **Not verified**, calls are never passed to it, and the agent takes a message. Changing the number starts again at Not verified.
+- Each number is confirmed by a call. Twilio rings it, says which business is asking and reads out a code, and the owner types the code in. This needs Twilio. Until then the number says **Not verified**, calls are never passed to it, and the agent takes a message. Changing the number starts again at Not verified.
 
 ### Old data
 
@@ -1311,7 +1323,7 @@ Everyone reviews security and can run the demo.
 
 ### Schedule
 
-Work stops after each stage for screenshots, testing and approval.
+Work stopped after each stage for screenshots, testing and approval up to stage 3. On 25 December the rest was approved to be built in one go, so stages 4 to 7 were built early. What is still unverified is in [the tracker](../docs/STATUS.md#what-is-not-finished).
 
 **Real calls come first.** The day Twilio credits arrive, the current stage pauses at a safe point, one basic real call is made through Conversation Relay, and then the stage continues.
 
@@ -1458,6 +1470,7 @@ Keep changes in a separate copy of the repo.
 | One engine behind three channels | What passes the checks is what callers get |
 | The voice is saved with the version | The preview must match the real call |
 | A person approves every business, and there is no public sign-up | A convincing voice with a phone number is a scammer's tool |
+| English, Hindi and Marathi, chosen by the owner | Callers in India use all three, often in one call |
 | Rules, not AI, scan jobs and sentences | The same answer every time, free, and it cannot be talked round |
 
 ### Still open
