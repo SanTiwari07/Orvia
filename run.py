@@ -7,7 +7,7 @@
   python3 run.py demo             Add the demo salon, with logins for this computer
   python3 run.py owner            Add a business and its owner
   python3 run.py admin            Add someone to the platform team
-  python3 run.py judge            Add a hackathon judge, with a demo salon of their own
+  python3 run.py judge            Add a guest login for a reviewer, with a demo salon of their own
   python3 run.py password         Change someone's password
   python3 run.py two-step         Link an admin's authenticator app, for a new phone for example
   python3 run.py demo-code        Show the demo admin's six-digit code. Only on this computer
