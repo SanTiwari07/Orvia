@@ -92,7 +92,7 @@ export class Call {
     const microphone = new AudioWorkletNode(ctx, 'microphone', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
     source.connect(mic);
     source.connect(microphone);
-    microphone.port.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => { if (this.state.phase === 'talking' && this.ws?.readyState === WebSocket.OPEN) this.ws.send(data); };
+    microphone.port.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => { if (this.state.phase === 'talking' && this.ws?.readyState === WebSocket.OPEN) this.ws.send(this.state.muted ? new ArrayBuffer(data.byteLength) : data); }; // nothing said just before Mute slips out after it
     stream.getAudioTracks()[0]!.addEventListener('ended', () => this.set({ notice: 'Your microphone was disconnected. Reconnect it, then call again.' }));
 
     this.speaker = new AudioWorkletNode(ctx, 'speaker', { numberOfInputs: 0, outputChannelCount: [1] });
