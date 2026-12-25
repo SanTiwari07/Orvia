@@ -32,8 +32,8 @@ class Desk:
         self.calls = self.app.state.live
         self.calls.make_model = lambda *_: ScriptedModel([["We open at ten."]] * 5)
         self.words = []  # what each listener was told to expect
-        self.calls.make_ears = lambda words: self.words.append(words) or self.ears.append(Ears()) or self.ears[-1]
-        self.calls.make_voice = lambda: self.voices.append(Voice()) or self.voices[-1]
+        self.calls.make_ears = lambda words, languages: self.words.append(words) or self.ears.append(Ears()) or self.ears[-1]
+        self.calls.make_voice = lambda language: self.voices.append(Voice()) or self.voices[-1]
         self.agent = {}
         for who, demo in (("asha", True), ("omar", False), ("ravi", True)):
             business = accounts.add_business(db, f"{who} Salon", clock(), is_demo=demo)
@@ -117,7 +117,7 @@ def wait(ready):
 def test_a_signed_in_demo_owner_can_talk_and_the_call_is_kept(desk):
     c = desk.client("asha")
     room = c.get("/api/preview").json()
-    assert room == {"open": True, "why": "", "practice": False, "voice": "Temporary voice"}
+    assert room == {"open": True, "why": "", "practice": False, "voice": "Temporary voice", "twilio": False, "dictation": True}
     with talking(c, desk.ask(c).json()["pass"]) as ws:
         assert until(ws, "ready")["agent"] == "Maya"
         assert until(ws, "say")["text"].startswith("Hi, this is Maya, the AI assistant at asha Salon")
@@ -183,21 +183,15 @@ def test_a_reached_limit_is_said_politely(desk):
 
 def test_the_listener_is_told_the_names_and_services_of_this_business_only(desk):
     works(desk.client("asha"), desk.ask(desk.client("asha")).json()["pass"])
-    assert desk.words[0][:3] == ["asha Salon", "Maya", "Haircut"]
-    assert set(desk.words[0][3:]) == set(speech.INDIAN_NAMES)  # the same list for everyone, so no business hears about another's callers
-
-
-def test_common_indian_names_are_only_for_businesses_that_charge_in_rupees(desk):
-    with desk.db:
-        desk.db.execute("UPDATE businesses SET currency = 'USD'")
-    works(desk.client("asha"), desk.ask(desk.client("asha")).json()["pass"])
-    assert desk.words == [["asha Salon", "Maya", "Haircut"]]
+    assert desk.words == [["asha Salon", "Maya", "Haircut"]]  # and no list of common names, which turned Aayush into Aishwarya
 
 
 @pytest.mark.parametrize("place, address", [("india", "wss://api.in.deepgram.com/v2/"), ("us", "wss://api.deepgram.com/v2/")])
 def test_sound_goes_to_the_chosen_deepgram_address(settings, clock, place, address):
     calls = live_api.LiveCalls(settings.model_copy(update={"deepgram_place": place}), clock)
-    assert (calls.make_ears([])._address, calls.make_voice()._address) == (address + "listen", address + "speak")
+    for languages in (["en"], ["en", "hi"]):
+        assert (calls.make_ears([], languages)._address, calls.make_voice()._address) == (address + "listen", address + "speak")
+    assert calls.make_ears([], ["en", "hi", "mr"])._address == "wss://api.deepgram.com/v2/listen"  # the only place with Marathi
 
 
 def test_the_line_to_the_ai_is_opened_while_the_call_rings_and_a_failure_there_is_harmless(desk):
@@ -215,7 +209,7 @@ def test_the_line_to_the_ai_is_opened_while_the_call_rings_and_a_failure_there_i
 def test_a_refused_speech_service_ends_the_call_and_rests_it(desk):
     broken = Ears()
     broken.refuse = 402
-    desk.calls.make_ears = lambda _: broken
+    desk.calls.make_ears = lambda *_: broken
     c = desk.client("asha")
     with talking(c, desk.ask(c).json()["pass"]) as ws:
         ended = until(ws, "ended")
@@ -280,7 +274,7 @@ def test_preview_calls_work_only_on_this_computer(desk, change):
     c.cookies = cookies
     for name, value in cookies.items():
         headers["cookie"] = f"{name}={value}"
-    assert c.post("/api/preview", json={"agent": desk.agent["asha"]}, headers=headers).status_code in (401, 403)
+    assert c.post("/api/preview", json={"agent": desk.agent["asha"]}, headers=headers).status_code in ((404,) if change == "through a tunnel" else (401, 403))
     assert refused(c, {"type": "start", "pass": token}, **headers, origin=str(c.base_url).rstrip("/"))
     assert not desk.db.execute("SELECT 1 FROM calls").fetchone()
     desk.settings.public_url = HOME
@@ -412,7 +406,7 @@ def test_a_fault_inside_the_call_is_not_described_to_the_browser(desk):
         async def say(self, text):
             raise RuntimeError("dg-secret-key at /Users/someone")
 
-    desk.calls.make_voice = Broken
+    desk.calls.make_voice = lambda _: Broken()
     c = desk.client("asha")
     with talking(c, desk.ask(c).json()["pass"]) as ws:
         ended = until(ws, "ended")

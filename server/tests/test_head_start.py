@@ -174,3 +174,14 @@ async def test_an_early_answer_does_not_outlive_the_call(phone):  # noqa: F811
     await p.end()
     await settle()
     assert stopped == [True]
+
+
+async def test_the_head_start_also_works_when_the_language_changes(early):
+    call = early([["हाँ, दस बजे से।"], ["Sure."], ["ठीक है।"]])
+    call.talk.expect("क्या आप कल खुले हैं")
+    await settle()
+    assert call.talk.ctx.lang == "en"  # nothing is decided yet
+    assert await call.say("क्या आप कल खुले हैं?") == "हाँ, दस बजे से।" and len(call.talk.model.seen) == 1
+    call.talk.expect("Can we speak English")
+    await settle()
+    assert await call.say("अच्छा, कल आता हूँ") == "ठीक है।"  # they said something else in the end

@@ -1,6 +1,6 @@
 import {
-  BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, DynamicDrawUsage, ExtrudeGeometry, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
-  NeutralToneMapping, VSMShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, Shape, SphereGeometry, TorusGeometry, WebGLRenderer,
+  BackSide, DoubleSide, BufferAttribute, BufferGeometry, AdditiveBlending, Color, DirectionalLight, DynamicDrawUsage, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  NeutralToneMapping, VSMShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry, TorusGeometry, WebGLRenderer,
 } from 'three';
 import { makeBackdrop } from './backdrop';
 import { ask, ASK_STAR, clamp, ease, gated, logo, LOGO_STAR, makeBend, mix, readBend, trail, turn, unroll, wave, type Box, type Point } from './shapes';
@@ -11,7 +11,7 @@ import { makeWords } from './words';
 
 const TALL = 10; // the screen is always this many units high
 const FOV = 26;
-const AROUND = 16;
+const AROUND = 28;
 /** The outline of the ribbon's cut edge. Worked out once, because every point of the ribbon uses it on every frame. */
 const EDGE = Array.from({ length: AROUND + 1 }, (_, j) => {
   const w = (j / AROUND) * Math.PI * 2, cw = Math.cos(w), sw = Math.sin(w);
@@ -35,12 +35,16 @@ function inkAt(s: number, out: Color) {
   return out.copy(from).lerp(to, (s - a) / (b - a));
 }
 
-/** Large white lamps in a pale room. They give the ribbon its long, soft highlights. */
+/** Large soft lamps in a pale room. They fade out towards their edges, so a highlight never has a hard corner. */
 function studio(renderer: WebGLRenderer) {
   const room = new Scene();
   room.add(new Mesh(new SphereGeometry(20, 32, 16), new MeshBasicMaterial({ color: '#b9c3f5', side: BackSide })));
   const lamp = (w: number, h: number, x: number, y: number, z: number, power: number, tint = '#ffffff') => {
-    const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(tint).multiplyScalar(power) }));
+    const m = new Mesh(new PlaneGeometry(w * 1.5, h * 1.5), new ShaderMaterial({
+      uniforms: { uTint: { value: new Color(tint).multiplyScalar(power) } }, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+      vertexShader: 'varying vec2 at; void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec2 at; uniform vec3 uTint; void main() { vec2 q = at * at; float d = sqrt(sqrt(q.x * q.x + q.y * q.y)); float f = 1.0 - smoothstep(0.25, 1.0, d); gl_FragColor = vec4(uTint * f, f); }',
+    }));
     m.position.set(x, y, z);
     m.lookAt(0, 0, 0);
     room.add(m);
@@ -49,20 +53,41 @@ function studio(renderer: WebGLRenderer) {
   lamp(3, 14, -13, 1, 5, 4.5, '#dfe6ff');
   lamp(2.4, 12, 13, 2, 6, 5, '#e6dcff');
   lamp(16, 4, 0, -12, 4, 1.4, '#8f7bff');
+  lamp(26, 26, 0, 0, -13, 2.2, '#cdd2ff'); // from behind, so the outline is light and not a dark line
   const maker = new PMREMGenerator(renderer);
-  const map = maker.fromScene(room, 0.03).texture;
+  const map = maker.fromScene(room, 0.02, 0.1, 100, { size: 512 }).texture;
   maker.dispose();
   room.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); o.material.dispose(); } });
   return map;
 }
 
+/** A star with full, rounded faces that catch the light. It is thickest in the middle and thin at its points. */
 function starGeometry() {
-  const s = new Shape();
-  const k = 0.13;
-  s.moveTo(0, 1);
-  s.quadraticCurveTo(k, k, 1, 0); s.quadraticCurveTo(k, -k, 0, -1); s.quadraticCurveTo(-k, -k, -1, 0); s.quadraticCurveTo(-k, k, 0, 1);
-  const g = new ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.05, bevelSegments: 6, curveSegments: 24 });
-  g.center();
+  const OUT = 30, AROUND = 192;
+  // Above zero inside the star, 1 in the middle and 0 on its outline. It has no creases, so neither has the star.
+  const inside = (x: number, y: number) => (1 - x * x - y * y) ** 3 - 46 * x * x * y * y;
+  const edge = Array.from({ length: AROUND }, (_, i): [number, number] => {
+    const w = (i / AROUND) * Math.PI * 2, x = Math.sin(w), y = Math.cos(w);
+    let near = 0, far = 1;
+    for (let k = 0; k < 40; k++) { const mid = (near + far) / 2; if (inside(x * mid, y * mid) > 0) near = mid; else far = mid; }
+    return [x * near, y * near];
+  });
+  const n = edge.length, at: number[] = [], index: number[] = [];
+  for (const side of [1, -1]) {
+    const first = at.length / 3;
+    for (let r = 0; r <= OUT; r++) {
+      const t = Math.sin((r / OUT) * Math.PI / 2); // closer together at the edge, where it curves most
+      for (const [x, y] of edge) at.push(x * t, y * t, r === OUT ? 0 : side * 0.3 * Math.sqrt(Math.max(0, inside(x * t, y * t))));
+    }
+    for (let r = 0; r < OUT; r++) for (let i = 0; i < n; i++) {
+      const a = first + r * n + i, b = first + r * n + ((i + 1) % n), c = a + n, d = b + n;
+      if (side > 0) index.push(a, c, b, b, c, d); else index.push(a, b, c, b, d, c);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
   return g;
 }
 
@@ -90,9 +115,9 @@ export function startRibbon(canvas: HTMLCanvasElement, onReady: () => void, onFa
   const sun = new DirectionalLight('#ffffff', 1.5);
   sun.position.set(-3, 7, 14);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(512);
-  sun.shadow.radius = small ? 9 : 7;
-  sun.shadow.blurSamples = 10;
+  sun.shadow.mapSize.setScalar(small ? 512 : 1024);
+  sun.shadow.radius = small ? 9 : 16;
+  sun.shadow.blurSamples = small ? 10 : 18;
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.04;
   scene.add(sun);
@@ -106,7 +131,7 @@ export function startRibbon(canvas: HTMLCanvasElement, onReady: () => void, onFa
   scene.add(floor);
 
   // The ribbon
-  const ALONG = small ? 200 : 300;
+  const ALONG = small ? 240 : 420;
   const count = (ALONG + 1) * (AROUND + 1);
   const spots = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
@@ -143,7 +168,7 @@ export function startRibbon(canvas: HTMLCanvasElement, onReady: () => void, onFa
   const stops = [...document.querySelectorAll<HTMLElement>('[data-ribbon="stop"]')];
 
   let W = 1, H = 1, wide = 1;
-  const sharpness = makeSharpness(Math.min(devicePixelRatio, small ? 1.75 : 1.5));
+  const sharpness = makeSharpness(Math.min(devicePixelRatio, 2));
   const resize = () => {
     W = canvas.clientWidth; H = canvas.clientHeight;
     if (!W || !H) return;

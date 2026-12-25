@@ -46,6 +46,12 @@ export function makeWords(tall: number) {
       material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.fragmentShader = shader.fragmentShader
+          // Seen exactly from its edge, the clear coat covers the colour but has nothing to show, which left a line of black dots.
+          .replace('#include <clearcoat_normal_fragment_begin>', /* glsl */ `#include <clearcoat_normal_fragment_begin>
+            #ifdef USE_CLEARCOAT
+              vec3 toEye = normalize(vViewPosition);
+              clearcoatNormal = normalize(clearcoatNormal + toEye * max(0.0, 0.3 - dot(clearcoatNormal, toEye)));
+            #endif`)
           .replace('void main() {', /* glsl */ `
             uniform vec4 uWords[${MOST}]; uniform int uWordCount; uniform vec2 uWordView;
             float clearOfWords() {

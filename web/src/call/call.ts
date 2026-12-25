@@ -20,7 +20,7 @@ export interface CallState {
 }
 /** Where to ask for a call, and with which agent. */
 export interface Line { path: '/preview' | '/demo'; body?: { agent: number } }
-const START: CallState = { phase: 'before', trouble: null, words: opening, heard: '', speaking: false, muted: false, startedAt: 0, notice: '', ended: null };
+export const START: CallState = { phase: 'before', trouble: null, words: opening, heard: '', speaking: false, muted: false, startedAt: 0, notice: '', ended: null };
 
 const BACK_WITHIN = 14_000; // the server keeps a lost call for 15 seconds
 const TRY_EVERY = 1_500;
@@ -30,25 +30,46 @@ const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 export const supported = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia && 'AudioWorkletNode' in window;
 
-function troubleWith(e: unknown): Trouble {
+export function troubleWith(e: unknown): Trouble {
   const name = e instanceof DOMException ? e.name : '';
   return name === 'NotAllowedError' ? 'refused' : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'missing' : name === 'NotReadableError' || name === 'AbortError' ? 'busy' : 'unsupported';
 }
 
+/** What the call screen needs from a call, whichever way the sound travels. */
+export interface Talk {
+  watch: (f: () => void) => () => void;
+  read: () => CallState;
+  start: () => Promise<void>;
+  mute: (on: boolean) => void;
+  press: (digit: string) => void;
+  end: () => void;
+  close: () => void;
+  level: (bar: number, bars: number) => number;
+}
+
+interface Hearing { voice: AnalyserNode; mic: AnalyserNode; bins: Uint8Array<ArrayBuffer> }
+/** The height of one bar, from the real sound: the agent's while it speaks, otherwise the caller's. */
+export function loudness(hearing: Hearing | undefined, { phase, speaking, muted }: CallState, bar: number, bars: number) {
+  if (!hearing || phase !== 'talking' || (!speaking && muted)) return 0;
+  if (bar === 0) hearing[speaking ? 'voice' : 'mic'].getByteFrequencyData(hearing.bins);
+  const out = Math.abs(bar - (bars - 1) / 2) / ((bars - 1) / 2);
+  const loud = hearing.bins[2 + Math.round(out ** 1.3 * 40)]! / 255;
+  return loud ** 1.3 * (1 - 0.4 * out) * (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.5 : 1);
+}
+
 /** One call from this browser: microphone, connection, speaker and words. It keeps no sound. */
-export class Call {
+export class Call implements Talk {
   state = START;
   private readonly watchers = new Set<() => void>();
   private ctx?: AudioContext;
   private stream?: MediaStream;
   private speaker?: AudioWorkletNode;
-  private hearing?: { voice: AnalyserNode; mic: AnalyserNode; bins: Uint8Array<ArrayBuffer> };
+  private hearing?: Hearing;
   private ring?: () => void;
   private ws?: WebSocket;
   private id = '';
   private closed = false;
   private told = 0; // when the server last heard how much was played
-  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(private readonly line: Line) {}
 
@@ -201,21 +222,11 @@ export class Call {
     this.id = '';
   }
 
-  // The waveform -----------------------------------------------------------------------------------
-
-  /** The height of one bar, from the real sound: the agent's while it speaks, otherwise the caller's. */
-  level = (bar: number, bars: number) => {
-    const { phase, speaking, muted } = this.state;
-    if (!this.hearing || phase !== 'talking' || (!speaking && muted)) return 0;
-    if (bar === 0) this.hearing[speaking ? 'voice' : 'mic'].getByteFrequencyData(this.hearing.bins);
-    const out = Math.abs(bar - (bars - 1) / 2) / ((bars - 1) / 2);
-    const loud = this.hearing.bins[2 + Math.round(out ** 1.3 * 40)]! / 255;
-    return loud ** 1.3 * (1 - 0.4 * out) * (this.calm ? 0.5 : 1);
-  };
+  level = (bar: number, bars: number) => loudness(this.hearing, this.state, bar, bars);
 }
 
 /** A quiet ring until the returned function is called. */
-function ringing(ctx: AudioContext) {
+export function ringing(ctx: AudioContext) {
   const loud = new GainNode(ctx, { gain: 0 });
   loud.connect(ctx.destination);
   const tones = [400, 450].map((frequency) => { const o = new OscillatorNode(ctx, { frequency }); o.connect(loud); o.start(); return o; });

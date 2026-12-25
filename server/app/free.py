@@ -20,8 +20,8 @@ SLOW_FROM = 0.8  # of any limit
 LONGEST_WAIT = 5.0  # seconds, because a caller is listening
 CREDIT_FROM = 0.9
 
-# Millionths of a dollar, from Deepgram's price list on 25 December 2026: $0.0065 a minute heard, $0.0013 more for the business's own words, $0.045 for 1,000 characters spoken.
-LISTEN_SECOND, VOICE_CHARACTER = (6500 + 1300) / 60, 45
+# Millionths of a dollar, from Deepgram's price list on 25 December 2026: $0.0078 a minute heard in several languages ($0.0065 in English only, counted the same here), $0.0013 more for the business's own words, $0.045 for 1,000 characters spoken.
+LISTEN_SECOND, VOICE_CHARACTER = (7800 + 1300) / 60, 45
 
 
 class NothingLeft(ModelDown):

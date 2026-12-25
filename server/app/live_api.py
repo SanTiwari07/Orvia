@@ -23,14 +23,14 @@ from pydantic import BaseModel, ConfigDict
 from starlette.requests import HTTPConnection
 from starlette.websockets import WebSocketDisconnect
 
-from . import accounts, agents, calls, db as database, forget, free, limits, samples
+from . import accounts, agents, calls, db as database, forget, free, limits, samples, twilio
 from .db import stamp
 from .hosting import ONLY_THIS_COMPUTER
 from .live import LiveCall
 from .model import Model
 from .settings import Settings
-from .speech import HEAR_RATE, INDIAN_NAMES, PLACES, DeepgramEars, DeepgramVoice, SpeechDown
-from .web import COOKIE, Config, Db, Now, Owner, Problem
+from .speech import HEAR_RATE, PLACES, DeepgramEars, DeepgramVoice, SpeechDown, listener
+from .web import COOKIE, PASSED_ON, Config, Db, Now, Owner, Problem
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -60,7 +60,7 @@ def on_this_computer(connection: HTTPConnection, settings: Settings) -> bool:
         near = bool(connection.client) and ipaddress.ip_address(connection.client.host).is_loopback
     except ValueError:
         return False
-    passed_on = any(h in connection.headers for h in ("x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "forwarded", "via", "cf-connecting-ip"))
+    passed_on = any(h in connection.headers for h in PASSED_ON)
     return settings.is_local and near and name in ONLY_THIS_COMPUTER and not passed_on
 
 
@@ -100,23 +100,23 @@ def why_not(connection: HTTPConnection, settings: Settings, db: sqlite3.Connecti
 # The pass ----------------------------------------------------------------------------------------------
 
 
-def give_pass(db: sqlite3.Connection, person: Person, version_id: int, call_id: str | None, now: datetime) -> str:
+def give_pass(db: sqlite3.Connection, person: Person, version_id: int, call_id: str | None, now: datetime, purpose: str = "call") -> str:
     """Only its fingerprint is kept. Asking again makes the last one useless."""
     token = secrets.token_urlsafe(32)
     with database.transaction(db):
         db.execute("DELETE FROM call_passes WHERE user_id = ? OR visitor = ? OR expires_at <= ?", (person.user_id, person.visitor, stamp(now)))
-        db.execute("INSERT INTO call_passes (fingerprint, user_id, visitor, version_id, call_id, expires_at) VALUES (?, ?, ?, ?, ?, ?)", (accounts.fingerprint(token), person.user_id, person.visitor, version_id, call_id, stamp(now + PASS_LASTS)))
+        db.execute("INSERT INTO call_passes (fingerprint, user_id, visitor, version_id, call_id, expires_at, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)", (accounts.fingerprint(token), person.user_id, person.visitor, version_id, call_id, stamp(now + PASS_LASTS), purpose))
     return token
 
 
-def use_pass(db: sqlite3.Connection, people: list[Person], token: object, now: datetime) -> tuple[Person, sqlite3.Row] | None:
+def use_pass(db: sqlite3.Connection, people: list[Person], token: object, now: datetime, purpose: str = "call") -> tuple[Person, sqlite3.Row] | None:
     """Looking and removing are one step, so two connections can never use the same pass."""
     if not isinstance(token, str) or len(token) > 100 or not token.isascii():
         return None
     for person in people:
         row = db.execute("DELETE FROM call_passes WHERE fingerprint = ? AND (user_id = ? OR visitor = ?) RETURNING *", (accounts.fingerprint(token), person.user_id, person.visitor)).fetchone()
         if row:
-            return (person, row) if row["expires_at"] > stamp(now) else None
+            return (person, row) if row["expires_at"] > stamp(now) and row["purpose"] == purpose else None
     return None
 
 
@@ -141,11 +141,15 @@ class LiveCalls:
     def make_model(self, db: sqlite3.Connection, http: httpx2.AsyncClient) -> Model:
         return calls.make_model(self.settings, db, self.clock, http)
 
-    def make_ears(self, words: list[str]):
-        return DeepgramEars(self.settings.deepgram_api_key.get_secret_value(), f"{PLACES[self.settings.deepgram_place]}/v2/listen", words)
+    def make_ears(self, words: list[str], languages: list[str]):
+        return DeepgramEars(self.settings.deepgram_api_key.get_secret_value(), f"{listener(languages, self.settings.deepgram_place)[1]}/v2/listen", words, languages)
 
-    def make_voice(self):
-        return DeepgramVoice(self.settings.deepgram_api_key.get_secret_value(), f"{PLACES[self.settings.deepgram_place]}/v2/speak")
+    def make_writer(self, words: list[str]):
+        """Ears for an owner who speaks the job description."""
+        return self.make_ears(words, ["en"])
+
+    def make_voice(self, language: str = "en"):
+        return DeepgramVoice(self.settings.deepgram_api_key.get_secret_value(), f"{PLACES[self.settings.deepgram_place]}/v2/speak", language)
 
     def visitor(self, connection: HTTPConnection) -> str:
         """The same address gives the same mark, which is how one visitor's calls are counted."""
@@ -185,8 +189,8 @@ class LiveCalls:
             return free.speech_refused(db, status, self.clock()) if status in (402, 429) else str(SpeechDown())
 
         content = session.gate.ctx.content
-        words = [session.gate.ctx.business, content.name, *(s.name for s in content.services), *(INDIAN_NAMES if session.gate.ctx.currency == "INR" else ())]
-        live = LiveCall(session, lambda: self.make_ears(words), self.make_voice, allowed=lambda: person.visitor or accounts.who(db, "owner", cookie, self.clock()), refused=refused)
+        words = [session.gate.ctx.business, content.name, *(s.name for s in content.services)]
+        live = LiveCall(session, lambda: self.make_ears(words, content.languages), lambda: self.make_voice(session.gate.ctx.lang), allowed=lambda: person.visitor or accounts.who(db, "owner", cookie, self.clock()), refused=refused)
 
         async def warm() -> None:
             with contextlib.suppress(Exception):  # only a head start
@@ -402,7 +406,12 @@ def preview(owner: Owner, db: Db, config: Config, connection: HTTPConnection) ->
     """Whether "Talk to" can be used here, and why not."""
     desk: LiveCalls = connection.app.state.live
     no = why_not(connection, config, db, owner["business_id"], desk.practice)
-    return {"open": not no, "why": no[1] if no else "", "practice": desk.practice, "voice": VOICE}
+    dictation = not no
+    if config.twilio_browser_ready and not desk.practice:
+        demo = db.execute("SELECT is_demo FROM businesses WHERE id = ?", (owner["business_id"],)).fetchone()["is_demo"]
+        why = NOT_DEMO if config.ai_is_free and not demo else ""
+        return {"open": not why, "why": why, "practice": False, "voice": "Through Twilio", "twilio": True, "dictation": dictation}
+    return {"open": not no, "why": no[1] if no else "", "practice": desk.practice, "voice": VOICE, "twilio": False, "dictation": dictation}
 
 
 @router.post("/api/preview")
@@ -414,6 +423,29 @@ def ask(form: Ask, owner: Owner, db: Db, config: Config, now: Now, connection: H
     if not version:
         raise Problem(404, "There is no such agent.")
     return _pass(desk, db, Person(owner["business_id"], owner["id"]), version["id"], form.call, now)
+
+
+@router.post("/api/calls/token")
+def browser_call(form: Ask, owner: Owner, db: Db, config: Config, now: Now) -> dict:
+    """For a call from the browser through Twilio: a short token for Twilio, and a pass that says which agent. The pass works once."""
+    if not config.twilio_browser_ready:
+        raise Problem(409, "Calls through Twilio aren't set up yet. The System page in admin says what is missing.")
+    version = db.execute("SELECT id FROM versions WHERE agent_id = ? AND business_id = ? ORDER BY number DESC LIMIT 1", (form.agent, owner["business_id"])).fetchone()
+    if not version:
+        raise Problem(404, "There is no such agent.")
+    return {"token": twilio.browser_token(config, f"owner_{owner['id']}", now), "pass": give_pass(db, Person(owner["business_id"], owner["id"]), version["id"], None, now, "browser")}
+
+
+@router.get("/api/calls/live/{sid}")
+def follow(sid: str, owner: Owner, db: Db, connection: HTTPConnection) -> dict:
+    """Captions for a browser call through Twilio, whose sound never passes through here. The call screen asks again and again."""
+    row = db.execute("SELECT id, ended_at, result FROM calls WHERE provider_id = ? AND business_id = ? AND channel = 'browser'", (sid, owner["business_id"])).fetchone()
+    if not row:
+        raise Problem(404, "There is no such call.")
+    call = connection.app.state.phone.going.get(sid)
+    if row["ended_at"] or not call:
+        return {"over": True, "result": row["result"], "lines": [], "reply": "", "notice": ""}
+    return {"over": False, "result": None, "lines": [{"who": who, "text": text} for who, text in call.talk.transcript if text], "reply": call.said if call.working else "", "notice": call.talk.trouble}
 
 
 class AskDemo(BaseModel):

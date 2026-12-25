@@ -45,6 +45,47 @@ def start_practice(settings: Settings) -> None:
     uvicorn.run(practice.make_app(own), host=own.bind_address, port=own.port, server_header=False, **live_api.SERVER)
 
 
+def set_up_twilio(settings: Settings, *, transport=None, answer=input) -> None:
+    """Checks the Twilio account, and points one number here after a yes. Safe to run again. It never spends anything."""
+    from . import numbers, twilio
+    if not settings.twilio_account_sid or not settings.twilio_auth_token.get_secret_value():
+        sys.exit("There are no Twilio keys yet. Put TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN in the .env file. Both are on the first page of the Twilio Console.")
+
+    async def work() -> None:
+        async with twilio.Twilio(settings, transport) as company:
+            r = await company.report()
+            print(f"\nKeys       They work\nAccount    {r.account}\nBalance    {r.balance or 'Twilio did not say. See the Console'}")
+            print(f"India      {'Calls to India are allowed' if r.india else 'Calls to India are not allowed' if r.india is False else 'Unknown'}{f', about {r.india_price} to a mobile' if r.india_price else ''}")
+            print("Numbers    " + ("\n           ".join(f"{numbers.show(n.number)}  {'already answers here' if n.answers_here else 'does not answer here yet'}" for n in r.numbers) or "None"))
+            if r.missing:
+                print("\nWhat is missing\n" + "\n".join(f"  - {m}" for m in r.missing))
+            waiting = [n for n in r.numbers if not n.answers_here]
+            if settings.phone_url and r.numbers:
+                chosen = next((n for n in r.numbers if n.answers_here), None)
+                if not chosen:
+                    shown = waiting[0] if len(waiting) == 1 else None
+                    if not shown:
+                        typed = answer(f"\nWhich number should answer here? Type 1 to {len(waiting)}, or press Enter for none: ").strip()
+                        shown = waiting[int(typed) - 1] if typed.isdigit() and 1 <= int(typed) <= len(waiting) else None
+                    if shown and answer(f"\nSend calls to {numbers.show(shown.number)} to {settings.phone_url}? This replaces whatever answers it now, and costs nothing. Type yes: ").strip().lower() == "yes":
+                        await company.answer_here(shown)
+                        chosen = shown
+                        print("Done. This number answers here now.")
+                    else:
+                        print("Nothing was changed.")
+                if chosen:
+                    with opened(settings) as db:
+                        print("It can now be given to an agent." if twilio.keep_number(db, chosen, utc_now()) else "It is already in the list of numbers for agents.")
+                    if settings.twilio_api_key and not settings.twilio_app_sid:
+                        print(f"\nFor calls from the browser, add this line to .env:\nTWILIO_APP_SID={await company.browser_app()}")
+            print("\nTo do by hand, once\n" + "\n".join(f"  - {x}" for x in twilio.BY_HAND) + "\n\nNo real call has been made by this command. Call the number yourself to be sure that it works.\n")
+
+    try:
+        asyncio.run(work())
+    except twilio.TwilioProblem as e:
+        sys.exit(str(e))
+
+
 def _new_password() -> str:
     while True:
         first = getpass.getpass(f"Password (at least {accounts.SHORTEST_PASSWORD} characters, hidden while you type): ")
@@ -117,12 +158,14 @@ def add_demo(settings: Settings, now: datetime) -> None:
         for role, (email, password) in people.items():
             if not accounts.set_password(db, email, password):
                 accounts.add_user(db, email, password, role, samples.add_salon(db, now)[0] if role == "owner" else None, now)
+        samples.add_support(db, db.execute("SELECT business_id FROM users WHERE email = ?", (people["owner"][0],)).fetchone()[0], now)
         secret = two_step.new_secret()
         two_step.link(db, db.execute("SELECT id FROM users WHERE email = ?", (people["admin"][0],)).fetchone()["id"], secret, two_step.code_at(secret, two_step.step(now) - 1), now)
     file = _private_file(settings, "demo-logins.txt")
     file.write_text("Logins for the demo on this computer only. Running the demo command again replaces them.\n\n"
                     + "".join(f"{role.capitalize():<7}{settings.public_url}{'/admin' if role == 'admin' else ''}/sign-in   {email}   {password}\n" for role, (email, password) in people.items())
-                    + f"\nThe admin also needs a six-digit code. Get one with: python3 run.py demo-code\nOr add this key to an authenticator app: {secret}\n")
+                    + f"\nThe admin also needs a six-digit code. Get one with: python3 run.py demo-code\nOr add this key to an authenticator app: {secret}\n"
+                    + "\nLeo, the second agent, looks up two made-up orders: 1042 for a phone number ending in 0167, and 1043 for one ending in 0182.\n")
     print(f"The demo salon is ready. Its logins are in {file}")
 
 
@@ -156,6 +199,7 @@ def add_judge(settings: Settings, now: datetime) -> None:
             number += 1
         email, password = f"judge{number}@demo.test", secrets.token_urlsafe(12)
         business, _ = samples.add_salon(db, now)
+        samples.add_support(db, business, now)
         with database.transaction(db):
             user = accounts.add_user(db, email, password, "owner", business, now)
             history.add(db, now, "Judge added", user=user, business=business)
@@ -253,7 +297,7 @@ def compare_models(settings: Settings, names: str = "") -> None:
 def commands(settings: Settings, detail: str = "") -> dict:
     return {
      "start": lambda: start(settings), "practice": lambda: start_practice(settings), "owner": lambda: add_person(settings, "owner"), "admin": lambda: add_person(settings, "admin"), "password": lambda: change_password(settings),
-     "two-step": lambda: link_app(settings), "judge": lambda: add_judge(settings, utc_now()), "demo-code": lambda: demo_code(settings, utc_now()),
+     "two-step": lambda: link_app(settings), "judge": lambda: add_judge(settings, utc_now()), "twilio": lambda: set_up_twilio(settings), "demo-code": lambda: demo_code(settings, utc_now()),
      "backup-key": new_backup_key, "backup": lambda: make_backup(settings), "restore": lambda: restore_backup(settings, detail), "sign-out-everyone": lambda: sign_out_everyone(settings),
      "demo": lambda: add_demo(settings, utc_now()), "example-call": lambda: asyncio.run(example_call(settings)), "compare-models": lambda: compare_models(settings, detail),
     }

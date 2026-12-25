@@ -116,13 +116,13 @@ class Gate:
             return Found(facts, first)
         if self._done(action_id, details):  # 7
             self.unfinished = ""
-            return AlreadySaved(f"That's already {action.saved(self.ctx, details)}" if action_id != "take_message" else "I've already passed that on.")
+            return AlreadySaved(self._already(action, details) if action_id != "take_message" else "I've already passed that on.")
         try:  # 6
             action.check(self.ctx, details)
         except CannotDo as e:
             self._note(action_id, details, "unavailable")
             return Unavailable(str(e))
-        self.pending = Pending(secrets.token_hex(4), action_id, details, action.read_back(self.ctx, details), action.question)
+        self.pending = Pending(secrets.token_hex(4), action_id, details, action.read_back(self.ctx, details), self.ctx.t(action.question))
         return ReadBack(self.pending)
 
     def again(self, old: Pending) -> ReadBack | Unavailable:
@@ -133,7 +133,7 @@ class Gate:
         except CannotDo as e:
             self._note(old.action, old.details, "unavailable")
             return Unavailable(str(e))
-        self.pending = replace(old, id=secrets.token_hex(4), read_back=action.read_back(self.ctx, old.details))
+        self.pending = replace(old, id=secrets.token_hex(4), read_back=action.read_back(self.ctx, old.details), question=self.ctx.t(action.question))
         return ReadBack(self.pending)
 
     def confirm(self, request_id: str, answer: str, *, heard: bool, keypad: bool = False) -> NotConfirmed | Unavailable | Saved | AlreadySaved | Failed:
@@ -147,7 +147,7 @@ class Gate:
         try:
             with transaction(self.ctx.db):
                 if self._done(pending.action, pending.details):  # 7
-                    return AlreadySaved(f"That's already {action.saved(self.ctx, pending.details)}")
+                    return AlreadySaved(self._already(action, pending.details))
                 action.check(self.ctx, pending.details, late=True)  # 6
                 action.save(self.ctx, pending.details)
                 self._note(pending.action, pending.details, "saved", action.result(self.ctx, pending.details))
@@ -161,7 +161,13 @@ class Gate:
         self.saved.append(pending.action)
         self.unfinished = ""
         said = action.saved(self.ctx, pending.details)
+        if self.ctx.lang != "en":
+            return Saved(said, pending.action)
         return Saved({"book_appointment": f"You're {said}", "change_appointment": f"That's {said}", "open_ticket": f"That's {said}"}.get(pending.action, said), pending.action)
+
+    def _already(self, action, details: dict) -> str:
+        said = action.saved(self.ctx, details)
+        return f"That's already {said}" if self.ctx.lang == "en" else f"{self.ctx.t('already')} {said}"
 
     def drop(self, why: str) -> None:
         """An unconfirmed request is cancelled, never kept for later."""

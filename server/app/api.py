@@ -8,7 +8,7 @@ from datetime import datetime
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import admin_api, backup, db as database, forget, hosting, live_api, numbers, owner_api, reports
+from . import admin_api, backup, checker, db as database, dictation, forget, hiring_api, home_api, hosting, live_api, numbers, owner_api, phone, reports
 from .health import Health
 from .settings import Settings, utc_now
 from .web import Problem, protect
@@ -30,6 +30,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
     hosting.refuse_if_not_ready(settings)
     with contextlib.closing(database.connect(settings.database_path)) as db:
         database.migrate(db)
+        checker.after_restart(db)
 
     @contextlib.asynccontextmanager
     async def running(_: FastAPI):
@@ -45,14 +46,21 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
         yield
         task.cancel()
         await app.state.live.close()
+        await app.state.phone.close()
+        await app.state.checker.close()
 
     app = FastAPI(title=settings.brand, docs_url=None, redoc_url=None, openapi_url=None, lifespan=running)
     app.state.settings, app.state.clock, app.state.health = settings, clock, Health(settings, clock)
-    app.state.live = live_api.LiveCalls(settings, clock)
+    app.state.live, app.state.checker = live_api.LiveCalls(settings, clock), checker.Checker(settings, clock)
+    app.state.phone = phone.PhoneCalls(settings, clock)
     protect(app, settings)
     app.include_router(owner_api.router)
+    app.include_router(home_api.router)
+    app.include_router(hiring_api.router)
+    app.include_router(dictation.router)
     app.include_router(admin_api.router)
     app.include_router(live_api.router)
+    app.include_router(phone.router)
 
     @app.get("/health")
     async def health():
@@ -63,7 +71,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
     @app.get("/{path:path}", include_in_schema=False)
     def website(path: str):
         web = settings.web_path.resolve()
-        if path.startswith(("api/", "admin/api/")):
+        if path.startswith(("api/", "admin/api/", "twilio/")):
             raise Problem(404, "There is nothing at this address.")
         try:
             file = (web / path).resolve()

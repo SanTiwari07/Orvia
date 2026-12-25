@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router';
 
 export type Area = 'owner' | 'admin';
 export const signInPath = { owner: '/sign-in', admin: '/admin/sign-in' };
-export const homePath = { owner: '/settings', admin: '/admin' };
+export const homePath = { owner: '/home', admin: '/admin' };
 const base = { owner: '/api', admin: '/admin/api' };
 
 /** What went wrong, in words the person can act on. `fields` names the form fields to fix. */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly fields: Record<string, string> = {}) { super(message); }
+  /** `problems` quotes the words of a job that our rules do not allow. */
+  constructor(message: string, readonly status: number, readonly fields: Record<string, string> = {}, readonly problems?: { said: string; why: string }[]) { super(message); }
 }
 
 export async function api<T>(area: Area, path: string, { method = 'GET', body }: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {}): Promise<T> {
@@ -20,7 +21,7 @@ export async function api<T>(area: Area, path: string, { method = 'GET', body }:
   }
   if (answer.status === 204) return undefined as T;
   const data = await answer.json().catch(() => null);
-  if (!answer.ok || data === null) throw new ApiError(data?.message ?? 'The server isn’t answering properly. Try again in a minute.', answer.status, data?.fields);
+  if (!answer.ok || data === null) throw new ApiError(data?.message ?? 'The server isn’t answering properly. Try again in a minute.', answer.status, data?.fields, data?.problems);
   return data as T;
 }
 

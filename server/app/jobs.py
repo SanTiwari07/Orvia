@@ -58,6 +58,8 @@ _NEVER = r"(?:you (?:must|should|can|may) )?(?:never|not|do not|don't|dont|avoid
 _LIMIT = re.compile(rf"^(?:please )?{_NEVER}", re.I)
 _HANDOVER = re.compile(r"\b(?:send|transfer|pass|put|forward|connect|hand)\b.*?\b(?:to|with)\s+(me|us|my \w+|the \w+|[A-Z]\w+)|\b(?:call|ring|phone) (me|us)\b")
 _IDENTITY = re.compile(r"^(?:you are|you're|you will be|act as|you handle|you do|you run)\b(.*)", re.I)
+_TITLE = re.compile(r"^(?:the )?(?:front desk|reception|receptionist|order support|customer support|help ?desk|phone support)\b(.*)", re.I)
+_DAY_OFF = re.compile(r"^(?:we(?:'re| are) )?(?:closed|shut)\b", re.I)
 _DUTY = re.compile(r"^(?:please |you should |you will |also |always )?(?:tell|take|answer|book|help|give|explain|check|ask|collect|note|greet|handle|look|record|offer|remind|provide|share|respond|let|find|log|create|open a|make|schedule|arrange|get|confirm|inform|update|track|deal|report)\b", re.I)
 _CLOCK = r"(\d{1,2}(?:[:.]\d{2})?)\s*(am|pm)?"
 _RANGE = re.compile(rf"{_CLOCK}\s*(?:to|-|–|until|till)\s*{_CLOCK}", re.I)
@@ -198,7 +200,7 @@ def _read_role(job: Job, about: str) -> None:
     low = about.lower()
     if re.search(r"\border|\bdeliver", low):
         job.role = "order support"
-    if m := re.search(r"\b(?:for|at) (?:my|our|the|a) ([\w' -]+)", about):
+    if m := re.search(r"\b(?:for|at) (?:my|our|the|a) ([\w' -]+)", about) or re.search(r"\b(?:for|at) ([A-Z][\w'&-]*(?: [A-Z&][\w'&-]*)*)", about):
         job.business = m[1].strip()
 
 
@@ -229,16 +231,18 @@ def find_missing(job, has_contact: bool = False) -> list[Missing]:
 
 
 def read_job(text: str) -> Job:
-    job = Job()
+    job, days_off = Job(), set()
     for sentence in _sentences(text):
-        if m := _IDENTITY.match(sentence):
-            _read_role(job, m[1])
+        if m := _IDENTITY.match(sentence) or _TITLE.match(sentence):
+            _read_role(job, m[0])
         elif _LIMIT.match(sentence):  # before handover, or "never send calls to me" would allow it
             job.limits.append(_cap(sentence))
         elif rule := _read_handover(sentence):
             job.handover.append(rule)
         elif hours := _read_hours(sentence):
             job.hours = {d: hours[d] or (job.hours or {}).get(d) for d in range(7)}
+        elif _DAY_OFF.match(sentence) and (off := _days(sentence)):
+            days_off.update(off)
         elif _DUTY.match(sentence):
             job.duties.append(_cap(sentence))
             if m := re.match(r"(?:take|make|handle|schedule) ([\w ]+?) (?:bookings?|appointments?)|(?:book|schedule) ([\w ]+)", sentence, re.I):
@@ -252,6 +256,8 @@ def read_job(text: str) -> Job:
             job.facts.append(Fact("About the business", _cap(sentence)))
         else:
             job.unsure.append(_cap(sentence))
+    if job.hours:
+        job.hours = {d: None if d in days_off else t for d, t in job.hours.items()}
     _suggest(job)
     job.missing = find_missing(job)
     return job

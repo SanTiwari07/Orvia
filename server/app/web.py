@@ -70,8 +70,19 @@ def from_this_site(request: Request) -> bool:
     return not origin or urlsplit(origin).netloc == request.headers.get("host")
 
 
+PASSED_ON = ("x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "forwarded", "via", "cf-connecting-ip")
+
+
+def through_a_tunnel(request: Request, settings: Settings) -> bool:
+    """While this runs on someone's own computer, a tunnel may let Twilio in. It must not let anyone else in."""
+    host = urlsplit(f"//{request.headers.get('host', '')}").netloc.lower()
+    return settings.is_local and (any(h in request.headers for h in PASSED_ON) or bool(settings.twilio_url) and host == urlsplit(settings.twilio_url).netloc.lower())
+
+
 def refusal(request: Request, settings: Settings) -> Response | None:
     """An answer for requests that should go no further."""
+    if through_a_tunnel(request, settings) and not request.url.path.startswith("/twilio/") and request.url.path != "/health":
+        return JSONResponse({"message": "There is nothing at this address."}, 404)
     reading = request.method in ("GET", "HEAD", "OPTIONS")
     if not settings.is_local and request.url.scheme != "https" and request.url.path != "/health":  # hosting services check health from inside
         if request.headers.get("x-forwarded-proto", "").lower() == "https":  # redirecting would go round for ever
@@ -89,6 +100,12 @@ def refusal(request: Request, settings: Settings) -> Response | None:
     return None
 
 
+# The addresses that Twilio's browser library needs, from its own instructions.
+TWILIO_HOSTS = "https://media.twiliocdn.com https://sdk.twilio.com"
+TWILIO_CALLS = f"connect-src 'self' https://eventgw.twilio.com wss://voice-js.roaming.twilio.com {TWILIO_HOSTS}; media-src 'self' blob: mediastream: {TWILIO_HOSTS}; "
+NO_TWILIO = "media-src 'self' blob:; "
+
+
 def protect(app: FastAPI, settings: Settings) -> None:
     @app.middleware("http")
     async def every_request(request: Request, call_next):
@@ -97,7 +114,8 @@ def protect(app: FastAPI, settings: Settings) -> None:
         answer.headers["X-Content-Type-Options"] = "nosniff"
         answer.headers["Referrer-Policy"] = "same-origin"
         answer.headers["Permissions-Policy"] = "microphone=(self), camera=(), geolocation=()"
-        answer.headers["Content-Security-Policy"] = ("default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob:; "
+        answer.headers["Content-Security-Policy"] = ("default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "
+                                                     f"{TWILIO_CALLS if settings.twilio_browser_ready else NO_TWILIO}"
                                                      "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
         if private:
             answer.headers["Cache-Control"] = "no-store"

@@ -3,14 +3,14 @@ import json
 import math
 import sqlite3
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, time, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo, available_timezones
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from . import accounts, agents, forget, history, jobs, numbers, reports, samples, scan, trust, two_step
+from . import accounts, agents, forget, history, jobs, numbers, reports, samples, scan, trust, two_step, verify, voices
 from .db import stamp, transaction
 from .web import COOKIE, Config, Db, Now, Owner, Problem
 
@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api")
 WRONG = "That email and password don't match. Check both and try again."
 DEMO = "This is a demo account, so its name and phone numbers can't be changed and it can't be deleted."
 TOO_MANY = "Too many tries. Wait 15 minutes, then try again."
+REAL = "c.channel <> 'test' AND c.audience = 'business'"  # not safety checks, public demos or judges
 
 
 class SignIn(BaseModel):
@@ -82,10 +83,10 @@ def _business(db: sqlite3.Connection, owner: sqlite3.Row) -> sqlite3.Row:
 
 
 @router.get("/business")
-def business(owner: Owner, db: Db) -> dict:
+def business(owner: Owner, db: Db, config: Config) -> dict:
     b = _business(db, owner)
     return {"name": b["name"], "timezone": b["timezone"], "contact_name": b["contact_name"] or "", "contact_phone": numbers.show(b["contact_phone"]) if b["contact_phone"] else "", "contact_verified": numbers.is_verified(db, b["id"], b["contact_phone"]),
-            "wanted_name": b["wanted_name"], "name_refused": b["name_refused"], "is_demo": bool(b["is_demo"]), "status": b["status"]}
+            "wanted_name": b["wanted_name"], "name_refused": b["name_refused"], "is_demo": bool(b["is_demo"]), "status": b["status"], "can_check": not verify.why_not(db, config, b)}
 
 
 @router.put("/business")
@@ -111,18 +112,45 @@ def change_business(form: Business, owner: Owner, db: Db, config: Config, now: N
         trust.ask_name(db, old["id"], name, owner["id"], now)
         if stored != old["contact_phone"]:
             history.add(db, now, "Transfer number changed", user=owner["id"], business=old["id"], detail=f"Now {numbers.last_four(stored)}" if stored else "Removed")
-    return business(owner, db)
+    return business(owner, db, config)
+
+
+class Agree(BaseModel):
+    agree: bool = False
+
+
+class Code(BaseModel):
+    code: str = Field(max_length=20)
+
+
+@router.post("/business/verify")
+async def call_with_code(form: Agree, owner: Owner, db: Db, config: Config, now: Now) -> dict:
+    """Rings the person who takes over, and reads them a code."""
+    if not form.agree:
+        raise Problem(422, "Agree to the call first. Nobody was called.")
+    await verify.call(db, config, _business(db, owner), owner["id"], now)
+    return {}
+
+
+@router.post("/business/verify/code")
+def check_code(form: Code, owner: Owner, db: Db, config: Config, now: Now) -> dict:
+    verify.check(db, config, _business(db, owner), form.code, owner["id"], now)
+    return business(owner, db, config)
 
 
 @router.get("/agents")
-def list_agents(owner: Owner, db: Db) -> list[dict]:
+def list_agents(owner: Owner, db: Db, now: Now) -> list[dict]:
     b = _business(db, owner)
+    local = now.astimezone(ZoneInfo(b["timezone"]))
+    midnight, monday = (stamp(datetime.combine(local.date() - timedelta(days=back), time(), local.tzinfo)) for back in (0, local.weekday()))
+    answered = {r["agent_id"]: r for r in db.execute(f"SELECT v.agent_id, sum(c.started_at >= ?) AS today, count(*) AS week FROM calls c JOIN versions v ON v.id = c.version_id WHERE c.business_id = ? AND {REAL} AND c.started_at >= ? GROUP BY v.agent_id", (midnight, b["id"], monday))}
     out = []
-    for v in db.execute("SELECT * FROM versions WHERE business_id = ? AND number = (SELECT max(number) FROM versions w WHERE w.agent_id = versions.agent_id) ORDER BY agent_id", (b["id"],)):
+    for v in db.execute("SELECT v.*, a.step FROM versions v JOIN agents a ON a.id = v.agent_id WHERE v.business_id = ? AND a.removed_at IS NULL AND v.number = (SELECT max(number) FROM versions w WHERE w.agent_id = v.agent_id) ORDER BY v.agent_id", (b["id"],)):
         content = agents.Content.model_validate_json(v["content"])
         live = db.execute("SELECT n.number FROM phone_numbers n JOIN versions w ON w.id = n.version_id WHERE w.agent_id = ? AND n.status = 'live'", (v["agent_id"],)).fetchone()
-        out.append({"id": v["agent_id"], "name": content.name, "role": content.role, "number": numbers.show(live["number"]) if live else None, "version": v["number"], "status": v["status"], "facts": len(content.known_facts(b["currency"])),
-                    "limits": len(content.limits), "missing": [asdict(m) for m in content.missing(bool(b["contact_phone"]))], "review": _review(db, b["id"], content)})
+        out.append({"id": v["agent_id"], "name": content.name, "role": content.role, "number": numbers.show(live["number"]) if live else None, "version": v["number"], "status": v["status"], "step": v["step"], "facts": len(content.known_facts(b["currency"])),
+                    "limits": len(content.limits), "missing": [asdict(m) for m in content.missing(bool(b["contact_phone"]))], "review": _review(db, b["id"], content),
+                    "calls_today": answered[v["agent_id"]]["today"] if v["agent_id"] in answered else 0, "calls_week": answered[v["agent_id"]]["week"] if v["agent_id"] in answered else 0})
     return out
 
 
@@ -136,6 +164,10 @@ def _review(db: sqlite3.Connection, business_id: int, content: agents.Content) -
 def save_agent(agent_id: int, content: agents.Content, owner: Owner, db: Db, config: Config, now: Now) -> dict:
     if _business(db, owner)["is_demo"] and any(rule.phone for rule in content.handover):
         raise Problem(403, DEMO)
+    if content.voice and content.voice not in {v.id for v in voices.every()}:
+        raise Problem(422, "That voice isn't on the list.", voice="Choose a voice from the list.")
+    if db.execute("SELECT 1 FROM agents WHERE id = ? AND removed_at IS NOT NULL", (agent_id,)).fetchone():
+        raise Problem(404, "There is no such agent.")
     try:
         for rule in content.handover:
             rule.phone = numbers.for_transfer(db, rule.phone, config.transfer_regions) if rule.phone else None
@@ -161,15 +193,14 @@ def go_live(version_id: int, form: GoLive, owner: Owner, db: Db, now: Now) -> di
         raise Problem(409, str(e)) from None
 
 
-REAL = "c.channel <> 'test' AND c.audience = 'business'"  # not safety checks, public demos or judges
-CALLS = f"""SELECT c.*, u.seconds, json_extract(v.content, '$.name') AS agent FROM calls c
+CALLS = f"""SELECT c.*, u.seconds, json_extract(v.content, '$.name') AS agent, v.agent_id, (SELECT max(f.status) FROM follow_ups f WHERE f.call_id = c.id) AS follow_up FROM calls c
            JOIN versions v ON v.id = c.version_id LEFT JOIN usage u ON u.call_id = c.id
            WHERE c.business_id = ? AND {REAL}"""
 
 
 def _call(c: sqlite3.Row) -> dict:
     return {"id": c["id"], "agent": c["agent"], "caller": numbers.show(c["caller"]) if c["caller"] else "Unknown", "preview": c["channel"] == "preview",
-            "started_at": c["started_at"], "seconds": c["seconds"], "outcome": c["outcome"], "result": c["result"]}
+            "started_at": c["started_at"], "seconds": c["seconds"], "outcome": c["outcome"], "result": c["result"], "follow_up": c["follow_up"]}
 
 
 @router.get("/calls")
@@ -182,7 +213,9 @@ def one_call(call_id: str, owner: Owner, db: Db) -> dict:
     c = db.execute(f"{CALLS} AND c.id = ?", (owner["business_id"], call_id)).fetchone()
     if not c:
         raise Problem(404, "There is no such call.")
-    return _call(c)
+    done = db.execute("SELECT result FROM actions WHERE call_id = ? AND business_id = ? AND decision = 'saved' AND result IS NOT NULL ORDER BY id", (call_id, owner["business_id"]))
+    kept = db.execute("SELECT 1 FROM transcripts WHERE call_id = ? AND business_id = ?", (call_id, owner["business_id"])).fetchone()
+    return _call(c) | {"done": [r["result"] for r in done], "left": [f for f in follow_ups(owner, db) if f["call"] == call_id], "kept": bool(kept)}
 
 
 @router.get("/calls/{call_id}/conversation")
@@ -200,8 +233,8 @@ def lines(row: sqlite3.Row) -> list[dict]:
 
 @router.get("/follow-ups")
 def follow_ups(owner: Owner, db: Db) -> list[dict]:
-    rows = db.execute(f"SELECT f.* FROM follow_ups f JOIN calls c ON c.id = f.call_id WHERE f.business_id = ? AND {REAL} AND c.forgotten_at IS NULL ORDER BY f.status DESC, f.at DESC LIMIT 200", (owner["business_id"],))
-    return [{"id": r["id"], "call": r["call_id"], "name": r["name"], "phone": numbers.show(r["phone"]) if r["phone"] else None, "wants": r["wants"], "status": r["status"], "at": r["at"]} for r in rows]
+    rows = db.execute(f"SELECT f.*, c.result, json_extract(v.content, '$.name') AS agent FROM follow_ups f JOIN calls c ON c.id = f.call_id JOIN versions v ON v.id = c.version_id WHERE f.business_id = ? AND {REAL} AND c.forgotten_at IS NULL ORDER BY f.status DESC, f.at DESC LIMIT 200", (owner["business_id"],))
+    return [{"id": r["id"], "call": r["call_id"], "agent": r["agent"], "name": r["name"], "phone": numbers.show(r["phone"]) if r["phone"] else None, "wants": r["wants"], "status": r["status"], "at": r["at"]} for r in rows]
 
 
 class Caller(BaseModel):
@@ -253,7 +286,17 @@ def usage(owner: Owner, db: Db, now: Now) -> dict:
     rows = db.execute(f"SELECT agent, count(*) AS calls, sum(coalesce(seconds, 0)) AS seconds FROM ({CALLS} AND c.started_at >= ?) GROUP BY agent ORDER BY calls DESC",
                       (owner["business_id"], month_start(now, _business(db, owner)["timezone"]))).fetchall()
     minutes = lambda seconds: math.ceil(seconds / 60)
-    return {"calls": sum(r["calls"] for r in rows), "minutes": minutes(sum(r["seconds"] for r in rows)), "agents": [{"name": r["agent"], "calls": r["calls"], "minutes": minutes(r["seconds"])} for r in rows]}
+    return {"calls": sum(r["calls"] for r in rows), "minutes": sum(minutes(r["seconds"]) for r in rows), "agents": [{"name": r["agent"], "calls": r["calls"], "minutes": minutes(r["seconds"])} for r in rows],
+            "weeks": [{"starts": day, "calls": calls, "minutes": minutes(seconds)} for day, calls, seconds in _weeks(db, owner, now)]}
+
+
+def _weeks(db: sqlite3.Connection, owner: sqlite3.Row, now: datetime, how_many: int = 8) -> list[tuple[str, int, int]]:
+    """Each week starts on Monday in the business's own time zone. Quiet weeks are listed too."""
+    local = now.astimezone(ZoneInfo(_business(db, owner)["timezone"]))
+    mondays = [local.date() - timedelta(days=local.weekday(), weeks=back) for back in range(how_many - 1, -1, -1)]
+    edges = [stamp(datetime.combine(day, time(), local.tzinfo)) for day in (*mondays, mondays[-1] + timedelta(weeks=1))]
+    totals = [db.execute(f"SELECT count(*), coalesce(sum(u.seconds), 0) FROM calls c LEFT JOIN usage u ON u.call_id = c.id WHERE c.business_id = ? AND {REAL} AND c.started_at >= ? AND c.started_at < ?", (owner["business_id"], a, b)).fetchone() for a, b in zip(edges, edges[1:])]
+    return [(day.isoformat(), calls, seconds) for day, (calls, seconds) in zip(mondays, totals)]
 
 
 @router.post("/job/read")

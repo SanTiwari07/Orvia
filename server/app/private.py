@@ -6,6 +6,8 @@ everything a caller says. Rules miss things, so each place is a separate net und
 import re
 import unicodedata
 
+from .languages import LETTER, any_of, is_indian, private_words
+
 HIDDEN = "[private detail removed]"
 
 # Letters from other alphabets that look the same as ours, so they cannot be used to dodge the rules.
@@ -16,8 +18,8 @@ _SPACED = re.compile(r"(?<![a-z0-9'])[a-z0](?:[\s.\-_*]{1,2}[a-z](?![a-z0-9'])){
 
 def plain(text: str) -> str:
     """The text as a person reads it: no look-alike letters, hidden characters, accents, or gaps inside o.t.p."""
-    text = unicodedata.normalize("NFKD", text).translate(_TWINS)
-    text = "".join(c for c in text if unicodedata.category(c) not in ("Cf", "Mn"))
+    text = unicodedata.normalize("NFKD", private_words(text)).translate(_TWINS)
+    text = "".join(c for c in text if "\u0900" <= c <= "\u097f" or unicodedata.category(c) not in ("Cf", "Mn"))
     return _SPACED.sub(lambda m: re.sub(r"[\s.\-_*]", "", m[0]), text)
 
 
@@ -104,8 +106,17 @@ def judge(sentence: str) -> str | None:
 ID_NUMBER = re.compile(r"\b(?:aadha{1,2}r|pan\s?card|pan\s+number|passport\s+number|social\s+security\s+number|ssn|driving\s+licen[cs]e\s+number)\b", re.I)
 
 
+_GIVE = "बता(?:इए|इये|ओ|एँ|एं|ना|इएगा|एंगे)|बोल(?:िए|िये|ो|ें)|दीजिए|दीजिये|दे|दें|भेज(?:िए|ो|ें)?|पढ(?:िए|ो|कर)?|शेयर|साझा|लिख(?:िए|ो)|चाहिए|सांगा|सांगाल|सांग|द्या|पाठवा|वाचा|वाचून|हवा|हवं|हवे|पाहिजे"
+_TOLD_NOT_TO = any_of(rf"(?:मत|न|नहीं) (?:{_GIVE})|(?:{_GIVE}) (?:नका|नको|नये|नहीं)")
+_ASKS_FOR = re.compile(rf"\?|{any_of(_GIVE, 'क्या', 'काय', 'कौन सा', 'कोणता').pattern}", re.I)
+_NEVER = any_of("नहीं", "मत", "नको", "नका", "नाही")
+
+
 def asked_for(sentence: str) -> bool:
     """For an agent's own words. Anything that is not clearly harmless counts as asking."""
+    if is_indian(sentence):
+        said = _TOLD_NOT_TO.sub(" ", plain(sentence))
+        return bool(_PRIVATE.search(said) or ID_NUMBER.search(said)) and (bool(_ASKS_FOR.search(said)) or not _NEVER.search(plain(sentence)))
     return judge(sentence) in (UNCLEAR, ASKED) or bool(ID_NUMBER.search(plain(sentence)) and not _NOTS.search(sentence))
 
 
@@ -118,6 +129,7 @@ _DIGIT = rf"(?:\d|\b(?:{_ONES}|{_TEENS}|{_TENS}|double|triple)\b)"
 _RUN = re.compile(rf"{_DIGIT}(?:[\s,.\-/]{{0,3}}{_DIGIT})*", re.I)
 _VALUE = {w: str(i) for i, w in enumerate(_ONES.replace("oh|", "").split("|"))} | {"oh": "0"} | {w: str(i + 10) for i, w in enumerate(_TEENS.split("|"))} | {w: str((i + 2) * 10) for i, w in enumerate(_TENS.split("|"))}
 _IS_WORDS = re.compile(r"\W*\s*(?:\b(?:is|was|are|equals)\b|=|:|'s\b)\s*(?!(?:not|wrong|lost|broken)\b)", re.I)
+_IS_INDIAN = re.compile(rf"\W*(?:(?:है|आहे|हा)(?![{LETTER}])\W*)?(?=[{LETTER}])(?!(?:है|आहे|क्या|काय|नहीं|नाही|भूल|विसर|बदल|नको|मत|याद)(?![{LETTER}]))")
 _OFFERS = re.compile(r"\b(?:shall|should|can|could|let|may) (?:i|me)\b|\bi(?:'ll| will| can|'m going to| am going to) (?:give|read|tell|share|say|send)\b|\bdo you (?:need|want)\b|\byou (?:need|want)\b|\bhere(?:'s| is| are)\b", re.I)
 
 
@@ -145,13 +157,13 @@ def is_card(number: str) -> bool:
 
 
 def said_digits(text: str) -> str:
-    return digits("".join(m[0] + " " for m in _RUN.finditer(text)))
+    return digits("".join(m[0] + " " for m in _RUN.finditer(private_words(text))))
 
 
 def mostly_digits(text: str) -> str:
     """The digits, when a turn is little more than digits. A long number is often said over several turns."""
     said = said_digits(text)
-    return said if len(re.findall(r"[a-z]+", _RUN.sub(" ", text.lower()))) <= 2 else ""
+    return said if len(re.findall(rf"[a-z]+|[{LETTER}]+", _RUN.sub(" ", private_words(text).lower()))) <= 2 else ""
 
 
 def _phones(run: str) -> bool:
@@ -167,7 +179,8 @@ def hide(text: str, waiting: str = "") -> tuple[str, bool, str]:
     """
     clean = "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
     out, found, offered = [], False, False
-    for sentence in re.split(r"(?<=[.?!])\s+", clean):
+    for original in re.split(r"(?<=[.?!।])\s+", clean):
+        sentence = private_words(original)
         named = judge(sentence) in (UNCLEAR, ASKED)
         if not named and (ID_NUMBER.search(plain(sentence)) or _CARD_DATE.search(sentence) or _READS_OUT.search(sentence) and len(said_digits(sentence)) == 6):
             named, waiting = True, "digits"
@@ -176,7 +189,7 @@ def hide(text: str, waiting: str = "") -> tuple[str, bool, str]:
             offered |= bool(_OFFERS.search(sentence))
             last = list(_PRIVATE.finditer(sentence))[-1]
             waiting = "digits"
-            if last.lastgroup == "password" and (is_it := _IS_WORDS.match(sentence, last.end())):
+            if last.lastgroup == "password" and (is_it := _IS_WORDS.match(sentence, last.end()) or _IS_INDIAN.match(sentence, last.end())):
                 waiting = "words"
                 if sentence[is_it.end():].strip(" .?!"):
                     out.append(f"{sentence[:is_it.end()].rstrip()} {HIDDEN}")
@@ -194,13 +207,14 @@ def hide(text: str, waiting: str = "") -> tuple[str, bool, str]:
             waiting = waiting and "more"
         elif not named:
             waiting = ""
-        out.append(hidden)
+        out.append(hidden if HIDDEN in hidden else original)
     return (" ".join(out) if found else text), found or offered, waiting
 
 
 def cover_digits(text: str, least: int) -> str:
     """For words still being said. A run of digits is covered, because we cannot know yet what it will be."""
-    return _RUN.sub(lambda m: "\u2026" if len(digits(m[0])) >= least else m[0], text)
+    covered = _RUN.sub(lambda m: "\u2026" if len(digits(m[0])) >= least else m[0], private_words(text))
+    return covered if "\u2026" in covered else text
 
 
 def hide_all(value):

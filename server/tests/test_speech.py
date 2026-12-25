@@ -67,13 +67,34 @@ async def test_deepgram_is_told_the_words_this_business_uses(deepgram):
     await ears.close()
 
 
-async def test_a_business_own_words_come_before_the_common_names(deepgram):
-    own = [f"special service number {i}" for i in range(20)]
-    ears = DeepgramEars("k", f"{deepgram.address}/v2/listen/a", [*own, *speech.INDIAN_NAMES])
+@pytest.mark.parametrize("languages, model, hints", [(["en"], "flux-general-en", None), (["en", "hi"], "flux-general-multi", ["en", "hi"]), (["en", "hi", "mr"], "flux-general-multi-v1.5", ["en", "hi", "mr"])])
+async def test_each_set_of_languages_has_its_listener(deepgram, languages, model, hints):
+    ears = DeepgramEars("k", f"{deepgram.address}/v2/listen/a", [], languages)
     await ears.open()
-    sent = deepgram.asked[0][1]["keyterm"]
-    assert sent[:20] == own and "Iyer" in sent and len(sent) <= speech.MOST_WORDS and sum(map(len, sent)) <= speech.LONGEST_WORDS
+    asked = deepgram.asked[0][1]
+    assert asked["model"] == model and asked.get("language_hint") == hints and asked["mip_opt_out"] == "true"
     await ears.close()
+
+
+async def test_the_voice_follows_the_language_and_the_speed_of_the_caller(deepgram):
+    voice, got = DeepgramVoice("k", f"{deepgram.address}/v2/speak"), []
+    await voice.open()
+
+    async def pump():
+        async for sound in voice.sounds():
+            got.append(sound)
+    pumping = asyncio.create_task(pump())
+    await voice.tune("hi", 1.4)
+    await voice.say("नमस्ते")
+    await voice.finish()
+    async with asyncio.timeout(5):
+        while not (got and isinstance(got[-1], Finished)):
+            await asyncio.sleep(0.01)
+    assert [a[1]["model"] for a in deepgram.asked] == ["flux-priya-en", "flux-shreya-hi"] and voice._speed == 1.15 and not pumping.done()
+    await voice.tune("hi", 1.15)
+    assert len(deepgram.asked) == 2  # nothing to change
+    pumping.cancel()
+    await voice.close()
 
 
 async def test_sound_without_words_says_nothing(deepgram):

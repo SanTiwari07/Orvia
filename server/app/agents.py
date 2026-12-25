@@ -2,10 +2,11 @@
 import re
 import sqlite3
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from . import jobs, scan
+from . import jobs, languages, scan
 from .booking import Hours
 from .db import stamp, transaction
 from .jobs import Fact, HandoverRule, Missing, Service
@@ -24,6 +25,8 @@ class Content(BaseModel):
     limits: list[str] = []
     actions: list[str] = []
     handover: list[HandoverRule] = []
+    languages: list[Literal["en", "hi", "mr"]] = Field(default=["en"], min_length=1, max_length=3)  # the greeting is in the first one. A version saved before this existed was only checked in English
+    voice: str = Field(default="", max_length=20)  # one of voices.json. Empty means the usual one for this business
 
     def known_facts(self, currency: str = "INR") -> list[Fact]:
         """The one list of facts. The AI, the counts and every page use it, so they cannot disagree."""
@@ -34,11 +37,16 @@ class Content(BaseModel):
     def missing(self, has_contact: bool) -> list[Missing]:
         return jobs.find_missing(self, has_contact)
 
-    def spoken_greeting(self) -> str:
+    def spoken_greeting(self, business: str = "") -> str:
         """Always says it is an AI in the first sentence, once, whatever the owner wrote."""
-        first = re.split(r"(?<=[.?!])\s", self.greeting, maxsplit=1)[0]
-        if re.search(r"\bAI\b", first):
+        first = self.languages[0]
+        if first != "en" and not languages.is_indian(self.greeting):  # the owner's own words are in English
+            return languages.greeting(self.name, business, first)
+        first = re.split(r"(?<=[.?!।])\s", self.greeting, maxsplit=1)[0]
+        if re.search(r"\bAI\b|एआई", first):
             return self.greeting
+        if languages.is_indian(self.greeting):
+            return languages.greeting(self.name, business, self.languages[0] if self.languages[0] != "en" else "hi")
         named, count = re.subn(rf"\b((?:this is|I'm|I am|my name is|it's) {re.escape(self.name)})\b", r"\1, the AI assistant", self.greeting, count=1)
         return named if count and named.index(", the AI assistant") < len(first) else f"Hi, I'm {self.name}, an AI assistant. {self.greeting}"
 
@@ -62,14 +70,14 @@ def describe_hours(hours: Hours) -> str:
 
 def from_job(name: str, business: str, job_text: str, job: jobs.Job) -> Content:
     return Content(name=name, role=job.role, greeting=f"Hi, this is {name}, the AI assistant at {business}. How can I help?", job_text=job_text, duties=job.duties, hours=job.hours,
-                   services=job.services, facts=job.facts, limits=job.limits, actions=job.actions, handover=job.handover)
+                   services=job.services, facts=job.facts, limits=job.limits, actions=job.actions, handover=job.handover, languages=list(languages.LANGUAGES))
 
 
-def create(db: sqlite3.Connection, business_id: int, content: Content, now: datetime) -> int:
-    """A new agent with its first draft. Returns the version id, or raises scan.Blocked."""
+def create(db: sqlite3.Connection, business_id: int, content: Content, now: datetime, step: int = 6) -> int:
+    """A new agent with its first draft. Returns the version id, or raises scan.Blocked. `step` is how far its hiring has come."""
     with transaction(db):
         scan.check(db, business_id, content, now)
-        agent = db.execute("INSERT INTO agents (business_id, created_at) VALUES (?, ?)", (business_id, stamp(now))).lastrowid
+        agent = db.execute("INSERT INTO agents (business_id, created_at, step) VALUES (?, ?, ?)", (business_id, stamp(now), step)).lastrowid
         return _add_version(db, business_id, agent, content, now)
 
 

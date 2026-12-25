@@ -22,11 +22,16 @@ function through(stops: Stop[]) {
   const fine = Array.from({ length: 601 }, (_, i) => at((i / 600) * (stops.length - 1)));
   const run = [0];
   for (let i = 1; i < fine.length; i++) run.push(run[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
-  const table = Array.from({ length: 401 }, (_, i) => {
+  let table = Array.from({ length: 401 }, (_, i) => {
     const want = (i / 400) * run[600];
     const j = Math.max(1, run.findIndex((r) => r >= want));
     const k = (want - run[j - 1]) / (run[j] - run[j - 1] || 1);
     return fine[j].map((v, c) => mix(fine[j - 1][c], v, k)) as Stop;
+  });
+  // The stops leave faint corners, which show on a glossy ribbon. Averaging neighbours a few times takes them out, and the ends stay put.
+  for (let pass = 0; pass < 4; pass++) table = table.map((stop, i) => {
+    const by = Math.min(10, i, 400 - i);
+    return stop.map((_, c) => { let sum = 0; for (let j = i - by; j <= i + by; j++) sum += table[j][c]; return sum / (2 * by + 1); }) as Stop;
   });
   return (s: number, out: Point) => {
     const f = clamp(s) * 400;

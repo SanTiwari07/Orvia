@@ -1,18 +1,21 @@
 """Decides, in plain code, whether a caller clearly said yes, said goodbye, asked for a person, asked what the agent is, or is angry."""
 import re
 
+from .languages import any_of, in_english, norm, words as every_word
+
 _YES = set("yes yeah yep yup yess sure ok okay correct right perfect absolutely definitely haan han please confirm confirmed".split())
 _STARTS_YES = _YES - {"please", "right"}
 _FILLER = set("please thanks thank you that's thats that is it's its it the a an go ahead do book sounds good great fine lovely ji sir madam so and i am i'm all for me at on in of with works brilliant".split())
-_NO = set("no not nope don't dont never wait but actually instead or".split())
+_NO = set("no nothing not nope don't dont never wait but actually instead or".split())
 _BYE = set("bye goodbye byebye".split())
 _PLAIN_YES = _YES & set("yes yeah yep yup yess correct haan definitely absolutely confirm confirmed".split())  # "okay, bye" is not a yes
-_DONE = set("no nope all it nothing".split())
+_DONE = set("no nope all it nothing namaste".split())
 _POLITE = _FILLER - set("book on at in with".split()) | _YES | _DONE | _BYE | set("very much then now grand cheers else done nice day evening one too been helpful oh well alright".split())
 
 
 def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9']+", text.lower().replace("’", "'"))
+    """Hindi and Marathi words come back as what they mean. One we don't know stays as it is, so it is never taken for a yes."""
+    return in_english(text.lower().replace("’", "'"))
 
 
 def is_clear_yes(text: str, read_back: str = "") -> bool:
@@ -33,9 +36,13 @@ def is_goodbye(text: str, offered: bool = False) -> bool:
 _NODS = re.compile(r"(?:\W*\b(?:u+h+\W?h+u+h+|u+h+|m+\W?h+m+|m+h*m*|h+m+|a+h+|o+h+|yeah|yep|yup|yes|ok|okay|right|sure|alright|cool|i see|got it|go on|ac+h+a+|ha+n|ji|th[ei]+k hai)\b)+\W*", re.I)
 
 
+_NODS_IN = set(norm("हाँ हा हूँ हो होय हम्म हम्म्म अच्छा ठीक है आहे जी ओके बरं बर बरोबर सही ok okay yes yeah").split())
+
+
 def is_nod(text: str) -> bool:
     """Words that only mean 'I'm listening, go on'."""
-    return bool(_NODS.fullmatch(text))
+    said = every_word(text)
+    return bool(_NODS.fullmatch(text)) or bool(said) and all(w in _NODS_IN for w in said)
 
 
 _REFUSES_PERSON = re.compile(r"\b(don't|do not|no) (need|want|have) to (talk|speak)\b(?! (?:to|with) (?:a|this|your) (?:machine|robot|computer|bot|recording)\b)", re.I)
@@ -46,8 +53,14 @@ _PERSON = re.compile(
     r"|\bput me (through|on to)\b|\b(transfer|connect) me\b|\bis there (a|any) (human|person)\b", re.I)
 
 
+_SOMEONE = "(?:किसी|इंसान|आदमी|व्यक्ति|मैनेजर|मालिक|ओनर|स्टाफ|सुपरवाइजर|असली इंसान|insaan|insan|manager|owner|malik)"
+_PERSON_IN = any_of(f"{_SOMEONE} (?:से|के साथ|से ही|se) (?:बात|baat)", "(?:माणसाशी|माणसांशी|मॅनेजरशी|मॅनेजर शी|मालकाशी|मालकांशी|मालकिणीशी|व्यक्तीशी|कोणाशी|कोणाशी तरी|कुणाशी|कुणाशी तरी)(?: थेट)? (?:बोल[\u0900-\u097f]*)", "(?:मालकांना|मॅनेजरला|मॅनेजरना|माणसाला|मैनेजर को|मालिक को) (?:फोन|फ़ोन) (?:द्या|दीजिए|दो)", "बात (?:कराओ|करवाओ|कराइए|करवाइए|करा दो|करवा दो)", "(?:कॉल )?(?:ट्रांसफर|ट्रान्सफर) (?:करो|करा|कर दो|कर दीजिए)")
+_REFUSES_IN = any_of("से बात नहीं", "बोलायचं नाही")
+
+
 def wants_person(text: str) -> bool:
-    return bool(_PERSON.search(text)) and not _REFUSES_PERSON.search(text)
+    theirs = norm(text)
+    return bool(_PERSON.search(text)) and not _REFUSES_PERSON.search(text) or bool(_PERSON_IN.search(theirs)) and not _REFUSES_IN.search(theirs)
 
 
 _CALM = re.compile(r"\b(not|isn't|aren't|never) (\w+ )?(angry|upset|furious|complaining)\b", re.I)
@@ -59,7 +72,12 @@ _ANGRY = re.compile(
     r"|\b(make|file|register|have) a (formal )?complaint\b|\bwaste of (my )?time\b|\b(bloody|damn|bullshit|fuck\w*|shit)\b", re.I)
 
 
+_ANGRY_IN = any_of("बकवास|घटिया|वाहियात|बेहूदा|फालतू|फालतूपणा|मूर्ख|निकम्मे|भंगार", "(?:बहुत )?गुस्सा (?:आ|हूँ)|गुस्से में", "(?:शिकायत|कंप्लेंट|तक्रार) (?:करनी|करना|करूँगा|करूँगी|करायची|करणार)", "कितनी बार|कितीदा|किती वेळा", "कोई (?:फोन|कॉल) नहीं (?:उठाता|करता|उठा रहा)|कोणी (?:फोन|कॉल) (?:उचलत|करत) नाही", "हद हो गई|मजाक बना रखा|परेशान हो (?:गया|गई)|वैतागलो|वैतागले|वैताग आला|राग आला|संताप[\u0900-\u097f]*", "समय बर्बाद|वेळ वाया", "bakwas|ghatiya|faltu")
+
+
 def sounds_angry(text: str) -> bool:
+    if _ANGRY_IN.search(norm(text)):
+        return True
     return bool(_ANGRY.search(text.replace("’", "'"))) and not _CALM.search(text.replace("’", "'"))
 
 
@@ -68,13 +86,17 @@ _ASKS_AI = re.compile(rf"\b(?:are you|is this|is that|you're not|you are not|am 
                       r"(?=\W*$|\W*[.,?!]|\W+(?:and|because|or|i|i'm|can|get|there|here|please|then|are|right)\b)(?:\W+are you\b)?\W*", re.I)
 
 
+_IS_IT = "(?:सच में |खरंच |खरे |असली |एक |real )*(?:इंसान|आदमी|औरत|रोबोट|मशीन|कंप्यूटर|रिकॉर्डिंग|एआई|AI|बॉट|माणूस|व्यक्ती|insaan|insan|robot|machine)"
+_ASKS_AI_IN = any_of(f"(?:क्या |kya )?(?:आप|तुम|तू|तुम्ही|यह|हे|aap|tum) (?:कोई )?{_IS_IT}(?: (?:हैं|हो|है|आहात|आहेस|आहे|hain|ho|hai))?(?: (?:या|की|का|ya) {_IS_IT})?(?: (?:हैं|हो|है|आहात|आहेस|आहे|hain|ho|hai))?(?: (?:क्या|का|kya|ka))?", "(?:क्या )?मैं (?:किसी )?(?:मशीन|रोबोट|इंसान|एआई|AI|रिकॉर्डिंग) से बात कर रह[ाी] हूँ", "मी (?:मशीनशी|रोबोटशी|माणसाशी) बोलतोय? का")
+
+
 def asks_if_ai(text: str) -> bool:
-    return bool(_ASKS_AI.search(text.replace("’", "'")))
+    return bool(_ASKS_AI.search(text.replace("’", "'")) or _ASKS_AI_IN.search(norm(text)))
 
 
 def without_that_question(text: str) -> str:
     """What else the caller said, or nothing."""
-    rest = _ASKS_AI.sub(" ", text.replace("’", "'")).strip(" ,.?!")
+    rest = _ASKS_AI.sub(" ", _ASKS_AI_IN.sub(" ", norm(text)) if _ASKS_AI_IN.search(norm(text)) else text.replace("’", "'")).strip(" ,.?!।")
     return "" if set(_words(rest)) <= set("wait hi hello hey sorry um uh oh so okay ok hang on hold but maya and".split()) else rest
 
 

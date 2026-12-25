@@ -57,7 +57,7 @@ def client(app, email=None, door="", password=PASSWORD):
 
 
 def test_nothing_is_open_without_signing_in(app, world):
-    for path in ("/api/me", "/api/business", "/api/agents", "/api/calls", f"/api/calls/{world}", f"/api/calls/{world}/conversation", "/api/follow-ups", "/api/usage"):
+    for path in ("/api/me", "/api/business", "/api/agents", "/api/calls", f"/api/calls/{world}", f"/api/calls/{world}/conversation", "/api/follow-ups", "/api/usage", "/api/home", "/api/hiring", "/api/numbers", "/api/agents/1", "/api/agents/1/checks"):
         assert client(app).get(path).status_code == 401, path
         assert client(app, "team@example.com", "/admin").get(path).status_code == 401, path
     for path in ("/admin/api/me", "/admin/api/health", "/admin/api/calls", "/admin/api/usage"):
@@ -124,8 +124,10 @@ def test_owners_see_results_and_minutes_but_never_cost_or_timings(app, world, db
     assert call["result"] == "Booked: haircut, Friday 1 January, 11 am, for Riya" and call["caller"] == "+91 98123 45678"
     assert "conversation" not in call  # one click away, not shown by default
     assert asha.get(f"/api/calls/{world}/conversation").json()[0] == {"who": "caller", "text": "Haircut on Friday at eleven, it's Riya"}
-    assert asha.get("/api/usage").json() == {"calls": 1, "minutes": 2, "agents": [{"name": "Maya", "calls": 1, "minutes": 2}]}
-    everything = json.dumps([asha.get(p).json() for p in ("/api/me", "/api/business", "/api/agents", "/api/calls", f"/api/calls/{world}", "/api/usage", "/api/follow-ups")]).lower()
+    usage = asha.get("/api/usage").json()
+    assert {k: v for k, v in usage.items() if k != "weeks"} == {"calls": 1, "minutes": 2, "agents": [{"name": "Maya", "calls": 1, "minutes": 2}]}
+    assert all(set(w) == {"starts", "calls", "minutes"} for w in usage["weeks"])
+    everything = json.dumps([asha.get(p).json() for p in ("/api/me", "/api/business", "/api/agents", "/api/calls", f"/api/calls/{world}", "/api/usage", "/api/follow-ups", "/api/home", "/api/numbers")]).lower()
     for word in ("cost", "micros", "dollar", "ai_", "model", "first_word", "price_"):
         assert word not in everything, word
 

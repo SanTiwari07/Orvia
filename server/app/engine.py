@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing
 from dataclasses import dataclass
 
-from . import gate as gates, guard, private
+from . import gate as gates, guard, languages, private
 from .actions import allowed, follow_up
 from .early import Early
 from .listening import asks_if_ai, is_clear_yes, is_goodbye, only_asks, sounds_angry, wants_person, without_that_question
@@ -18,8 +18,8 @@ from .prompt import system_prompt
 from .spoken import Sentences, aloud
 
 MOST_ROUNDS = 4  # how many times the AI may use tools before it has to speak
-_OFFERED = re.compile(r"\b(?:anything|something) else\b[^.!?]*\?\s*$", re.I)
-_MUMBLE = re.compile(r"u+h+|h*m+|er+m?|u+m+|huh|sorry|what|pardon")
+_OFFERED = re.compile(r"\b(?:anything|something) else\b[^.!?]*\?\s*$|(?:और कुछ|अजून काही)\?\s*$", re.I)
+_MUMBLE = re.compile(r"u+h+|h*m+|er+m?|u+m+|huh|sorry|what|pardon|हम्+म?|क्या|काय|हूं|अं")
 
 
 @dataclass(frozen=True)
@@ -56,12 +56,12 @@ def _tool_specs(gate: gates.Gate) -> list[ToolSpec]:
 
 
 def _words(text: str) -> list[str]:
-    return re.findall(r"[\w']+", text.lower())
+    return languages.words(text)
 
 
 def heard_part(said: str, heard: str) -> str:
     """The beginning of `said`, up to where the caller cut in."""
-    target, positions = _words(heard), [(m.group().lower(), m.end()) for m in re.finditer(r"[\w']+", said)]
+    target, positions = _words(heard), [(languages.norm(m.group()).lower(), m.end()) for m in languages.WORD.finditer(said)]
     for i in range(len(positions) - len(target) + 1):
         if target and [w for w, _ in positions[i: i + len(target)]] == target:
             end = positions[i + len(target) - 1][1]
@@ -82,12 +82,15 @@ class Conversation:
         self._pending_before: gates.Pending | None = None
         self._silences = self._looks = 0
         self._early: Early | None = None
+        self._early_in = ""  # its language
         self._word_for_word = self._failed_before = False
         self._only_talked = False  # the AI's last answer used no tool
         self._tried_transfer = self._offered = False
         self._private_next = ""  # the caller named a private detail and may say it next
         self._digit_turns: list[tuple[int, str]] = []
-        self._system = system_prompt(gate.ctx.content, gate.ctx.business, gate.ctx.currency, gate.ctx.now())
+        self._base = self._system = system_prompt(gate.ctx.content, gate.ctx.business, gate.ctx.currency, gate.ctx.now())
+        if self.ctx.lang != "en":
+            self._system += languages.HOW_TO_TALK[self.ctx.lang]
         self._tools = _tool_specs(gate)
         self._prices = {s.price for s in gate.ctx.content.services if s.price} | {a for f in gate.ctx.content.facts for a in guard.amounts(f.value)}
 
@@ -101,7 +104,19 @@ class Conversation:
 # Each of these gives back one turn. The caller of a turn closes it with aclosing() to stop it at once.
 
     def greet(self) -> AsyncIterator[Output]:
-        return self._turn(self._just_say(self.ctx.content.spoken_greeting()))
+        return self._turn(self._just_say(self.ctx.content.spoken_greeting(self.ctx.business)))
+
+    def _speak(self, text: str) -> None:
+        """The agent answers in the language the caller is speaking."""
+        lang = languages.detect(text, self.ctx.lang, self.ctx.content.languages)
+        if self._early and self._early_in != lang:
+            self.close()
+        if lang != self.ctx.lang:
+            self.ctx.lang, self._system = lang, self._prompt(lang)
+
+    def _prompt(self, lang: str) -> str:
+        """English needs no word about it until another language was spoken."""
+        return self._system if lang == self.ctx.lang else self._base + languages.HOW_TO_TALK[lang]
 
     def hear(self, text: str) -> AsyncIterator[Output]:
         """The caller finished saying something."""
@@ -110,7 +125,12 @@ class Conversation:
         if self.ctx.stopped():
             return self._turn(self._stop_now())
         self._silences = 0
+        self._speak(text)
+        if self.ctx.lang == "en":  # the listener writes an Indian name in Indian letters, even in an English sentence
+            text = languages.in_our_letters(text)
         text, stop, self._private_next = private.hide(text, self._private_next)
+        self.ctx.spelled = languages.spelled(text) or self.ctx.spelled
+        text = languages.join_letters(text)
         self.transcript.append(("caller", text))
         if self._long_number(text):
             text, stop = private.HIDDEN, True
@@ -122,14 +142,15 @@ class Conversation:
         room = getattr(self.model, "has_room", None)
         if not text.strip() or self.ended or self._word_for_word or self.ctx.stopped() or not room:
             return
-        pending = self.gate.pending
+        lang = languages.detect(text, self.ctx.lang, self.ctx.content.languages)
+        text, pending = languages.join_letters(text), self.gate.pending
         if self.preview(text) != text or private.mostly_digits(text) or wants_person(text) or sounds_angry(text) or asks_if_ai(text) or self._leaving(text) or pending and (self.is_mumble(text) or is_clear_yes(text, pending.read_back)):
             return  # code answers these, or it could be part of a private number
         items = [*self.items, Caller(text), *([NOT_SAVED] if pending else [])]
-        if self._early and self._early.answers(items) or not room():
+        if self._early and self._early.answers(items) and self._early_in == lang or not room():
             return
         self.close()
-        self._early = Early(self.model.reply(self._system, items, self._tools), items)
+        self._early, self._early_in = Early(self.model.reply(self._prompt(lang), items, self._tools), items), lang
 
     def _leaving(self, text: str) -> bool:
         last = next((said for who, said in reversed(self.transcript) if who == "agent"), "")
@@ -191,7 +212,10 @@ class Conversation:
             if pending is not self._pending_before:
                 self.gate.drop("interrupted")
             return
+        said = " ".join(self._said)
         kept = self._keep_heard(heard)
+        if kept != said:  # they cut into a goodbye because they have more to say
+            self.ended = False
         if pending and " ".join(_words(pending.read_back)) not in " ".join(_words(kept)):
             self.gate.drop("interrupted")
 
@@ -203,7 +227,7 @@ class Conversation:
     def back(self) -> AsyncIterator[Output]:
         """The caller is connected again."""
         if self.gate.pending:
-            return self._turn(self._just_say(f"Sorry, we got cut off. {self.gate.pending.read_back} {self.gate.pending.question}"))
+            return self._turn(self._just_say(self.ctx.t("Sorry, we got cut off. {read_back} {question}", read_back=self.gate.pending.read_back, question=self.gate.pending.question)))
         if not any(who == "caller" for who, _ in self.transcript):
             return self.greet()
         return self._turn(self._just_say("Sorry, we got cut off for a moment. What were you saying?"))
@@ -219,9 +243,9 @@ class Conversation:
 
     def transfer_failed(self) -> AsyncIterator[Output]:
         name = self.ctx.contact[0] if self.ctx.contact else "someone"
-        first = "Sorry, nobody could pick up." if name == "someone" else f"Sorry, {name} didn't pick up."
+        said = "Sorry, nobody could pick up. {offer}" if name == "someone" else "Sorry, {name} didn't pick up. {offer}"
         self.items.append(Note("The transfer was not answered. Take a message."))
-        return self._turn(self._just_say(f"{first} {MESSAGE_OFFER}"))
+        return self._turn(self._just_say(self.ctx.t(said, name=name, offer=self.ctx.t(MESSAGE_OFFER))))
 
     def time_warning(self) -> AsyncIterator[Output]:
         return self._turn(self._nothing() if self.ended else self._just_say("We have about half a minute left on this call. If there's more to sort out, tell me your name and I'll pass on a message."))
@@ -241,7 +265,10 @@ class Conversation:
             async with aclosing(steps):
                 async for out in steps:
                     if isinstance(out, Say):
-                        out = Say(aloud(guard.keep_private(out.text, " ".join(self._said)), self.ctx.today()))
+                        lang = self.ctx.lang
+                        ours = languages.t(lang, out.text) if lang != "en" and out.text in languages.PHRASES else out.text
+                        safe = guard.keep_private(ours, " ".join(self._said), self.ctx.t(guard.PRIVATE))
+                        out = Say(aloud(safe, self.ctx.today()) if lang == "en" else languages.aloud(safe, self.ctx.today(), lang))
                         if not out.text:
                             continue
                         self._said.append(out.text)
@@ -338,7 +365,7 @@ class Conversation:
     def _last_question(self) -> str:
         """What the agent had just asked, so a side question does not lose the thread."""
         last = next((said for who, said in reversed(self.transcript) if who == "agent"), "")
-        return re.split(r"(?<=[.!?])\s+", last)[-1] if last.endswith("?") else "How can I help?"
+        return re.split(r"(?<=[.!?।])\s+", last)[-1] if last.endswith("?") else "How can I help?"
 
     async def _read_again(self, old: gates.Pending) -> AsyncIterator[Output]:
         """The caller only asked something, so the same request comes back, in full, for a yes."""
@@ -348,7 +375,7 @@ class Conversation:
     # Confirming ------------------------------------------------------------------------------------
 
     async def _repeat(self) -> AsyncIterator[Output]:
-        yield Say(f"Sorry, I want to get this right. {self.gate.pending.read_back} Say yes if that's correct, or press 1 on your keypad.")
+        yield Say(self.ctx.t("Sorry, I want to get this right. {read_back} Say yes if that's correct, or press 1 on your keypad.", read_back=self.gate.pending.read_back))
 
     async def _confirm(self, answer: str, keypad: bool) -> AsyncIterator[Output]:
         async for out in self._confirmed(self.gate.confirm(self.gate.pending.id, answer, heard=True, keypad=keypad)):
@@ -366,10 +393,10 @@ class Conversation:
         if isinstance(result, gates.Saved):
             self.items.append(Note(f"Saved: {result.say}"))
             if leaving:
-                async for out in self._goodbye(f"{result.say} Goodbye."):
+                async for out in self._goodbye(self.ctx.t("{said} Goodbye.", said=result.say)):
                     yield out
                 return
-            yield Say(f"{result.say} Anything else?")
+            yield Say(self.ctx.t("{said} Anything else?", said=result.say))
         else:
             yield Say(result.say)
 
@@ -378,17 +405,17 @@ class Conversation:
     async def _hand_over(self, why: str, upset: bool = False, first: str = "Of course.") -> AsyncIterator[Output]:
         self.wanted_person = why
         self.gate.drop("handed over")
-        first = "I'm sorry about that." if upset else first
+        first = self.ctx.t("I'm sorry about that." if upset else first)
         if self.ctx.contact and self.can_transfer and not self._tried_transfer:
             self._tried_transfer = True
             name, phone = self.ctx.contact
-            yield Say(f"{first} I'll put you through{'' if name == 'someone' else f' to {name}'} now.")
+            yield Say(self.ctx.t("{first} I'll put you through now." if name == "someone" else "{first} I'll put you through to {name} now.", first=first, name=name))
             yield Transfer(phone, name, why)
         else:
             self._tried_transfer = True
-            sorry = "I'm sorry about that. " if upset else ""
+            sorry = f"{first} " if upset else ""
             again = "I hear you, and I'm sorry there's nobody I can put on right now. Tell me your name and what it's about, and I'll pass it on. What's your name?"
-            yield Say(again if self._offered else f"{sorry}I can't put you through right now, but {MESSAGE_OFFER}")
+            yield Say(again if self._offered else sorry + self.ctx.t("I can't put you through right now, but {offer}", offer=self.ctx.t(MESSAGE_OFFER)))
             self._offered = True
 
     def _own_words(self) -> str:
@@ -473,7 +500,7 @@ class Conversation:
             async for out in self._ai_is_down(for_good=e.for_good):
                 yield out
             return
-        yield Say(f"I'm having trouble with that one, but {MESSAGE_OFFER}")
+        yield Say(self.ctx.t("I'm having trouble with that one, but {offer}", offer=self.ctx.t(MESSAGE_OFFER)))
 
     def _use(self, call: Tool) -> tuple[str, list[Output], AsyncIterator[Output] | None]:
         """What to tell the AI, what to say now, and how to end the turn if it should end here."""

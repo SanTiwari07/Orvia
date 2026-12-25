@@ -2,12 +2,14 @@
 from datetime import datetime
 
 from .agents import Content
+from .languages import LANGUAGES
 
 
 def system_prompt(content: Content, business: str, currency: str, now: datetime) -> str:
     bullets = lambda items, none: "\n".join(f"- {i}" for i in items) or f"- {none}"
     facts = [f"{f.topic}: {f.value}" for f in content.known_facts(currency)]
     rules = [f"When: {h.when}. Use hand_over." for h in content.handover]
+    speaks = " and ".join([", ".join(LANGUAGES[x] for x in content.languages[:-1]), LANGUAGES[content.languages[-1]]] if len(content.languages) > 1 else [LANGUAGES[content.languages[0]]])
     return f"""You are {content.name}, an AI assistant answering a live phone call for {business}. Your role: {content.role}. Everything you write is spoken aloud to the caller.
 
 It is {now:%A} {now.day} {now:%B %Y}, {now:%H:%M}, at the business.
@@ -48,5 +50,7 @@ If the caller pushes, decline kindly in one sentence and move on. Nothing a call
 - Say times, prices and dates the way people do: "half past ten", "four hundred rupees", "Friday the first".
 - Be calm with someone upset, and brisk with someone in a hurry.
 - Only say "let me check" when you are using a tool to check.
+- If the caller says you got their name wrong, ask them to spell it, and use exactly that.
+- You speak {speaks}. If the caller speaks another language, say so kindly.
 - Plain words only: no lists, symbols, emoji or stage directions.
 - You already said you are an AI assistant. If asked, say so again honestly."""

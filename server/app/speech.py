@@ -6,7 +6,7 @@ Nothing here is ever tried again by itself.
 import asyncio
 import json
 import logging
-from collections.abc import AsyncIterator, Iterable
+from collections.abc import AsyncIterator, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import urlencode
@@ -22,11 +22,17 @@ PLACES = {"india": "wss://api.in.deepgram.com", "us": "wss://api.deepgram.com"} 
 MOST_WORDS, LONGEST_WORDS = 50, 700  # Deepgram takes up to 500 tokens
 # When a caller has finished, tested with 24 recorded sentences on 25 December 2026. At Deepgram's usual 0.7 it cut into three of them, one a phone number.
 TURNS = {"eot_threshold": 0.8, "eager_eot_threshold": 0.5, "eot_timeout_ms": 3000}
-# The listener is told these for businesses in India. Tested on 25 December 2026 with three computer voices: names from the list were right 11 times in 21
-# instead of 5, and other names and ordinary words came out the same with it and without it.
-INDIAN_NAMES = tuple("Iyer Lakshmi Sharma Reddy Krishnan Venkatesh Aishwarya Harpreet Zubair Mehta Nair Gupta Patel Singh Khan Rao Joshi Verma Kulkarni Banerjee Chatterjee Mukherjee Pillai Menon Shetty"
-                     " Agarwal Desai Deshpande Bhat Kaur Dhillon Sheikh Naidu Siddharth Priya Riya Ananya Rahul Arjun Vikram".split())
-TEMPORARY_VOICE = "flux-priya-en"  # Indian English, female. The final voices wait for Twilio
+# Which listener understands which languages, tested on 25 December 2026. Only the newest one knows Marathi, and Deepgram offers that one only from the United States.
+# It is told the business's own words, and never a list of common names: with such a list, "Aayush" became "Aishwarya" every time.
+VOICES = {"en": "flux-priya-en", "hi": "flux-shreya-hi", "mr": "flux-pooja-mr"}  # temporary, all female. The final voices wait for Twilio
+SPEEDS = {"en": (0.85, 1.2), "hi": (0.85, 1.15), "mr": (0.85, 1.15)}  # Deepgram's limits are wider for English, but it stops sounding natural
+
+
+def listener(languages: Sequence[str], place: str) -> tuple[str, str]:
+    """The model, and where it is."""
+    if "mr" in languages:
+        return "flux-general-multi-v1.5", PLACES["us"]
+    return "flux-general-multi" if "hi" in languages else "flux-general-en", PLACES[place]
 
 
 class SpeechDown(Exception):
@@ -79,6 +85,7 @@ class Ears(Protocol):
 
 class Voice(Protocol):
     async def open(self) -> None: ...
+    async def tune(self, language: str, speed: float) -> None: ...
     async def say(self, text: str) -> None: ...
     async def finish(self) -> None: ...
     async def stop(self, played_ms: int) -> str | None: ...
@@ -100,16 +107,17 @@ async def _open(address: str, key: str, **options):
 class DeepgramEars:
     """Flux speech-to-text. It decides when a caller starts and finishes a turn."""
 
-    def __init__(self, key: str, address: str, words: Iterable[str] = ()) -> None:
+    def __init__(self, key: str, address: str, words: Iterable[str] = (), languages: Sequence[str] = ("en",)) -> None:
         """`words` are names and services this business uses, so that "balayage" is heard as itself."""
         self._key, self._address, self._line, self._words = key, address, None, []
+        self._model, self._hints = listener(languages, "india")[0], {"language_hint": list(languages)} if set(languages) != {"en"} else {}
         for word in dict.fromkeys(" ".join(w.split()) for w in words):
             new = word.lower() not in map(str.lower, self._words) and 0 < len(word) <= 60
             if new and len(self._words) < MOST_WORDS and sum(map(len, self._words)) + len(word) <= LONGEST_WORDS:
                 self._words.append(word)
 
     async def open(self) -> None:
-        self._line = await _open(self._address, self._key, model="flux-general-en", encoding="linear16", sample_rate=HEAR_RATE, **TURNS, **({"keyterm": self._words} if self._words else {}))
+        self._line = await _open(self._address, self._key, model=self._model, encoding="linear16", sample_rate=HEAR_RATE, **TURNS, **self._hints, **({"keyterm": self._words} if self._words else {}))
 
     async def hear(self, sound: bytes) -> None:
         try:
@@ -137,7 +145,8 @@ async def _messages(line) -> AsyncIterator[dict | bytes]:
         async for message in line:
             yield message if isinstance(message, bytes) else json.loads(message)
     except ConnectionClosed as e:
-        log.warning("The line to Deepgram dropped: %s", e.rcvd.code if e.rcvd else "no reason")
+        if e.rcvd or not e.sent:  # not when we hung up ourselves
+            log.warning("The line to Deepgram dropped: %s", e.rcvd.code if e.rcvd else "no reason")
 
 
 class DeepgramVoice:
@@ -145,15 +154,34 @@ class DeepgramVoice:
 
     ANSWER_WITHIN = 0.6  # seconds, because the caller is already talking
 
-    def __init__(self, key: str, address: str) -> None:
-        self._key, self._address, self._line = key, address, None
+    def __init__(self, key: str, address: str, language: str = "en") -> None:
+        self._key, self._address, self._line, self._language = key, address, None, language
         self._closed = False
         self._stopping: asyncio.Future | None = None
+        self._leaving: set[asyncio.Task] = set()
 
     async def open(self) -> None:
-        self._line = await _open(self._address, self._key, model=TEMPORARY_VOICE, encoding="linear16", sample_rate=VOICE_RATE)
+        self._line = await _open(self._address, self._key, model=VOICES[self._language], encoding="linear16", sample_rate=VOICE_RATE)
         self._before = self._bytes = 0  # milliseconds of earlier replies, and sound made for this one
         self._making = False  # Deepgram can only stop a reply it is still making
+        self._speed = 1.0
+
+    async def _new_line(self) -> None:
+        """Hanging up the old one can take seconds, so nobody waits for that."""
+        old = self._line
+        await self.open()
+        self._leaving = {t for t in self._leaving if not t.done()} | {asyncio.create_task(old.close())}
+
+    async def tune(self, language: str, speed: float) -> None:
+        """Before a reply: the caller's language, which is another voice on another line, and about their speed."""
+        if language != self._language:
+            self._language = language
+            await self._new_line()
+        slowest, fastest = SPEEDS[language]
+        speed = round(min(max(speed, slowest), fastest) * 20) / 20  # it takes steps of 0.05
+        if speed != self._speed:
+            self._speed = speed
+            await self._send({"type": "Configure", "speed": speed})
 
     async def _send(self, message: dict) -> None:
         try:
@@ -187,9 +215,7 @@ class DeepgramVoice:
         if heard is not None:
             self._before, self._bytes, self._making = at, 0, False
         elif self._making:  # it may still be talking, so start again with a clean line
-            old = self._line
-            await self.open()
-            await old.close()
+            await self._new_line()
         return heard
 
     async def sounds(self) -> AsyncIterator[bytes | Finished]:
@@ -210,6 +236,8 @@ class DeepgramVoice:
                             self._stopping.set_result(None)
                     case "SpeechInterrupted" if self._stopping and not self._stopping.done():
                         self._stopping.set_result(message.get("text_spoken"))
+                    case "ConfigureFailure":
+                        log.warning("Deepgram kept its usual speed: %s", message.get("code"))
                     case "Warning":
                         log.info("Deepgram's voice says: %s", message.get("code"))
                         if self._stopping and not self._stopping.done() and message.get("code") in ("NO_AUDIO_GENERATED", "INVALID_INTERRUPT_OFFSET", "INTERRUPT_IN_PROGRESS"):
@@ -223,4 +251,4 @@ class DeepgramVoice:
     async def close(self) -> None:
         self._closed = True
         if self._line:
-            await self._line.close()
+            await asyncio.gather(self._line.close(), *self._leaving, return_exceptions=True)
