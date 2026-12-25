@@ -87,3 +87,8 @@ def test_a_title_and_a_day_off_on_their_own_are_understood():
 def test_a_day_off_said_before_the_hours_still_counts():
     job = read_job("Closed on Sundays. We're open 9 am to 5 pm.")
     assert job.hours[6] is None and job.hours[5] is not None and job.unsure == []
+
+
+def test_an_order_support_job_is_recognised_by_its_first_words():
+    job = read_job("Order support for the Glow Hair Salon online shop. Look up orders and tell callers where they are. Never give refunds.")
+    assert (job.role, job.business) == ("order support", "Glow Hair Salon online shop") and "look_up_order" in job.actions

@@ -234,7 +234,7 @@ def read_job(text: str) -> Job:
     job, days_off = Job(), set()
     for sentence in _sentences(text):
         if m := _IDENTITY.match(sentence) or _TITLE.match(sentence):
-            _read_role(job, m[1])
+            _read_role(job, m[0])
         elif _LIMIT.match(sentence):  # before handover, or "never send calls to me" would allow it
             job.limits.append(_cap(sentence))
         elif rule := _read_handover(sentence):

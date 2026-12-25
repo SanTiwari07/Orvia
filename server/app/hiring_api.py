@@ -64,7 +64,8 @@ def _latest(db: sqlite3.Connection, owner: sqlite3.Row, agent_id: int) -> sqlite
 
 
 def _number(n: sqlite3.Row, agent: str | None = None, agent_id: int | None = None) -> dict:
-    return {"id": n["id"], "number": numbers.show(n["number"]), "status": n["status"], "demo": bool(n["is_demo"]), "agent": agent, "agent_id": agent_id}
+    return {"id": n["id"], "number": numbers.show(n["number"]), "status": n["status"], "demo": bool(n["is_demo"]), "agent": agent, "agent_id": agent_id,
+            "forwarded_from": numbers.show(n["forwarded_from"]) if n["forwarded_from"] else None, "forwarded_at": n["forwarded_at"]}
 
 
 @router.get("/agents/{agent_id}")

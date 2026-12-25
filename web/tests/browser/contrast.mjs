@@ -3,7 +3,7 @@
 import { browser, open, signedIn } from './open.mjs';
 import { contrast, NEED } from './readable.mjs';
 let low = 0;
-const PAGES = [['/'], ['/sign-in'], ['/admin/sign-in'], ['/report'], ...(signedIn ? [['/agents', 'owner'], ['/agents', 'rose'], ['/settings', 'owner'], ['/settings', 'rose'], ['/settings', 'clinic'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']] : [])];
+const PAGES = [['/'], ['/sign-in'], ['/admin/sign-in'], ['/report'], ...(signedIn ? [['/home', 'lake'], ['/home', 'baker'], ['/calls', 'lake'], ['/calls?show=needs', 'lake'], ['/numbers', 'lake'], ['/usage', 'lake'], ['/agents', 'owner'], ['/agents', 'rose'], ['/settings', 'owner'], ['/settings', 'rose'], ['/settings', 'clinic'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']] : [])];
 const queue = PAGES.flatMap(([path, as]) => (path === '/' ? [1440, 1024, 390] : [1440, 390]).map((width) => [path, width, as]));
 const measure = async ([path, width, as]) => {
   const p = await open(path, { width, as, reducedMotion: 'reduce', deviceScaleFactor: 1 });

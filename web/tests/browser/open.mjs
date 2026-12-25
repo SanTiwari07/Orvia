@@ -38,7 +38,7 @@ export async function open(path = '/', { width = 1440, height = width < 700 ? 84
   const page = await context.newPage();
   page.on('pageerror', (e) => noise.push(`${path} ${width}: ${e.message}`));
   // Chrome also logs refused requests, such as a wrong password. Those are part of the tests.
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/status of (401|422|429|502)/.test(m.text()) && !(block && /ERR_FAILED|dynamically imported/.test(m.text())) && noise.push(`${path} ${width}: ${m.text()}`));
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/status of (401|409|422|429|502)/.test(m.text()) && !(block && /ERR_FAILED|dynamically imported/.test(m.text())) && noise.push(`${path} ${width}: ${m.text()}`));
   await page.goto(BASE + path);
   await page.locator('h1').first().waitFor();
   await page.locator('[aria-busy=true]').first().waitFor({ state: 'detached' });

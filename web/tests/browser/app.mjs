@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { logins, open, runAll, signIn } from './open.mjs';
 
-const PAGES = [['/sign-in'], ['/admin/sign-in'], ['/report'], ['/agents', 'owner'], ['/agents', 'rose'], ['/agents', 'baker'], ['/settings', 'owner'], ['/settings', 'rose'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']];
+const PAGES = [['/sign-in'], ['/admin/sign-in'], ['/report'], ['/home', 'lake'], ['/home', 'baker'], ['/calls', 'lake'], ['/calls?show=needs', 'lake'], ['/numbers', 'lake'], ['/usage', 'lake'], ['/agents', 'owner'], ['/agents', 'rose'], ['/agents', 'baker'], ['/settings', 'owner'], ['/settings', 'rose'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']];
 
 await runAll({
   async 'the icon is a real picture at both addresses'() {
@@ -17,6 +17,8 @@ await runAll({
     const p = await open('/');
     await p.getByRole('link', { name: 'Sign in' }).click();
     await signIn(p, logins.owner);
+    await p.getByRole('heading', { name: /^Good (morning|afternoon|evening)$/ }).waitFor();
+    await p.getByRole('link', { name: 'Settings' }).click();
     await p.getByRole('heading', { name: 'Settings' }).waitFor();
     assert.equal(await p.getByLabel('Business name').inputValue(), 'Glow Hair Salon');
     assert.match(await p.locator('main').innerText(), /Demo business[\s\S]*India \(IST\)/);
