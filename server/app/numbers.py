@@ -88,14 +88,28 @@ def reserve(db: sqlite3.Connection, business_id: int, now: datetime, user: int |
         return row
 
 
+def make_demo(db: sqlite3.Connection) -> None:
+    """Makes sure a demo business can get a number. These come from the range that is set aside for examples, so they reach nobody."""
+    with transaction(db):
+        if db.execute("SELECT 1 FROM phone_numbers WHERE is_demo = 1 AND status = 'free'").fetchone():
+            return
+        used = {r["number"] for r in db.execute("SELECT number FROM phone_numbers WHERE is_demo = 1")}
+        new = next((n for area in (415, 212, 312) for i in range(100, 200) if (n := f"+1{area}5550{i}") not in used), None)
+        if new:
+            db.execute("INSERT INTO phone_numbers (number, provider, is_demo) VALUES (?, 'demo', 1)", (new,))
+
+
 def release(db: sqlite3.Connection, business_id: int, number_id: int, now: datetime, user: int | None = None) -> bool:
     with transaction(db):
         return _release(db, business_id, number_id, now, user)
 
 
 def _release(db: sqlite3.Connection, business_id: int, number_id: int, now: datetime, user: int | None) -> bool:
+    was = db.execute("SELECT version_id FROM phone_numbers WHERE id = ? AND business_id = ?", (number_id, business_id)).fetchone()
     row = db.execute("UPDATE phone_numbers SET status = 'resting', business_id = NULL, version_id = NULL, rests_until = ? WHERE id = ? AND business_id = ? RETURNING number", (stamp(now + REST), number_id, business_id)).fetchone()
     if row:
+        if was["version_id"]:  # an agent that no number reaches is not live
+            db.execute("UPDATE versions SET status = 'paused' WHERE id = ? AND status = 'live' AND NOT EXISTS (SELECT 1 FROM phone_numbers WHERE version_id = versions.id AND status = 'live')", (was["version_id"],))
         history.add(db, now, "Number returned", user=user, business=business_id, detail=f"Ends in {row['number'][-4:]}")
     return bool(row)
 

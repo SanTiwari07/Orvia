@@ -24,6 +24,7 @@ class Content(BaseModel):
     limits: list[str] = []
     actions: list[str] = []
     handover: list[HandoverRule] = []
+    voice: str = Field(default="", max_length=20)  # one of voices.json. Empty means the usual one for this business
 
     def known_facts(self, currency: str = "INR") -> list[Fact]:
         """The one list of facts. The AI, the counts and every page use it, so they cannot disagree."""
@@ -65,11 +66,11 @@ def from_job(name: str, business: str, job_text: str, job: jobs.Job) -> Content:
                    services=job.services, facts=job.facts, limits=job.limits, actions=job.actions, handover=job.handover)
 
 
-def create(db: sqlite3.Connection, business_id: int, content: Content, now: datetime) -> int:
-    """A new agent with its first draft. Returns the version id, or raises scan.Blocked."""
+def create(db: sqlite3.Connection, business_id: int, content: Content, now: datetime, step: int = 6) -> int:
+    """A new agent with its first draft. Returns the version id, or raises scan.Blocked. `step` is how far its hiring has come."""
     with transaction(db):
         scan.check(db, business_id, content, now)
-        agent = db.execute("INSERT INTO agents (business_id, created_at) VALUES (?, ?)", (business_id, stamp(now))).lastrowid
+        agent = db.execute("INSERT INTO agents (business_id, created_at, step) VALUES (?, ?, ?)", (business_id, stamp(now), step)).lastrowid
         return _add_version(db, business_id, agent, content, now)
 
 

@@ -1,4 +1,4 @@
-"""A practice server for one browser test of a call, with its own throwaway database, script and recording. Run by call.mjs, never by hand.
+"""A practice server for one browser test of a call or of hiring, with its own throwaway database, script and recording. Run by call.mjs and hire.mjs, never by hand.
 
 Usage: call_server.py <scenario> <folder> <port> [visitor]
 """
@@ -23,6 +23,7 @@ SCENES = {
     "uh-huh": lambda: (after(quiet(2.5), speech("Uh-huh.", "Samantha"), quiet(1)), ["Uh-huh."]),
     "silence": lambda: (quiet(1), []),
     "noise": lambda: (after(quiet(2.5), noise(3), quiet(1.5), noise(2.5), quiet(1)), [{"text": "the", "sure": UNSURE}, {"text": "uh", "sure": UNSURE}]),
+    "hiring": lambda: (after(quiet(1), speech(HAIRCUT), quiet(1.2), speech(HAIRCUT), quiet(1.2)), []),
     "two people": lambda: (after(quiet(6), together(speech("I'd like a haircut on Friday please."), speech("No, tell them it's for Tuesday morning.", "Samantha", 0.9)), quiet(1)), [{"text": "I'd like no tell haircut Tuesday Friday", "sure": 0.35}]),
 }
 

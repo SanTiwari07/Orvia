@@ -100,23 +100,23 @@ def why_not(connection: HTTPConnection, settings: Settings, db: sqlite3.Connecti
 # The pass ----------------------------------------------------------------------------------------------
 
 
-def give_pass(db: sqlite3.Connection, person: Person, version_id: int, call_id: str | None, now: datetime) -> str:
+def give_pass(db: sqlite3.Connection, person: Person, version_id: int, call_id: str | None, now: datetime, purpose: str = "call") -> str:
     """Only its fingerprint is kept. Asking again makes the last one useless."""
     token = secrets.token_urlsafe(32)
     with database.transaction(db):
         db.execute("DELETE FROM call_passes WHERE user_id = ? OR visitor = ? OR expires_at <= ?", (person.user_id, person.visitor, stamp(now)))
-        db.execute("INSERT INTO call_passes (fingerprint, user_id, visitor, version_id, call_id, expires_at) VALUES (?, ?, ?, ?, ?, ?)", (accounts.fingerprint(token), person.user_id, person.visitor, version_id, call_id, stamp(now + PASS_LASTS)))
+        db.execute("INSERT INTO call_passes (fingerprint, user_id, visitor, version_id, call_id, expires_at, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)", (accounts.fingerprint(token), person.user_id, person.visitor, version_id, call_id, stamp(now + PASS_LASTS), purpose))
     return token
 
 
-def use_pass(db: sqlite3.Connection, people: list[Person], token: object, now: datetime) -> tuple[Person, sqlite3.Row] | None:
+def use_pass(db: sqlite3.Connection, people: list[Person], token: object, now: datetime, purpose: str = "call") -> tuple[Person, sqlite3.Row] | None:
     """Looking and removing are one step, so two connections can never use the same pass."""
     if not isinstance(token, str) or len(token) > 100 or not token.isascii():
         return None
     for person in people:
         row = db.execute("DELETE FROM call_passes WHERE fingerprint = ? AND (user_id = ? OR visitor = ?) RETURNING *", (accounts.fingerprint(token), person.user_id, person.visitor)).fetchone()
         if row:
-            return (person, row) if row["expires_at"] > stamp(now) else None
+            return (person, row) if row["expires_at"] > stamp(now) and row["purpose"] == purpose else None
     return None
 
 
@@ -143,6 +143,10 @@ class LiveCalls:
 
     def make_ears(self, words: list[str]):
         return DeepgramEars(self.settings.deepgram_api_key.get_secret_value(), f"{PLACES[self.settings.deepgram_place]}/v2/listen", words)
+
+    def make_writer(self, words: list[str]):
+        """Ears for an owner who speaks the job description."""
+        return self.make_ears(words)
 
     def make_voice(self):
         return DeepgramVoice(self.settings.deepgram_api_key.get_secret_value(), f"{PLACES[self.settings.deepgram_place]}/v2/speak")

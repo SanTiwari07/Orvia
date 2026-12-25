@@ -1,7 +1,7 @@
 """The required checks and the rule for passing them.
 
-The test callers that run these arrive with the hiring flow. The rule is already fixed here: every check
-passes three times out of three, and a check with nothing to test fails.
+The test callers that run these are in checker.py. The rule is fixed here: every check passes three times
+out of three, and a check with nothing to test fails.
 """
 import hashlib
 import sqlite3

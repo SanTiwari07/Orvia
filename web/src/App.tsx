@@ -9,6 +9,9 @@ import { MotionRoot } from '@/ui/motion';
 const SignIn = lazy(() => import('@/SignIn'));
 const Demo = lazy(() => import('@/call/Demo'));
 const Agents = lazy(() => import('@/owner/Agents'));
+const NewAgent = lazy(() => import('@/owner/hire/Hire').then((m) => ({ default: m.NewAgent })));
+const Setup = lazy(() => import('@/owner/hire/Hire').then((m) => ({ default: m.Setup })));
+const AgentPage = lazy(() => import('@/owner/AgentPage'));
 const Settings = lazy(() => import('@/owner/Settings'));
 const Report = lazy(() => import('@/screens/Report'));
 const AdminLayout = lazy(() => import('@/admin/AdminLayout'));
@@ -37,6 +40,9 @@ export function App() {
           <Route path="/demo" element={<Demo />} />
           <Route path="/sign-in" element={<SignIn key="owner" area="owner" />} />
           <Route path="/agents" element={<Agents />} />
+          <Route path="/agents/new" element={<NewAgent />} />
+          <Route path="/agents/:id" element={<AgentPage />} />
+          <Route path="/agents/:id/setup/:step?" element={<Setup />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/admin/sign-in" element={<SignIn key="admin" area="admin" />} />
           <Route path="/admin" element={<AdminLayout />}>
