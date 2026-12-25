@@ -76,10 +76,31 @@ describe('how sharply the ribbon is drawn', () => {
     expect(s.ratio).toBe(1.5);
   });
   it('gives a slow computer fewer pixels, for as long as that helps', () => {
-    const s = makeSharpness(1.5);
-    for (let second = 0; second < 20; second++) s.judge(0.02 * s.ratio ** 2 + 0.004);
-    expect(s.ratio).toBeLessThan(1.1);
-    expect(s.ratio).toBeGreaterThanOrEqual(0.75);
+    const s = makeSharpness(2);
+    for (let second = 0; second < 20; second++) s.judge(0.012 * s.ratio ** 2 + 0.004);
+    expect(s.ratio).toBeLessThan(1.7);
+    expect(s.ratio).toBeGreaterThanOrEqual(1.25);
+  });
+  it('is never made coarse, not even on a very slow computer', () => {
+    const s = makeSharpness(2);
+    for (let second = 0; second < 60; second++) s.judge(0.05 * s.ratio ** 2);
+    expect(s.ratio).toBeGreaterThanOrEqual(1.25);
+    const plain = makeSharpness(1);
+    for (let second = 0; second < 60; second++) plain.judge(0.05);
+    expect(plain.ratio).toBe(1);
+  });
+  it('gets sharp again after a short busy moment', () => {
+    const s = makeSharpness(2);
+    s.judge(0.04); s.judge(0.03);
+    expect(s.ratio).toBeLessThan(2);
+    for (let second = 0; second < 10; second++) s.judge(1 / 60);
+    expect(s.ratio).toBe(2);
+  });
+  it('does not keep changing on a computer that can only just manage', () => {
+    const s = makeSharpness(2);
+    let changes = 0;
+    for (let second = 0; second < 300; second++) if (s.judge(0.0065 * s.ratio ** 2 + 0.002)) changes++;
+    expect(changes).toBeLessThan(12);
   });
   it('leaves a fast computer alone', () => {
     const s = makeSharpness(1.5);
