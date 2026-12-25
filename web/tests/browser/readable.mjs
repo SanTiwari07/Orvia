@@ -3,6 +3,7 @@ export const NEED = 4.5;
 
 /** The lowest ratio for each text, worst first. It hides the text on the page, so call it last. */
 export async function contrast(p, fullPage = true) {
+  await p.evaluate(async () => { await document.fonts.ready; await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); }); // words move a little when their font arrives
   const texts = await p.evaluate(() => {
     const out = [];
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
