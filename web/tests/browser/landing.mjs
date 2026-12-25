@@ -59,6 +59,8 @@ const tests = {
       await b.click();
       await p.waitForFunction(() => { const r = document.querySelector('.call-card').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight + 40; }, null, { timeout: 5000 });
       assert.match(await slip(p), /Listening/, `button ${i}`);
+      // Wait until the page stands still, as a visitor would have to before reaching the next button. Chrome drops a scroll that starts while another one ends.
+      await p.evaluate(() => new Promise((ok) => { let at = -1; const id = setInterval(() => { if (scrollY === at) { clearInterval(id); ok(); } at = scrollY; }, 120); }));
     }
   },
   async 'menu links go to their sections and mark the current one'() {

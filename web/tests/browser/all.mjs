@@ -5,26 +5,28 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PYTHON, REMOVE } from './machine.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'browser-tests-'));
 const port = await new Promise((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 const base = `http://localhost:${port}`;
 const env = { ...process.env, ENV_FILE: '/dev/null', ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', DEEPGRAM_API_KEY: '', DATABASE_PATH: join(folder, 'app.db'), PORT: String(port), BIND_ADDRESS: '127.0.0.1', PUBLIC_URL: base };
-const python = (command, how) => how('../server/.venv/bin/python', ['-m', 'app.cli', command], { cwd: '../server', env, stdio: ['ignore', 'pipe', 'pipe'] });
+const python = (command, how) => how(PYTHON, ['-m', 'app.cli', command], { cwd: '../server', env, stdio: ['ignore', 'pipe', 'pipe'] });
 
 const made = python('demo', spawnSync);
 if (made.status) throw new Error(String(made.stderr));
-const world = spawnSync('../server/.venv/bin/python', ['../web/tests/browser/world.py'], { cwd: '../server', env: { ...env, PYTHONPATH: '.' } });
+const world = spawnSync(PYTHON, ['../web/tests/browser/world.py'], { cwd: '../server', env: { ...env, PYTHONPATH: '.' } });
 if (world.status) throw new Error(String(world.stderr));
 
 // Everyone signs in once here, because a code from the authenticator app works only once.
 const { password, ...others } = JSON.parse(world.stdout);
-const logins = { ...Object.fromEntries(readFileSync(join(folder, 'demo-logins.txt'), 'utf8').split('\n').filter((l) => /^(Owner|Admin)/.test(l)).map((l) => { const [who, , email, password] = l.trim().split(/\s+/); return [who.toLowerCase(), { email, password }]; })),
+const logins = { ...Object.fromEntries(readFileSync(join(folder, 'demo-logins.txt'), 'utf8').split(/\r?\n/).filter((l) => /^(Owner|Admin)/.test(l)).map((l) => { const [who, , email, password] = l.trim().split(/\s+/); return [who.toLowerCase(), { email, password }]; })),
   ...Object.fromEntries(Object.entries(others).map(([who, email]) => [who, { email, password }])) };
 const server = python('start', spawn);
+server.stdout.resume(); // nobody reads it, and a full pipe would stop the server
 let log = '';
 server.stderr.on('data', (d) => { log += d; });
-const stop = () => { server.kill(); rmSync(folder, { recursive: true, force: true }); };
+const stop = () => { server.kill(); rmSync(folder, REMOVE); };
 process.on('SIGINT', () => { stop(); process.exit(1); });
 
 let up = false;
