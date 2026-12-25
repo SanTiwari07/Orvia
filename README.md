@@ -228,12 +228,12 @@ Change the agent's job and it has to pass again.
 One engine runs every call, whether it comes from a browser or a phone.
 
 ```mermaid
-flowchart LR
-    caller(["Caller"]) <--> line["Browser call<br/>or Twilio phone call"]
-    line <-->|"words"| engine["Conversation<br/>engine"]
-    engine <-->|"what to say next"| ai["AI model<br/>(Google Gemini)"]
+flowchart TD
+    caller(["Caller"]) <--> line["Browser call, or phone call through Twilio"]
+    line <-->|"words"| engine["Conversation engine"]
+    engine <-->|"what to say next"| ai["AI model (Google Gemini)"]
     engine --> gate{"Did the caller<br/>say yes?"}
-    gate -->|"yes"| diary[("Bookings<br/>and messages")]
+    gate -->|"yes"| diary[("Bookings and messages")]
     gate -.->|"not yet"| engine
     diary --> owner(["Business owner"])
 
@@ -245,7 +245,7 @@ flowchart LR
     class diary good
 ```
 
-<p align="center"><sub><b>One call, from left to right.</b> The AI only ever talks to the engine. It has no direct way to reach the diary.</sub></p>
+<p align="center"><sub><b>One call, from top to bottom.</b> The AI only ever talks to the engine. It has no direct way to reach the diary.</sub></p>
 
 1. **Listen.** Speech becomes text, through Deepgram in the browser or Twilio Conversation Relay on the phone.
 2. **Think.** The engine asks the AI what to say, using only the facts the owner gave.
