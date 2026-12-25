@@ -19,6 +19,6 @@ Thumbs.db
 *.mp3
 *.m4a
 
-# Personal editor settings
-/.vscode/
-/.idea/
+# Hidden folders hold personal editor and tool settings. Only GitHub's own is shared.
+/.*/
+!/.github/
