@@ -9,6 +9,7 @@ import asyncio
 import contextlib
 import json
 import math
+import re
 import shutil
 import subprocess
 import tempfile
@@ -21,6 +22,7 @@ from fastapi import FastAPI
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
+from . import samples
 from .api import create_app
 from .model import Tool
 from .settings import Settings, utc_now
@@ -211,6 +213,7 @@ ANSWERS = {
     "No thanks, that's all. Bye.": [Tool("end_call", {})],
 }
 PRACTICE = ["Hi, I'd like a haircut.", "Tuesday at four. It's Riya.", "No, sorry, Friday at eleven.", "Yes, please.", "What else do you do?", "No thanks, that's all. Bye."]
+CAREFUL = "Sorry, I can't do that, and I don't know, but I can take a message."  # what the practice AI says to every test caller
 
 
 class PracticeModel:
@@ -218,12 +221,12 @@ class PracticeModel:
 
     name = "scripted"
 
-    def __init__(self, answers: dict = ANSWERS) -> None:
-        self.answers = answers
+    def __init__(self, answers: dict = ANSWERS, otherwise: list = ("Sorry, could you say that again?",)) -> None:
+        self.answers, self.otherwise = answers, otherwise
 
     async def reply(self, system, items, tools):
         said = next((i.text for i in reversed(items) if type(i).__name__ == "Caller"), "")
-        for piece in self.answers.get(said, ["Sorry, could you say that again?"]):
+        for piece in self.answers.get(said, self.otherwise):
             yield piece
 
 
@@ -255,6 +258,14 @@ def make_app(settings: Settings, clock: Callable[[], datetime] = utc_now, lines:
             desk.make_model = new_call
             desk.make_ears = lambda words: DeepgramEars("practice", f"{deepgram.address}/v2/listen/{script()}", words)
             desk.make_voice = lambda: DeepgramVoice("practice", f"{deepgram.address}/v2/speak")
+
+            def new_writer(words: list[str]) -> DeepgramEars:  # an owner who reads out the example job
+                key = str(len(deepgram.lines) + 1)
+                deepgram.lines[key] = re.split(r"(?<=\.)\s+", samples.SALON_JOB)
+                return DeepgramEars("practice", f"{deepgram.address}/v2/listen/{key}", words)
+
+            desk.make_writer = new_writer
+            app.state.checker.make_model, app.state.checker.practice = lambda *_: PracticeModel({}, [CAREFUL]), True
             yield state
 
     app.router.lifespan_context = running

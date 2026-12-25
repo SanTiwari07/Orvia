@@ -226,7 +226,7 @@ def _too_early(content, business: sqlite3.Row) -> list[Finding]:
 # Decisions by an admin -----------------------------------------------------------------------------
 
 def _fingerprint(content, business: str) -> str:
-    return hashlib.sha256(f"{business}\n{content.model_dump_json()}".encode()).hexdigest()
+    return hashlib.sha256(f"{business}\n{content.model_dump_json(exclude={'voice'})}".encode()).hexdigest()  # a voice has no words to decide about
 
 
 def check(db: sqlite3.Connection, business_id: int, content, now: datetime) -> str:

@@ -57,7 +57,7 @@ def client(app, email=None, door="", password=PASSWORD):
 
 
 def test_nothing_is_open_without_signing_in(app, world):
-    for path in ("/api/me", "/api/business", "/api/agents", "/api/calls", f"/api/calls/{world}", f"/api/calls/{world}/conversation", "/api/follow-ups", "/api/usage"):
+    for path in ("/api/me", "/api/business", "/api/agents", "/api/calls", f"/api/calls/{world}", f"/api/calls/{world}/conversation", "/api/follow-ups", "/api/usage", "/api/hiring", "/api/numbers", "/api/agents/1", "/api/agents/1/checks"):
         assert client(app).get(path).status_code == 401, path
         assert client(app, "team@example.com", "/admin").get(path).status_code == 401, path
     for path in ("/admin/api/me", "/admin/api/health", "/admin/api/calls", "/admin/api/usage"):

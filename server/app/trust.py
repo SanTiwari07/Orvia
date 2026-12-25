@@ -118,5 +118,7 @@ def go_live(db: sqlite3.Connection, business: int, version_id: int, number_id: i
         number = db.execute("UPDATE phone_numbers SET status = 'live', version_id = ? WHERE id = ? AND business_id = ? AND status IN ('reserved', 'live') RETURNING number", (version_id, number_id, business)).fetchone()
         if not number:
             raise Refused("Choose one of your own phone numbers first.")
+        db.execute("UPDATE phone_numbers SET version_id = ? WHERE status = 'live' AND version_id IN (SELECT id FROM versions WHERE agent_id = ?)", (version_id, version["agent_id"]))  # its other numbers follow
+        db.execute("UPDATE agents SET step = 8 WHERE id = ?", (version["agent_id"],))
         history.add(db, now, "Agent went live", user=user, business=business, detail=f"Version {version['number']}, on the number that ends in {number['number'][-4:]}")
         return number["number"]

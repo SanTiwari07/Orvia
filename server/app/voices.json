@@ -1,0 +1,14 @@
+{
+  "temporary": {"name": "Temporary voice", "model": "flux-priya-en"},
+  "usual": {"INR": "meera", "other": "nora"},
+  "voices": [
+    {"id": "isla", "name": "Isla", "style": "Warm, relaxed", "accent": "American English", "sex": "female", "provider": "Google", "voice": "en-US-Chirp3-HD-Aoede", "language": "en-US", "backup": {"provider": "Amazon", "voice": "Danielle-Generative"}},
+    {"id": "nora", "name": "Nora", "style": "Calm, clear", "accent": "American English", "sex": "female", "provider": "Google", "voice": "en-US-Chirp3-HD-Kore", "language": "en-US", "backup": {"provider": "Amazon", "voice": "Ruth-Generative"}},
+    {"id": "theo", "name": "Theo", "style": "Bright, energetic", "accent": "American English", "sex": "male", "provider": "Google", "voice": "en-US-Chirp3-HD-Puck", "language": "en-US", "backup": {"provider": "Amazon", "voice": "Stephen-Generative"}},
+    {"id": "grant", "name": "Grant", "style": "Calm, steady", "accent": "American English", "sex": "male", "provider": "Google", "voice": "en-US-Chirp3-HD-Charon", "language": "en-US", "backup": {"provider": "Amazon", "voice": "Matthew-Generative"}},
+    {"id": "clara", "name": "Clara", "style": "Warm, polished", "accent": "British English", "sex": "female", "provider": "Google", "voice": "en-GB-Chirp3-HD-Leda", "language": "en-GB", "backup": {"provider": "Amazon", "voice": "Amy-Generative"}},
+    {"id": "edward", "name": "Edward", "style": "Steady, friendly", "accent": "British English", "sex": "male", "provider": "Google", "voice": "en-GB-Chirp3-HD-Orus", "language": "en-GB", "backup": {"provider": "Amazon", "voice": "Arthur-Neural"}},
+    {"id": "meera", "name": "Meera", "style": "Warm, lively", "accent": "Indian English", "sex": "female", "provider": "Google", "voice": "en-IN-Chirp3-HD-Zephyr", "language": "en-IN", "backup": {"provider": "Amazon", "voice": "Kajal-Generative"}},
+    {"id": "arjun", "name": "Arjun", "style": "Calm, friendly", "accent": "Indian English", "sex": "male", "provider": "Google", "voice": "en-IN-Chirp3-HD-Charon", "language": "en-IN", "backup": {"provider": "ElevenLabs", "voice": "miqykcv8BCUvQnRlIGUV"}}
+  ]
+}

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo, available_timezones
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from . import accounts, agents, forget, history, jobs, numbers, reports, samples, scan, trust, two_step
+from . import accounts, agents, forget, history, jobs, numbers, reports, samples, scan, trust, two_step, voices
 from .db import stamp, transaction
 from .web import COOKIE, Config, Db, Now, Owner, Problem
 
@@ -118,10 +118,10 @@ def change_business(form: Business, owner: Owner, db: Db, config: Config, now: N
 def list_agents(owner: Owner, db: Db) -> list[dict]:
     b = _business(db, owner)
     out = []
-    for v in db.execute("SELECT * FROM versions WHERE business_id = ? AND number = (SELECT max(number) FROM versions w WHERE w.agent_id = versions.agent_id) ORDER BY agent_id", (b["id"],)):
+    for v in db.execute("SELECT v.*, a.step FROM versions v JOIN agents a ON a.id = v.agent_id WHERE v.business_id = ? AND a.removed_at IS NULL AND v.number = (SELECT max(number) FROM versions w WHERE w.agent_id = v.agent_id) ORDER BY v.agent_id", (b["id"],)):
         content = agents.Content.model_validate_json(v["content"])
         live = db.execute("SELECT n.number FROM phone_numbers n JOIN versions w ON w.id = n.version_id WHERE w.agent_id = ? AND n.status = 'live'", (v["agent_id"],)).fetchone()
-        out.append({"id": v["agent_id"], "name": content.name, "role": content.role, "number": numbers.show(live["number"]) if live else None, "version": v["number"], "status": v["status"], "facts": len(content.known_facts(b["currency"])),
+        out.append({"id": v["agent_id"], "name": content.name, "role": content.role, "number": numbers.show(live["number"]) if live else None, "version": v["number"], "status": v["status"], "step": v["step"], "facts": len(content.known_facts(b["currency"])),
                     "limits": len(content.limits), "missing": [asdict(m) for m in content.missing(bool(b["contact_phone"]))], "review": _review(db, b["id"], content)})
     return out
 
@@ -136,6 +136,10 @@ def _review(db: sqlite3.Connection, business_id: int, content: agents.Content) -
 def save_agent(agent_id: int, content: agents.Content, owner: Owner, db: Db, config: Config, now: Now) -> dict:
     if _business(db, owner)["is_demo"] and any(rule.phone for rule in content.handover):
         raise Problem(403, DEMO)
+    if content.voice and content.voice not in {v.id for v in voices.every()}:
+        raise Problem(422, "That voice isn't on the list.", voice="Choose a voice from the list.")
+    if db.execute("SELECT 1 FROM agents WHERE id = ? AND removed_at IS NOT NULL", (agent_id,)).fetchone():
+        raise Problem(404, "There is no such agent.")
     try:
         for rule in content.handover:
             rule.phone = numbers.for_transfer(db, rule.phone, config.transfer_regions) if rule.phone else None
