@@ -29,8 +29,8 @@ These are Aayush's. Everything else should be quick and quiet.
 
 | # | Animation | Today | What it should be |
 |---|---|---|---|
-| 1 | **Logo intro** | First version works | The ribbon draws into the speech bubble, then the star appears. Under 1.2 seconds, once per visit, never blocking the page |
-| 2 | **Hero card** | First version works, silent | Turns gently with scroll and plays a labelled demo call. The caller changes their mind and the agent corrects itself. Pause and replay. No sound unless clicked |
+| 1 | **Logo intro** | Done | The ribbon draws into the speech bubble, then the star appears. Under 1.2 seconds, once per visit, never blocking the page |
+| 2 | **Hero card** | Done, silent | Turns gently with scroll and plays a labelled demo call. The caller changes their mind and the agent corrects itself. Pause and replay. No sound unless clicked |
 | 3 | **Hiring** | Not built. Needs stage 4 | The same card becomes the agent's ID card, fills in from real input, and its waveform moves when a voice sample plays |
 | 4 | **Safety checks** | Not built. Needs stage 4 | Results appear one at a time, as each check really finishes |
 | 5 | **Go live** | Not built. Needs stage 4 | The card turns once to show the number and "Live", only after the server confirms |
@@ -49,7 +49,7 @@ This compares the page with `brand/motion.md`. It is a starting list, not the li
 | End of the call | The waveform settles over about a third of a second | Nothing on the list |
 | Background shapes | Replaced by the 3D ribbon, which moves slowly | Nothing on the list |
 | Four feature cards | Arrive gently and lift 3 pixels on hover | Nothing on the list |
-| How it works | Each step and its example arrive as you reach them | Examples that act out the step |
+| How it works | Each example acts out its step once: the brief is sorted into a job, test calls get results one by one, the card turns to show its number, and calls arrive with the urgent one on top | Nothing on the list |
 | Safety checks, version 1 to 2 | The failed check clicks into place, then the ribbon goes through | Real results, in stage 4 |
 | Questions | Open and close smoothly | Nothing on the list |
 | Closing section | Arrives softly | Nothing on the list |
@@ -82,12 +82,33 @@ Words that the ribbon can pass behind sit in an element marked `data-words`. If 
 | `web/src/landing/useDemoCall.ts` | Plays, pauses and replays the demo. Stops when off screen |
 | `web/src/landing/demoCall.ts` | The script and timing. No drawing code |
 | `web/src/landing/Landing.tsx` | Every section and its wording |
+| `web/src/landing/examples.tsx` | The four examples in "How it works", and when each part has its turn |
+| `web/src/ui/motion.tsx` | Motion, the animation library: the shared speeds, `Arrive` for content that has just loaded, and the switch for less motion |
 | `web/src/landing/useReveal.ts` | Lets a section arrive once, when you first reach it |
 | `web/src/ui/Logo.tsx` | The logo intro. It uncovers the supplied artwork and does not redraw it |
 | `web/src/ui/Waveform.tsx` | The waveform. It takes any sound level, so real calls can use it later |
 | `web/src/index.css` | Colours, speeds, buttons, dialogs and the reduced motion rule |
 
-There is no animation library yet. Everything is CSS plus a small amount of React. If you want one, `motion.md` asks for a single library used everywhere.
+### Motion or CSS
+
+The one animation library is [Motion](https://motion.dev). Do not add another.
+
+- **Motion** for things that depend on what is happening: content that arrives or leaves, a state that changes, a sequence, or following the pointer. Import `* as m from 'motion/react-m'`, not `motion`. The build stays small that way, and the page throws an error if you forget.
+- **CSS** for hover, press, opening menus and dialogs, and anything tied to the scroll.
+- Less motion is handled in one place, `MotionRoot`. Everything then jumps to its finished state.
+- Motion's engine loads in its own file. If it never arrives, `index.css` shows everything anyway.
+
+### Signed-in screens and the call screen
+
+| Where | What moves |
+|---|---|
+| Every page | The page rises 10 pixels. The header stays still |
+| Lists | Loaded rows arrive. A decided row fades out and the rest close the gap |
+| Status labels | The old state fades out before the new one fades in |
+| Buttons that wait for the server | The words change and the button keeps its size |
+| Call screen | The ring and the waveform show whose turn it is: violet for the agent, blue for the caller. New captions arrive |
+
+The hiring, safety check and go-live screens still wait for stage 4. The examples on the landing page already show those three movements, so start from `examples.tsx`.
 
 ## Rules to keep
 
@@ -121,10 +142,10 @@ Also look at it yourself at 390 and 1440 pixels, next to `brand/reference.png`.
 
 ## Finished means
 
-- [ ] Every row in "Gaps on the landing page" is done, or you and Aayush agreed to skip it
+- [x] Every row in "Gaps on the landing page" is done, or you and Aayush agreed to skip it
 - [ ] All five signature animations work with real data
 - [ ] New screens from stages 3 to 7 use the same quick, quiet motion
 - [ ] Reduced motion works everywhere
-- [ ] Tried on a real phone, and in Safari and Firefox
+- [ ] Tried on a real phone, and in Safari and Firefox. So far only in Playwright's Firefox and WebKit, on a computer
 - [ ] All the checks above pass
 - [ ] Aayush has seen it and is happy with it

@@ -73,7 +73,7 @@
 
 .call-card {
   position: relative; width: 25.5rem; max-width: 100%; padding: 1.5rem 1.75rem 1.6rem; border-radius: 28px;
-  background: linear-gradient(150deg, rgb(255 255 255 / 0.9), rgb(246 245 255 / 0.8) 55%, rgb(240 245 255 / 0.84));
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.9), rgb(246 245 255 / 0.86) 55%, rgb(240 245 255 / 0.88));
   -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
   border: 1.5px solid rgb(255 255 255 / 0.95);
   box-shadow: 0 30px 70px -18px rgb(57 32 184 / 0.34), 0 6px 18px rgb(32 38 74 / 0.07), inset 0 0 0 1px rgb(200 192 255 / 0.25);
@@ -110,9 +110,10 @@
 .caption-in { animation: fade-in 200ms ease; }
 
 /* The card turns gently as the page moves. Browsers without scroll animations show a small fixed tilt.
-   Leaning towards the pointer is a separate property, set in HeroCard.tsx, so the two add up. */
+   Leaning towards the pointer happens on .card-lean, around it, so the two add up. */
 .card-enter { position: relative; max-width: 100%; }
-.card-turn { position: relative; transform: rotateX(1deg) rotateY(-3deg); transition: rotate 500ms var(--ease-standard); }
+.card-enter, .card-lean { transform-style: preserve-3d; } /* so the depth set on .stage reaches the card */
+.card-turn { position: relative; transform: rotateX(1deg) rotateY(-3deg); }
 @supports ((animation-timeline: view()) and (animation-range: entry)) {
   .call { view-timeline: --call block; }
   .card-turn { animation: card-turn linear both; animation-timeline: --call; animation-range: cover; }
@@ -162,13 +163,10 @@
   :root[data-reveal] [data-reveal]:not([data-seen], [data-reveal='parts']) { opacity: 0; }
   [data-reveal][data-seen='']:not([data-reveal='parts']) { animation: arrive 680ms var(--ease-enter) backwards; --from: 24px; }
 
-  /* A step: the words lead and the example follows, then each result lands as if it had just come in. */
+  /* A step: the words lead and the example follows, then the example acts itself out. See examples.tsx. */
   :root[data-reveal] [data-reveal='parts']:not([data-seen]) :is(.step-words, .step-sheet) { opacity: 0; }
   [data-reveal='parts'][data-seen=''] .step-words { animation: arrive 620ms var(--ease-enter) backwards; --from: 20px; }
   [data-reveal='parts'][data-seen=''] .step-sheet { animation: arrive 680ms var(--ease-enter) 90ms backwards; --from: 28px; }
-  [data-reveal='parts'][data-seen=''] .row > dd:nth-of-type(1) { animation: fade-in 320ms ease calc(160ms + var(--row, 0) * 90ms) backwards; }
-  [data-reveal='parts'][data-seen=''] .row-end { animation: land 420ms var(--ease-enter) calc(320ms + var(--row, 0) * 120ms) backwards; }
-  .row:nth-child(2) { --row: 1; } .row:nth-child(3) { --row: 1.9; } .row:nth-child(4) { --row: 2.7; }
 
   .promises > li { transition: transform 240ms var(--ease-standard); }
   [data-reveal][data-seen=''].promises > li { animation: fade-in 420ms ease calc(120ms + var(--row, 0) * 80ms) backwards; }
@@ -195,12 +193,14 @@
 
 /* Logo intro, 1.15 s in all */
 .logo-ribbon { fill: none; stroke: #fff; stroke-width: 150; stroke-linecap: butt; stroke-dasharray: 1; }
-.logo-loop { animation: ribbon 480ms cubic-bezier(0.5, 0.05, 0.75, 0.75) both; }
+.logo-loop { animation: ribbon 480ms cubic-bezier(0.3, 0.2, 0.7, 0.75) both; }
 .logo-tail { animation: ribbon 340ms cubic-bezier(0.25, 0.4, 0.4, 1) 440ms both; }
-.logo-star { transform-box: fill-box; transform-origin: center; animation: star 330ms var(--ease-enter) 760ms both; }
+.logo-star { transform-box: fill-box; transform-origin: center; animation: star 420ms var(--ease-standard) 720ms both; }
+.logo-word { animation: word 420ms var(--ease-enter) 300ms backwards; }
 
 @keyframes ribbon { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes star { from { opacity: 0; transform: scale(0.5) rotate(-35deg); } }
+@keyframes star { from { opacity: 0; transform: scale(0.2) rotate(-70deg); } 40% { opacity: 1; } }
+@keyframes word { from { opacity: 0; transform: translateX(-6px); } }
 @keyframes ring { to { transform: scale(1.045); } }
 @keyframes slip { from { opacity: 0; transform: translateY(8px); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(var(--from)); } }

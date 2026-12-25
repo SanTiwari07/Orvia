@@ -12,7 +12,7 @@ Updated 25 December 2026. **This page is the tracker.** Update it at the end of 
 | **3B** | A real conversation on the free services, speed measured, free AI models compared | Done, with two gaps: **the 1.5 second target is not met**, and the model comparison stopped at our daily limit. On GitHub |
 | **3C** | Natural conversation: ten test calls, scored 1 to 5 | Calls made. **Waiting for Aayush's scores** |
 | **3D** | The eight final voices and "Talk to it yourself" | "Talk to it yourself" is built and switched off. The voices wait for Twilio in January |
-| **Landing page animations** | The 3D ribbon and finishing work | On its own branch, `landing-3d`. **Not yet merged into `orvia`** |
+| **Landing page animations** | The 3D ribbon, and examples that act out each step | Done, and joined with the voice calls. **Waiting for Aayush to look at it** |
 | **4** | Hiring flow, safety checks, phone numbers, go-live block | Not started |
 | **5** | Twilio: browser and phone calls, interruptions, handover | Not started. Needs Twilio credits |
 | **6** | Owner's home, calls, "Needs you", usage, second agent | Not started |
@@ -197,12 +197,12 @@ Measured on 25 December 2026 with the free services. The callers were computer v
 
 | What | When |
 |---|---|
-| Animations feel incomplete | Sanskar's animation pass |
+| Animations for hiring, safety checks and going live | With their screens, in stage 4 |
 | The hero demo call is silent, with captions only | When the final voices are ready |
 | "Talk to it yourself" is switched off, and the landing page has no button for it | After Twilio, in January |
 | No "Hire" button, because hiring does not work yet | Stage 4 |
 | The landing page describes features that later stages build | Stages 2 to 7 |
-| Not tested in Safari, Firefox or on a real phone | Before we submit |
+| Not tested in the real Safari or on a real phone. Playwright's Firefox and WebKit work | Before we submit |
 | **Replies are slower than the 1.5 second target.** Typical is 1.91 seconds | Measured again with Conversation Relay in stage 5 |
 | The comparison of the two free Gemini models is not complete | When the daily limit starts again |
 | **No real person has been on a call yet.** The callers so far were computer voices | Aayush's scoring |

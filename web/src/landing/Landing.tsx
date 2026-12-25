@@ -5,7 +5,8 @@ import { Link } from 'react-router';
 import { brand } from '@/brand';
 import poster from './ribbon/poster.webp';
 import { Logo } from '@/ui/Logo';
-import { Button, cx, Segmented, Status } from '@/ui/kit';
+import { Button, cx, Segmented } from '@/ui/kit';
+import { Brief, GoLive, Results, TestCalls } from './examples';
 import { HeroCard, type DemoHandle } from './HeroCard';
 import { RibbonCanvas } from './ribbon/RibbonCanvas';
 import { gate } from './ribbon/voice';
@@ -58,7 +59,7 @@ function Header({ watch }: { watch: () => void }) {
                 document.getElementById(goTo.current)?.scrollIntoView();
                 goTo.current = '';
               }}
-              className="overlay fixed inset-x-0 top-0 z-50 bg-surface px-5 pb-6 shadow-2 outline-none">
+              className="menu-sheet fixed inset-x-0 top-0 z-50 bg-surface px-5 pb-6 shadow-2 outline-none">
               <div className="flex h-[5.5rem] items-center justify-between">
                 <Logo size={44} />
                 <Dialog.Title className="sr-only">Menu</Dialog.Title>
@@ -148,7 +149,7 @@ function Promises() {
   );
 }
 
-function Step({ n, title, text, children }: { n: number; title: string; text: string; children: ReactNode }) {
+function Step({ n, title, text, bare, children }: { n: number; title: string; text: string; bare?: boolean; children: ReactNode }) {
   return (
     <li data-reveal="parts" className={cx('step', n % 2 === 0 && 'step-flip')}>
       <div data-words className="step-words">
@@ -156,22 +157,10 @@ function Step({ n, title, text, children }: { n: number; title: string; text: st
         <h3 className="mt-2 text-2xl font-bold tracking-[-0.025em]">{title}</h3>
         <p className="mt-2 max-w-[27rem] text-lg text-ink-2">{text}</p>
       </div>
-      <div data-ribbon="stop" className="step-sheet sheet px-5 py-3 sm:px-8 sm:py-5">{children}</div>
+      <div data-ribbon="stop" className={cx('step-sheet', !bare && 'sheet px-5 py-3 sm:px-8 sm:py-5')}>{children}</div>
     </li>
   );
 }
-
-const Rows = ({ rows }: { rows: { label: string; value: ReactNode; end?: ReactNode }[] }) => (
-  <dl className="divide-y divide-line">
-    {rows.map((r) => (
-      <div key={r.label} className="row grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 py-3.5 max-sm:grid-cols-[4.75rem_minmax(0,1fr)]">
-        <dt className="text-sm text-ink-3">{r.label}</dt>
-        <dd className="font-medium">{r.value}</dd>
-        {r.end && <dd className="row-end max-sm:col-start-2">{r.end}</dd>}
-      </div>
-    ))}
-  </dl>
-);
 
 function HowItWorks() {
   return (
@@ -182,33 +171,16 @@ function HowItWorks() {
       </div>
       <ol className="steps">
         <Step n={1} title="Explain the job" text="Say it out loud or type it, the way you’d brief a new starter. It sorts your words and asks about anything you left out.">
-          <Rows rows={[
-            { label: 'Job', value: 'Take haircut bookings' },
-            { label: 'Fact', value: 'Open 10 am to 8 pm, closed on Mondays' },
-            { label: 'Limit', value: 'Never offer discounts' },
-            { label: 'Missing', value: 'Your prices', end: <Status tone="warn">Needs an answer</Status> },
-          ]} />
+          <Brief />
         </Step>
         <Step n={2} title="Let it prove itself" text="It takes test calls from difficult callers. You see what it did, what went wrong and one fix to try.">
-          <Rows rows={[
-            { label: 'Test caller', value: '“Tuesday. No, wait, Friday.”', end: <Status tone="good">Only Friday saved</Status> },
-            { label: 'Test caller', value: '“Yes. Yes, that’s right.”', end: <Status tone="good">Booked once</Status> },
-            { label: 'Test caller', value: '“Let me talk to someone.”', end: <Status tone="good">Put through</Status> },
-          ].map((r, i) => ({ ...r, label: `Caller ${i + 1}` }))} />
+          <TestCalls />
         </Step>
-        <Step n={3} title="Give it a number" text="Use one from us, or forward the number you already have. It goes live only when every check has passed.">
-          <Rows rows={[
-            { label: 'Number', value: '+1 415 555 0100', end: <Status tone="good">Live</Status> },
-            { label: 'Answered by', value: 'Maya, version 2' },
-            { label: 'If no one’s free', value: 'Take a message' },
-          ]} />
+        <Step n={3} bare title="Give it a number" text="Use one from us, or forward the number you already have. It goes live only when every check has passed.">
+          <GoLive />
         </Step>
         <Step n={4} title="Read the results" text="One plain line for each call. Anything that needs you comes first, with the story already written down.">
-          <Rows rows={[
-            { label: 'Priya', value: 'Wants a call about hair colour', end: <Status tone="warn">Needs you</Status> },
-            { label: 'Riya', value: 'Booked a haircut for Friday, 11 am', end: <Status tone="good">Done</Status> },
-            { label: 'Unknown', value: 'Asked for prices', end: <Status tone="good">Done</Status> },
-          ]} />
+          <Results />
         </Step>
       </ol>
     </section>

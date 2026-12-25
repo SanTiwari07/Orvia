@@ -1,12 +1,17 @@
 import { AudioLines, CalendarClock, CircleCheck, CircleX, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
+import { useSpring } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { brand } from '@/brand';
 import { Symbol } from '@/ui/Logo';
 import { Waveform } from '@/ui/Waveform';
 import { cx, IconButton } from '@/ui/kit';
+import { useCalm } from '@/ui/motion';
 import { lines, type Booking } from './demoCall';
 import { voice } from './ribbon/voice';
 import { useDemoCall } from './useDemoCall';
+
+const LEAN = { stiffness: 110, damping: 21 }; // settles without swinging past
 
 export interface DemoHandle { watch: () => void }
 
@@ -39,7 +44,6 @@ const momentOf = (b: Booking | null) => (b?.state === 'booked' ? 2 : !b || (b.da
 export function HeroCard({ ref, onMoment }: { ref: Ref<DemoHandle>; onMoment: (moment: number) => void }) {
   const card = useRef<HTMLDivElement>(null);
   const demo = useDemoCall(card);
-  const turn = useRef<HTMLDivElement>(null);
   const { now, running } = demo;
   const state = now.booking?.state;
   useEffect(() => onMoment(momentOf(now.booking)), [now.booking, onMoment]);
@@ -49,18 +53,17 @@ export function HeroCard({ ref, onMoment }: { ref: Ref<DemoHandle>; onMoment: (m
     voice.loudness = () => Math.min(1, demo.level(20, 45) * 0.6 + demo.level(24, 45) * 0.6);
     return () => { voice.speaker = null; };
   }, [running, now.speaker, demo.level]);
-  // The card leans up to two degrees towards the pointer, on top of its slow turn with the scroll.
+  // The card leans up to two degrees towards the pointer, on a soft spring, on top of its slow turn with the scroll.
+  const calm = useCalm();
+  const rotateX = useSpring(0, LEAN), rotateY = useSpring(0, LEAN);
   useEffect(() => {
-    if (!matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
-    const lean = (e: PointerEvent) => {
-      const x = (e.clientX / innerWidth - 0.5) * 2, y = (e.clientY / innerHeight - 0.5) * 2;
-      if (turn.current) turn.current.style.rotate = `${-y} ${x} 0 ${Math.min(1, Math.hypot(x, y)) * 2}deg`;
-    };
-    const rest = () => { if (turn.current) turn.current.style.rotate = ''; };
+    if (calm || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const lean = (e: PointerEvent) => { rotateX.set((0.5 - e.clientY / innerHeight) * 4); rotateY.set((e.clientX / innerWidth - 0.5) * 4); };
+    const rest = () => { rotateX.set(0); rotateY.set(0); };
     addEventListener('pointermove', lean, { passive: true });
     document.documentElement.addEventListener('pointerleave', rest);
-    return () => { removeEventListener('pointermove', lean); document.documentElement.removeEventListener('pointerleave', rest); };
-  }, []);
+    return () => { removeEventListener('pointermove', lean); document.documentElement.removeEventListener('pointerleave', rest); rest(); };
+  }, [calm, rotateX, rotateY]);
   useImperativeHandle(ref, () => ({
     watch: () => {
       document.getElementById('call')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -72,7 +75,8 @@ export function HeroCard({ ref, onMoment }: { ref: Ref<DemoHandle>; onMoment: (m
   return (
     <div className="stage" data-ribbon="card">
       <div className="card-enter">
-        <div ref={turn} className="card-turn">
+        <m.div style={{ rotateX, rotateY }} className="card-lean">
+        <div className="card-turn">
           <div ref={card} role="group" aria-label="Demo call" className="call-card">
             <div className="flex items-center justify-between text-sm font-medium">
               <span className="flex items-center gap-2.5"><i className={cx('size-2.5 rounded-full', demo.playing ? 'bg-[#18b981]' : 'bg-[#a6adc0]')} />Demo call</span>
@@ -108,6 +112,7 @@ export function HeroCard({ ref, onMoment }: { ref: Ref<DemoHandle>; onMoment: (m
           </div>
           <Slip booking={now.booking} />
         </div>
+        </m.div>
       </div>
 
       <ol className="sr-only" aria-label="What is said in the demo call">
