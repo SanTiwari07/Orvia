@@ -100,6 +100,12 @@ def refusal(request: Request, settings: Settings) -> Response | None:
     return None
 
 
+# The addresses that Twilio's browser library needs, from its own instructions.
+TWILIO_HOSTS = "https://media.twiliocdn.com https://sdk.twilio.com"
+TWILIO_CALLS = f"connect-src 'self' https://eventgw.twilio.com wss://voice-js.roaming.twilio.com {TWILIO_HOSTS}; media-src 'self' blob: mediastream: {TWILIO_HOSTS}; "
+NO_TWILIO = "media-src 'self' blob:; "
+
+
 def protect(app: FastAPI, settings: Settings) -> None:
     @app.middleware("http")
     async def every_request(request: Request, call_next):
@@ -108,7 +114,8 @@ def protect(app: FastAPI, settings: Settings) -> None:
         answer.headers["X-Content-Type-Options"] = "nosniff"
         answer.headers["Referrer-Policy"] = "same-origin"
         answer.headers["Permissions-Policy"] = "microphone=(self), camera=(), geolocation=()"
-        answer.headers["Content-Security-Policy"] = ("default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob:; "
+        answer.headers["Content-Security-Policy"] = ("default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "
+                                                     f"{TWILIO_CALLS if settings.twilio_browser_ready else NO_TWILIO}"
                                                      "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
         if private:
             answer.headers["Cache-Control"] = "no-store"

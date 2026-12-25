@@ -1,5 +1,5 @@
 """Setting up Twilio, and checking it. Nothing here can buy a number, upgrade the account or spend money,
-except the test call, which an admin starts after reading what it costs.
+except two short calls: an admin's test call, and an owner's call that checks a number. Both need a clear yes.
 
 Addresses and field names come from Twilio's documentation, read on 25 December 2026.
 """
@@ -138,6 +138,10 @@ class Twilio:
         """Twilio rings this phone, and the live agent talks when it is picked up. This uses credit."""
         made = await self._ask("POST", f"{self.base}/Calls.json", To=to, From=ours, Url=f"{self.settings.phone_url}/twilio/voice", Method="POST", StatusCallback=f"{self.settings.phone_url}/twilio/status", StatusCallbackMethod="POST", TimeLimit=str(TEST_CALL_SECONDS))
         return str(made.get("sid", ""))
+
+    async def say_to(self, ours: str, to: str, words: str) -> None:
+        """Twilio rings this phone and reads these words, given as TwiML. This uses credit."""
+        await self._ask("POST", f"{self.base}/Calls.json", To=to, From=ours, Twiml=words, TimeLimit="60")
 
 
 def keep_number(db: sqlite3.Connection, number: Number, now: datetime) -> bool:

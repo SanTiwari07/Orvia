@@ -191,7 +191,10 @@ class Conversation:
             if pending is not self._pending_before:
                 self.gate.drop("interrupted")
             return
+        said = " ".join(self._said)
         kept = self._keep_heard(heard)
+        if kept != said:  # they cut into a goodbye because they have more to say
+            self.ended = False
         if pending and " ".join(_words(pending.read_back)) not in " ".join(_words(kept)):
             self.gate.drop("interrupted")
 

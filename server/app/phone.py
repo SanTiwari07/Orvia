@@ -149,6 +149,7 @@ class PhoneCall:
         self._work: asyncio.Task | None = None
         self._said: list[str] = []
         self._done_at = 0.0  # when the last words have been spoken, as far as we can tell
+        self._asked = 0.0  # when the caller finished, while they wait for an answer
         self._key = ""  # pressed at the very end of a question
         self._hang_up = self._warned = self._ending = False
         self.started = self._quiet_since = self._looked = time.monotonic()
@@ -196,8 +197,9 @@ class PhoneCall:
         broken = False
         try:
             await self._loop()
-        except Exception:
+        except Exception as e:
             broken = True
+            self.session.trouble = f"A fault in our code: {type(e).__name__}"
             log.exception("A phone call broke")
             await self.send({"type": "end"})
         finally:
@@ -224,12 +226,13 @@ class PhoneCall:
                     wait_until = time.monotonic() + self.pace.back
                 case "interrupt":
                     await self._stop_work()
+                    self.session.interruptions += 1
                     self.talk.interrupted(value)
                     self._quiet()
                 case "heard":
                     await self._new_turn()
                     self._quiet()
-                    await self._start(self.talk.hear(value))
+                    await self._start(self.talk.hear(value), asked=time.monotonic())
                 case "press":
                     await self._pressed(value)
 
@@ -293,8 +296,8 @@ class PhoneCall:
         await self._new_turn()
         await self._start(self.talk.press(digit))
 
-    async def _start(self, steps: AsyncIterator[Output]) -> None:
-        self._said, self._key = [], ""
+    async def _start(self, steps: AsyncIterator[Output], asked: float = 0.0) -> None:
+        self._said, self._key, self._asked = [], "", asked
         self._work = asyncio.create_task(self._perform(steps))
         await asyncio.sleep(0)
 
@@ -307,13 +310,17 @@ class PhoneCall:
                     elif isinstance(out, Transfer):
                         self.transfer, self.region = out, numbers.region(out.phone)
                     elif isinstance(out, Say):
+                        if self._asked:  # Twilio makes the sound, so the time ends when the words go to Twilio
+                            self.session.answered(*[time.monotonic() - self._asked] * 2)
+                            self._asked = 0.0
                         self._said.append(out.text)
                         self._done_at = max(self._done_at, time.monotonic()) + len(out.text) / self.pace.speaks
                         await self.send({"type": "text", "token": f"{out.text} ", "last": False})
             if self._said:
                 await self.send({"type": "text", "token": "", "last": True})
-        except Exception:
+        except Exception as e:
             log.exception("A turn broke")
+            self.session.trouble = f"A fault in our code: {type(e).__name__}"
             self._hang_up = True
 
     async def _stop_work(self) -> None:
@@ -462,6 +469,8 @@ async def after_relay(request: Request) -> Response:
         ET.SubElement(dial, "Number").text = call.transfer.phone
         return twiml(dial)
     failed = asked.get("SessionStatus") == "failed"
+    if call and failed:
+        call.session.trouble = f"Twilio {asked.get('ErrorCode', '')}: {asked.get('ErrorMessage', '')}"[:200]
     if call and failed and here and not call.finished and not call.other_voice:
         await call.use_backup_voice()
         return twiml(connect(desk.settings, call.voice, call.words, None))
@@ -556,6 +565,7 @@ async def _listen(ws: WebSocket, call: PhoneCall) -> None:
                     call.events.put_nowait(("press", digit))
                 case {"type": "error"} as fault:
                     log.warning("Twilio reported a fault during a call: %s", str(fault.get("description", ""))[:200])
+                    call.session.trouble = f"Twilio: {str(fault.get('description', ''))[:200]}"
                     await call.use_backup_voice()
 
 

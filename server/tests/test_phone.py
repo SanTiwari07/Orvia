@@ -333,3 +333,34 @@ def test_the_day_stops_at_our_own_limit(line):
 def test_a_hidden_caller_is_still_answered(line):
     assert relay(line.ring(line.client, From="anonymous")) is not None
     assert line.db.execute("SELECT caller FROM calls").fetchone()[0] is None
+
+
+def test_the_browser_can_follow_its_own_call_and_nobody_elses(line):
+    """The sound goes straight to Twilio, so the captions come from here."""
+    line.settings.twilio_api_key, line.settings.twilio_api_secret, line.settings.twilio_app_sid = "SK1", SecretStr("app-secret"), "AP1"
+    accounts.add_user(line.db, "asha@example.com", "a long test password", "owner", line.salon[0], line.clock())
+    accounts.add_user(line.db, "omar@example.com", "a long test password", "owner", accounts.add_business(line.db, "Other Shop", line.clock()), line.clock())
+    people = []
+    for email in ("asha@example.com", "omar@example.com"):
+        c = TestClient(line.app, base_url="http://localhost:8000", headers={"sec-fetch-site": "same-origin"})
+        assert c.post("/api/sign-in", json={"email": email, "password": "a long test password"}).status_code == 200
+        people.append(c)
+    asha, omar = people
+    line.ring(line.client, **{"From": "client:owner_1", "To": "", "pass": asha.post("/api/calls/token", json={"agent": 1}).json()["pass"]})
+    with line.open(line.client) as ws:
+        ws.send_json(setup())
+        ws.send_json({"type": "prompt", "voicePrompt": "When do you open?", "lang": "en-IN", "last": True})
+        reply(ws)
+        seen = asha.get(f"/api/calls/live/{CALL}").json()
+        assert not seen["over"] and {"who": "caller", "text": "When do you open?"} in seen["lines"]
+        assert omar.get(f"/api/calls/live/{CALL}").status_code == 404 and line.client.get(f"/api/calls/live/{CALL}").status_code == 404
+    line.post(line.client, "/twilio/status", CallStatus="completed", CallDuration="42")
+    assert asha.get(f"/api/calls/live/{CALL}").json() == {"over": True, "result": "Asked a question. Nothing was saved", "lines": [], "reply": "", "notice": ""}
+    assert line.db.execute("SELECT replies, typical_ms IS NOT NULL FROM calls").fetchone()[:] == (1, 1)
+
+
+def test_the_page_may_reach_twilio_only_when_it_is_set_up(line):
+    page = lambda: TestClient(line.app, base_url="http://localhost:8000").get("/health").headers["content-security-policy"]  # noqa: E731
+    assert "twilio" not in page()
+    line.settings.twilio_api_key, line.settings.twilio_api_secret, line.settings.twilio_app_sid = "SK1", SecretStr("app-secret"), "AP1"
+    assert "wss://voice-js.roaming.twilio.com" in page() and "script-src" not in page()

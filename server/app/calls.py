@@ -2,6 +2,7 @@
 import json
 import secrets
 import sqlite3
+import statistics
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
@@ -54,6 +55,8 @@ class CallSession:
         if getattr(model, "read_by_others", False) and not db.execute("SELECT is_demo FROM businesses WHERE id = ?", (call["business_id"],)).fetchone()["is_demo"]:
             raise NotAnswering(ONLY_DEMO)
         self.ai_micros = self.speech_micros = 0
+        self.times: list[tuple[int, int]] = []  # for each reply: milliseconds to the AI's first words, and to the first sound
+        self.interruptions, self.trouble = 0, ""  # for admins. The trouble never holds anything a caller said
         self.gate = Gate(Context.for_call(db, call, clock, settings.transfer_regions))
         self.conversation = Conversation(self.gate, model, can_transfer=can_transfer, on_tokens=self._count)
 
@@ -72,6 +75,10 @@ class CallSession:
     def spoke(self, characters: int) -> None:
         self.speech_micros += free.count_speech(self.db, self.clock(), characters=characters)
 
+    def answered(self, words: float, sound: float) -> None:
+        """How long this reply took, in seconds from the moment the caller was known to have finished."""
+        self.times.append((round(words * 1000), round(sound * 1000)))
+
     def finish(self, *, transferred: bool = False, error: bool = False) -> None:
         """Safe to call twice. The result comes only from what was really saved."""
         now, talk = self.clock(), self.conversation
@@ -83,6 +90,9 @@ class CallSession:
             seconds = max(0, round((now - datetime.fromisoformat(ended["started_at"])).total_seconds()))
             self.db.execute("INSERT INTO usage (call_id, business_id, seconds, speech_micros, ai_micros, ai_model, prices_from) VALUES (?, ?, ?, ?, ?, ?, ?)",
                             (self.call["id"], self.call["business_id"], seconds, self.speech_micros, self.ai_micros, self.model.name, limits.PRICES_FROM))
+            speed = [f(t[i] for t in self.times) if self.times else None for i in (0, 1) for f in (lambda ms: round(statistics.median(ms)), max)]
+            self.db.execute("UPDATE calls SET replies = ?, words_typical_ms = ?, words_slowest_ms = ?, typical_ms = ?, slowest_ms = ?, interruptions = ?, trouble = ? WHERE id = ?",
+                            (len(self.times), *speed, self.interruptions, (self.trouble or talk.trouble)[:300], self.call["id"]))
             if self.call["audience"] != "business":
                 limits.add(self.db, f"{self.call['audience']}_seconds", seconds, now)
             if ended["forgotten_at"]:  # the owner deleted this caller during the call, so nothing they said is kept
