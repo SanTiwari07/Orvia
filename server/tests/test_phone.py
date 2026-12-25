@@ -364,3 +364,14 @@ def test_the_page_may_reach_twilio_only_when_it_is_set_up(line):
     assert "twilio" not in page()
     line.settings.twilio_api_key, line.settings.twilio_api_secret, line.settings.twilio_app_sid = "SK1", SecretStr("app-secret"), "AP1"
     assert "wss://voice-js.roaming.twilio.com" in page() and "script-src" not in page()
+
+
+def test_the_call_screen_uses_twilio_as_soon_as_its_keys_are_there(line):
+    """Adding the keys is the only step. A free AI still only talks for demo businesses."""
+    accounts.add_user(line.db, "asha@example.com", "a long test password", "owner", line.salon[0], line.clock())
+    with TestClient(line.app, base_url="http://localhost:8000", headers={"sec-fetch-site": "same-origin"}) as owner:
+        assert owner.post("/api/sign-in", json={"email": "asha@example.com", "password": "a long test password"}).status_code == 200
+        assert owner.get("/api/preview").json()["twilio"] is False
+        line.settings.twilio_api_key, line.settings.twilio_api_secret, line.settings.twilio_app_sid = "SK1", SecretStr("app-secret"), "AP1"
+        now = owner.get("/api/preview").json()
+        assert (now["twilio"], now["open"], now["practice"]) == (True, True, False)

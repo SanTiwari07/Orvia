@@ -7,10 +7,11 @@ import { LoadError } from '@/ui/Shell';
 import { Button, Field, PageHeader, Pick, Status, Working } from '@/ui/kit';
 import { Arrive } from '@/ui/motion';
 import { DeleteAccount, DeleteCaller } from './Deletion';
+import { CheckNumber } from './CheckNumber';
 import { Group } from './Group';
 import { OwnerShell } from './OwnerShell';
 
-interface Business { name: string; wanted_name: string; name_refused: string; timezone: string; contact_name: string; contact_phone: string; contact_verified: boolean; is_demo: boolean; status: 'pending' | 'approved' }
+export interface Business { name: string; wanted_name: string; name_refused: string; timezone: string; contact_name: string; contact_phone: string; contact_verified: boolean; is_demo: boolean; status: 'pending' | 'approved'; can_check: boolean }
 
 const ZONES = [
   ['Asia/Kolkata', 'India (IST)'], ['Asia/Dubai', 'Dubai'], ['Asia/Singapore', 'Singapore'], ['Australia/Sydney', 'Sydney'], ['Europe/London', 'London'], ['Europe/Berlin', 'Berlin and Paris'],
@@ -68,7 +69,8 @@ function SettingsForm({ start, now, saved }: { start: Business; now: Business; s
         {now.contact_phone && (
           <div className="flex flex-col items-start gap-1.5">
             <Status tone={now.contact_verified ? 'good' : 'warn'}>{now.contact_verified ? 'Verified' : 'Not verified'}</Status>
-            {!now.contact_verified && <p className="text-sm text-ink-2">We can’t confirm numbers yet. That needs a code sent by phone, which comes with phone calls. Until then, agents take a message instead of passing calls to this number.</p>}
+            {!now.contact_verified && (now.can_check ? <CheckNumber key={now.contact_phone} phone={now.contact_phone} name={now.contact_name} checked={saved} />
+              : <p className="text-sm text-ink-2">We can’t check this number yet. That needs a code read out by phone, which works once phone calls are connected{now.status === 'pending' && ' and your business is approved'}. Until then, agents take a message instead of passing calls to it.</p>)}
           </div>
         )}
       </Group>
