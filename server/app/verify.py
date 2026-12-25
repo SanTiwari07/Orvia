@@ -33,14 +33,25 @@ def words(settings: Settings, business: str, code: str) -> str:
     return ET.tostring(whole, encoding="unicode")
 
 
-async def call(db: sqlite3.Connection, settings: Settings, b: sqlite3.Row, user: int, now: datetime) -> None:
-    ours = db.execute("SELECT number FROM phone_numbers WHERE provider = 'twilio' AND is_demo = 0 ORDER BY id LIMIT 1").fetchone()
+def why_not(db: sqlite3.Connection, settings: Settings, b: sqlite3.Row) -> tuple[int, str] | None:
+    """Why this business can't have its number checked now, if it can't."""
     if b["is_demo"]:
-        raise Problem(403, "This is a demo business, so its number can't be checked.")
+        return 403, "This is a demo business, so its number can't be checked."
     if b["status"] != "approved":
-        raise Problem(403, "Our team has to approve your business before we call anyone in its name.")
-    if not settings.twilio_ready or not ours:
-        raise Problem(409, "Phone calls aren't connected yet, so numbers can't be checked. Until then, agents take a message.")
+        return 403, "Our team has to approve your business before we call anyone in its name."
+    if not settings.twilio_ready or not _ours(db):
+        return 409, "Phone calls aren't connected yet, so numbers can't be checked. Until then, agents take a message."
+    return None
+
+
+def _ours(db: sqlite3.Connection) -> str:
+    row = db.execute("SELECT number FROM phone_numbers WHERE provider = 'twilio' AND is_demo = 0 ORDER BY id LIMIT 1").fetchone()
+    return row["number"] if row else ""
+
+
+async def call(db: sqlite3.Connection, settings: Settings, b: sqlite3.Row, user: int, now: datetime) -> None:
+    if no := why_not(db, settings, b):
+        raise Problem(*no)
     try:
         phone = numbers.for_transfer(db, b["contact_phone"] or "", settings.transfer_regions)
     except numbers.BadNumber as e:
@@ -56,7 +67,7 @@ async def call(db: sqlite3.Connection, settings: Settings, b: sqlite3.Row, user:
         history.add(db, now, "Called a number to check it", user=user, business=b["id"], detail=numbers.last_four(phone))
     try:
         async with twilio.Twilio(settings) as company:
-            await company.say_to(ours["number"], phone, words(settings, b["name"], code))
+            await company.say_to(_ours(db), phone, words(settings, b["name"], code))
     except twilio.TwilioProblem as e:
         db.execute("DELETE FROM number_codes WHERE business_id = ?", (b["id"],))
         raise Problem(502, str(e)) from None

@@ -22,6 +22,10 @@ const Report = lazy(() => import('@/screens/Report'));
 const AdminLayout = lazy(() => import('@/admin/AdminLayout'));
 const System = lazy(() => import('@/admin/System'));
 const Businesses = lazy(() => import('@/admin/Businesses'));
+const AdminCalls = lazy(() => import('@/admin/Calls'));
+const AdminCall = lazy(() => import('@/admin/Calls').then((m) => ({ default: m.CallPage })));
+const AdminNumbers = lazy(() => import('@/admin/Numbers'));
+const AdminUsage = lazy(() => import('@/admin/Usage'));
 const Reports = lazy(() => import('@/admin/Reports'));
 const History = lazy(() => import('@/admin/History'));
 
@@ -58,6 +62,10 @@ export function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<System />} />
             <Route path="businesses" element={<Businesses />} />
+            <Route path="calls" element={<AdminCalls />} />
+            <Route path="calls/:id" element={<AdminCall />} />
+            <Route path="numbers" element={<AdminNumbers />} />
+            <Route path="usage" element={<AdminUsage />} />
             <Route path="reports" element={<Reports />} />
             <Route path="history" element={<History />} />
           </Route>

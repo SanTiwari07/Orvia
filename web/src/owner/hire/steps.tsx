@@ -15,7 +15,7 @@ export interface StepProps { agent: Agent; choices: Choices; content: Content; c
 
 // 2. The job ----------------------------------------------------------------------------------------------
 
-export function Job({ agent, choices, content, change, text, setText, preview }: StepProps & { text: string; setText: (t: string) => void; preview?: { open: boolean; practice: boolean } }) {
+export function Job({ agent, choices, content, change, text, setText, preview }: StepProps & { text: string; setText: (t: string) => void; preview?: { dictation?: boolean; practice: boolean } }) {
   const [state, set] = useState<{ on: boolean; hearing: string; problem: string }>({ on: false, hearing: '', problem: '' });
   const line = useRef<Dictation>(undefined);
   const latest = useRef(text);
@@ -38,7 +38,7 @@ export function Job({ agent, choices, content, change, text, setText, preview }:
         <Field label="Job description" htmlFor="job" hint={`${text.length.toLocaleString('en-GB')} of 8,000 characters`}>
           <textarea id="job" rows={9} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} readOnly={state.on} placeholder={'Answer questions about our hours and book appointments.\nWe’re open Tuesday to Sunday, 10 am to 8 pm.\nA haircut is 400 rupees and takes 30 minutes.\nNever offer discounts.'} className="input min-h-56" />
         </Field>
-        {preview?.open && (
+        {preview?.dictation && (
           <div className="mt-3 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2">
             <Button onClick={speak} aria-pressed={state.on} variant={state.on ? 'primary' : 'secondary'}>{state.on ? <><Square />Stop listening</> : <><Mic />{text ? 'Speak again' : 'Speak instead'}</>}</Button>
             <p aria-live="polite" className="min-w-0 flex-1 text-ink-2">{state.on ? state.hearing || 'Listening. Speak normally, and correct the words afterwards.' : state.problem || (preview.practice ? 'Practice mode: whatever you say, the example job is written down.' : 'Your browser will ask to use the microphone. Nothing is recorded, and please use made-up details.')}</p>

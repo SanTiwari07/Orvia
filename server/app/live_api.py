@@ -405,12 +405,13 @@ class Ask(BaseModel):
 def preview(owner: Owner, db: Db, config: Config, connection: HTTPConnection) -> dict:
     """Whether "Talk to" can be used here, and why not."""
     desk: LiveCalls = connection.app.state.live
+    no = why_not(connection, config, db, owner["business_id"], desk.practice)
+    dictation = not no
     if config.twilio_browser_ready and not desk.practice:
         demo = db.execute("SELECT is_demo FROM businesses WHERE id = ?", (owner["business_id"],)).fetchone()["is_demo"]
-        no = NOT_DEMO if config.ai_is_free and not demo else ""
-        return {"open": not no, "why": no, "practice": False, "voice": "Through Twilio", "twilio": True}
-    no = why_not(connection, config, db, owner["business_id"], desk.practice)
-    return {"open": not no, "why": no[1] if no else "", "practice": desk.practice, "voice": VOICE, "twilio": False}
+        why = NOT_DEMO if config.ai_is_free and not demo else ""
+        return {"open": not why, "why": why, "practice": False, "voice": "Through Twilio", "twilio": True, "dictation": dictation}
+    return {"open": not no, "why": no[1] if no else "", "practice": desk.practice, "voice": VOICE, "twilio": False, "dictation": dictation}
 
 
 @router.post("/api/preview")

@@ -8,9 +8,10 @@ import { Symbol } from '@/ui/Logo';
 import { Shapes } from '@/ui/Shapes';
 import { Waveform } from '@/ui/Waveform';
 import { Button, cx } from '@/ui/kit';
-import { Call, supported, type CallState, type Line, type Trouble } from './call';
+import { TwilioCall } from './twilioCall';
+import { Call, supported, type Talk, type CallState, type Line, type Trouble } from './call';
 
-export interface Preview { open: boolean; why: string; practice: boolean; voice: string }
+export interface Preview { open: boolean; why: string; practice: boolean; voice: string; twilio?: boolean; dictation?: boolean }
 export interface Callee { name: string; role: string; number: string | null }
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -112,7 +113,7 @@ function Keypad({ press }: { press: (digit: string) => void }) {
 const SAID = { before: '', asking: 'Waiting for your microphone', ringing: 'Ringing', talking: 'Connected', lost: 'Reconnecting', ended: 'Call ended' };
 
 export function CallScreen({ agent, line, preview, close }: { agent: Callee; line: Line; preview: Preview; close: () => void }) {
-  const [call] = useState(() => new Call(line));
+  const [call] = useState<Talk>(() => (preview.twilio ? new TwilioCall(line) : new Call(line)));
   const s = useSyncExternalStore(call.watch, call.read);
   const [captions, setCaptions] = useState(true);
   const [unable] = useState(() => !supported());
@@ -140,7 +141,7 @@ export function CallScreen({ agent, line, preview, close }: { agent: Callee; lin
       <D.Portal>
         <D.Content ref={screen} tabIndex={-1} aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (main.current ?? screen.current)?.focus(); }} onInteractOutside={(e) => e.preventDefault()} className="call-screen">
           <header className="flex min-h-16 items-center justify-between gap-4">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">Preview call <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-medium text-primary-active">{preview.practice ? 'Practice, scripted' : preview.voice}</span></p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">{preview.twilio ? 'Call from your browser' : 'Preview call'} <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-medium text-primary-active">{preview.practice ? 'Practice, scripted' : preview.voice}</span></p>
             {!busy && <D.Close className="btn btn-quiet -mr-4"><X />Close</D.Close>}
           </header>
 

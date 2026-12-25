@@ -76,7 +76,9 @@ def test_nobody_can_be_rung_again_and_again(desk):
 
 @pytest.mark.parametrize("change, status", [("UPDATE businesses SET is_demo = 1", 403), ("DELETE FROM phone_numbers", 409)])
 def test_it_is_refused_when_it_cannot_be_done_properly(desk, db, change, status):
+    assert desk.get("/api/business").json()["can_check"] is True
     db.execute(change)
+    assert desk.get("/api/business").json()["can_check"] is False
     assert ask(desk).status_code == status and not desk.rung
 
 

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { logins, open, runAll, signIn } from './open.mjs';
 
-const PAGES = [['/sign-in'], ['/admin/sign-in'], ['/report'], ['/home', 'lake'], ['/home', 'baker'], ['/calls', 'lake'], ['/calls?show=needs', 'lake'], ['/numbers', 'lake'], ['/usage', 'lake'], ['/agents', 'owner'], ['/agents', 'rose'], ['/agents', 'baker'], ['/settings', 'owner'], ['/settings', 'rose'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/history', 'admin']];
+const PAGES = [['/sign-in'], ['/admin/sign-in'], ['/report'], ['/home', 'lake'], ['/home', 'baker'], ['/calls', 'lake'], ['/calls?show=needs', 'lake'], ['/numbers', 'lake'], ['/usage', 'lake'], ['/agents', 'owner'], ['/agents', 'rose'], ['/agents', 'baker'], ['/settings', 'owner'], ['/settings', 'rose'], ['/admin', 'admin'], ['/admin/businesses', 'admin'], ['/admin/reports', 'admin'], ['/admin/calls', 'admin'], ['/admin/calls?show=faults', 'admin'], ['/admin/numbers', 'admin'], ['/admin/usage', 'admin'], ['/admin/history', 'admin']];
 
 await runAll({
   async 'the icon is a real picture at both addresses'() {

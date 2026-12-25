@@ -27,7 +27,7 @@ def test_a_practice_call_follows_the_script_without_any_key(settings, clock, mon
     c, login = signed_in(app, settings)
     with c:
         assert c.post("/api/sign-in", json=login).status_code == 200
-        assert c.get("/api/preview").json() | {"voice": ""} == {"open": True, "why": "", "practice": True, "voice": "", "twilio": False}
+        assert c.get("/api/preview").json() | {"voice": ""} == {"open": True, "why": "", "practice": True, "voice": "", "twilio": False, "dictation": True}
         for _ in range(2):  # the script starts again with every call
             asked = c.post("/api/preview", json={"agent": c.get("/api/agents").json()[0]["id"]}).json()
             with c.websocket_connect("ws://localhost:8000/api/live", headers=ORIGIN) as ws:

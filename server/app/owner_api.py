@@ -83,10 +83,10 @@ def _business(db: sqlite3.Connection, owner: sqlite3.Row) -> sqlite3.Row:
 
 
 @router.get("/business")
-def business(owner: Owner, db: Db) -> dict:
+def business(owner: Owner, db: Db, config: Config) -> dict:
     b = _business(db, owner)
     return {"name": b["name"], "timezone": b["timezone"], "contact_name": b["contact_name"] or "", "contact_phone": numbers.show(b["contact_phone"]) if b["contact_phone"] else "", "contact_verified": numbers.is_verified(db, b["id"], b["contact_phone"]),
-            "wanted_name": b["wanted_name"], "name_refused": b["name_refused"], "is_demo": bool(b["is_demo"]), "status": b["status"]}
+            "wanted_name": b["wanted_name"], "name_refused": b["name_refused"], "is_demo": bool(b["is_demo"]), "status": b["status"], "can_check": not verify.why_not(db, config, b)}
 
 
 @router.put("/business")
@@ -112,7 +112,7 @@ def change_business(form: Business, owner: Owner, db: Db, config: Config, now: N
         trust.ask_name(db, old["id"], name, owner["id"], now)
         if stored != old["contact_phone"]:
             history.add(db, now, "Transfer number changed", user=owner["id"], business=old["id"], detail=f"Now {numbers.last_four(stored)}" if stored else "Removed")
-    return business(owner, db)
+    return business(owner, db, config)
 
 
 class Agree(BaseModel):
@@ -135,7 +135,7 @@ async def call_with_code(form: Agree, owner: Owner, db: Db, config: Config, now:
 @router.post("/business/verify/code")
 def check_code(form: Code, owner: Owner, db: Db, config: Config, now: Now) -> dict:
     verify.check(db, config, _business(db, owner), form.code, owner["id"], now)
-    return business(owner, db)
+    return business(owner, db, config)
 
 
 @router.get("/agents")

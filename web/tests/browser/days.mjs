@@ -66,4 +66,59 @@ await runAll({
     await p.getByRole('heading', { name: 'Hire your first agent' }).waitFor();
     assert.equal(await p.getByRole('heading', { name: 'Today' }).count(), 0);
   },
+  async 'the platform team follows a call without reading it, and needs a reason to read it'() {
+    const p = await open('/admin/calls', { as: 'admin' });
+    const main = p.locator('main');
+    assert.doesNotMatch(await main.innerText(), /Riya|98123|Priya/);
+    await main.locator('li', { hasText: 'Lakeside Salon' }).filter({ hasText: 'Took a message' }).first().getByRole('link').click();
+    await p.getByRole('heading', { name: 'What it tried' }).waitFor();
+    assert.doesNotMatch(await main.innerText(), /Priya|98000/);
+    await p.getByRole('button', { name: 'Read conversation' }).click();
+    const box = p.getByRole('dialog');
+    await box.getByLabel('Reason').fill('short');
+    await box.getByRole('button', { name: 'Read it' }).click();
+    await box.getByRole('alert').waitFor();
+    await box.getByLabel('Reason').fill('The owner reported a wrong message');
+    await box.getByRole('button', { name: 'Read it' }).click();
+    await p.getByText('can someone call me about a colour').first().waitFor();
+    await p.getByRole('link', { name: 'History' }).click();
+    await p.getByText('The owner reported a wrong message').waitFor();
+  },
+  async 'costs add up for each business, and low numbers are pointed out'() {
+    const p = await open('/admin/usage', { as: 'admin' });
+    await p.getByRole('rowheader', { name: 'Lakeside Salon' }).waitFor();
+    await p.getByRole('link', { name: 'Numbers' }).click();
+    await p.getByText('New agents can’t go live without one.').waitFor();
+  },
+  async 'an owner checks the number that calls are passed to'() {
+    const p = await open('/settings', { as: 'lake', width: 390 });
+    const real = await p.evaluate(() => fetch('/api/business').then((r) => r.json()));
+    const asked = [];
+    await p.route('**/api/business', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { ...real, is_demo: false, can_check: true } }) : r.abort()));
+    await p.route('**/api/business/verify', (r) => { asked.push(r.request().postDataJSON()); return r.fulfill({ json: {} }); });
+    await p.route('**/api/business/verify/code', (r) => { const ok = r.request().postDataJSON().code === '123456'; return r.fulfill(ok ? { json: { ...real, is_demo: false, contact_verified: true, can_check: true } } : { status: 422, json: { message: 'That code isn\'t right, or it\'s too old.', fields: { code: 'x' } } }); });
+    await p.reload();
+    await p.getByRole('button', { name: 'Call with a code' }).tap();
+    const box = p.getByLabel('Code from the call');
+    await box.fill('000000');
+    await box.press('Enter');
+    await p.getByText('That code isn\'t right').waitFor();
+    if (process.env.SHOTS_OF) await p.screenshot({ path: `${process.env.SHOTS_OF}/check.png`, fullPage: true });
+    await box.fill('123456');
+    await p.getByRole('button', { name: 'Check code' }).tap();
+    await p.getByText('Verified', { exact: true }).waitFor();
+    assert.deepEqual(asked, [{ agree: true }]);
+  },
+  async 'Talk to Maya goes through Twilio once it is set up, and says so when it cannot connect'() {
+    const p = await open('/agents', { as: 'lake', permissions: ['microphone'], block: /twilio\.com/ });
+    await p.route('**/api/preview', (r) => r.fulfill({ json: { open: true, why: '', practice: false, voice: 'Through Twilio', twilio: true, dictation: false } }));
+    await p.route('**/api/calls/token', (r) => r.fulfill({ status: 409, json: { message: 'Calls through Twilio aren\'t set up yet.' } }));
+    await p.reload();
+    await p.getByRole('button', { name: 'Talk to Maya' }).click();
+    await p.getByText('Call from your browser').waitFor();
+    if (process.env.SHOTS_OF) await p.screenshot({ path: `${process.env.SHOTS_OF}/twilio.png` });
+    await p.getByRole('button', { name: 'Start call' }).click();
+    await p.getByRole('dialog').getByRole('heading', { name: 'Calls through Twilio aren\'t set up yet.' }).waitFor();
+    await p.getByRole('button', { name: 'Call again' }).waitFor();
+  },
 }, 3);
