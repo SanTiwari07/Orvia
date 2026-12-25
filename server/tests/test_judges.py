@@ -1,4 +1,5 @@
 """Invite only. Judges get a demo salon of their own that cannot be renamed, reach real numbers or show real callers."""
+import os
 import sqlite3
 
 import pytest
@@ -92,7 +93,7 @@ def test_each_judge_gets_their_own_salon(settings, clock, db, capsys):
     assert all((j["is_demo"], j["status"], j["role"]) == (1, "approved", "owner") for j in judges)
     file = settings.database_path.parent / "judge-logins.txt"
     lines = [x.split() for x in file.read_text().splitlines() if "judge" in x and "@" in x]
-    assert file.stat().st_mode & 0o777 == 0o600 and len(lines) == 2
+    assert (os.name == "nt" or file.stat().st_mode & 0o777 == 0o600) and len(lines) == 2
     assert all(password not in capsys.readouterr().out for *_, password in lines)
     for *_, email, password in lines:
         assert accounts.sign_in(db, "owner", email, password, "1.1.1.1", clock())
