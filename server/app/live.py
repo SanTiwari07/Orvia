@@ -79,6 +79,7 @@ class LiveCall:
         self._ending = ""
         self._started = self._quiet_since = self._looked = time.monotonic()
         self._heard_seconds = 0.0
+        self._asked = self._worded = 0.0  # when the caller finished, and when the AI's first words came. Zero when nobody is waiting
 
     # What the connection calls ---------------------------------------------------------------------
 
@@ -123,7 +124,9 @@ class LiveCall:
             end = e
         except SpeechDown as e:
             end = Over("speech", self._refused(e.status))
-        except Exception:
+            self.session.trouble = f"The speech service stopped ({e.status or 'no answer'})"
+        except Exception as e:
+            self.session.trouble = f"A fault in our code: {type(e).__name__}"
             log.exception("A live call broke")
         finally:
             await self._cut(last=True)
@@ -224,6 +227,9 @@ class LiveCall:
                     self._finish_by = time.monotonic() + (self._sent - self._played) / 1000 + 3
                     await self._send({"type": "spoken", "turn": self.turn, "ms": self._sent})
                 elif self.line:
+                    if self._asked and self._worded:
+                        self.session.answered(self._worded - self._asked, time.monotonic() - self._asked)
+                        self._asked = 0.0
                     self._bytes += len(sound)
                     await self.line.sound(sound)
         except SpeechDown as e:
@@ -295,7 +301,7 @@ class LiveCall:
                 await self._send({"type": "hearing", "text": self.talk.preview(heard.text)})
         elif sure:
             self._unclear = False
-            await self._start(self.talk.hear(heard.text))
+            await self._start(self.talk.hear(heard.text), asked=time.monotonic())
         elif not self._unclear:  # asked once. After that, a noisy room is not a conversation
             self._unclear = True
             await self._start(self.talk.unclear())
@@ -313,8 +319,9 @@ class LiveCall:
 
     # The agent -------------------------------------------------------------------------------------
 
-    async def _start(self, steps: AsyncIterator[Output]) -> None:
+    async def _start(self, steps: AsyncIterator[Output], asked: float = 0.0) -> None:
         self.turn += 1
+        self._asked, self._worded = asked, 0.0
         self.speaking, self._said, self._held = True, [], None
         self._bytes = self._played = 0
         self._all_sent, self._finish_by = False, float("inf")
@@ -330,6 +337,7 @@ class LiveCall:
                         self._hang_up = True
                     elif isinstance(out, Say):  # nobody can be put through from a preview call
                         if not self._said:
+                            self._worded = time.monotonic()
                             await self._send({"type": "speaking", "turn": turn})
                         self._said.append(out.text)
                         self.session.spoke(len(out.text) + 1)
@@ -386,6 +394,8 @@ class LiveCall:
         """Stops the agent now, and keeps only the words the caller really heard. At the very end, nobody is asked or waited for."""
         if not self.speaking:
             return
+        if self._said and not last:
+            self.session.interruptions += 1
         played, whole = await self._stop_sound(not last), self._sent if self._all_sent else 0
         if self._said:
             exact = None if last else await self.voice.stop(played)

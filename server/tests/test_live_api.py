@@ -117,7 +117,7 @@ def wait(ready):
 def test_a_signed_in_demo_owner_can_talk_and_the_call_is_kept(desk):
     c = desk.client("asha")
     room = c.get("/api/preview").json()
-    assert room == {"open": True, "why": "", "practice": False, "voice": "Temporary voice"}
+    assert room == {"open": True, "why": "", "practice": False, "voice": "Temporary voice", "twilio": False}
     with talking(c, desk.ask(c).json()["pass"]) as ws:
         assert until(ws, "ready")["agent"] == "Maya"
         assert until(ws, "say")["text"].startswith("Hi, this is Maya, the AI assistant at asha Salon")

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo, available_timezones
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from . import accounts, agents, forget, history, jobs, numbers, reports, samples, scan, trust, two_step, voices
+from . import accounts, agents, forget, history, jobs, numbers, reports, samples, scan, trust, two_step, verify, voices
 from .db import stamp, transaction
 from .web import COOKIE, Config, Db, Now, Owner, Problem
 
@@ -112,6 +112,29 @@ def change_business(form: Business, owner: Owner, db: Db, config: Config, now: N
         trust.ask_name(db, old["id"], name, owner["id"], now)
         if stored != old["contact_phone"]:
             history.add(db, now, "Transfer number changed", user=owner["id"], business=old["id"], detail=f"Now {numbers.last_four(stored)}" if stored else "Removed")
+    return business(owner, db)
+
+
+class Agree(BaseModel):
+    agree: bool = False
+
+
+class Code(BaseModel):
+    code: str = Field(max_length=20)
+
+
+@router.post("/business/verify")
+async def call_with_code(form: Agree, owner: Owner, db: Db, config: Config, now: Now) -> dict:
+    """Rings the person who takes over, and reads them a code."""
+    if not form.agree:
+        raise Problem(422, "Agree to the call first. Nobody was called.")
+    await verify.call(db, config, _business(db, owner), owner["id"], now)
+    return {}
+
+
+@router.post("/business/verify/code")
+def check_code(form: Code, owner: Owner, db: Db, config: Config, now: Now) -> dict:
+    verify.check(db, config, _business(db, owner), form.code, owner["id"], now)
     return business(owner, db)
 
 

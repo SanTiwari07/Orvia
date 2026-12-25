@@ -376,3 +376,18 @@ async def test_the_old_request_is_not_read_twice_when_the_ai_brings_it_back(ring
     call = ring([[Tool("book_appointment", BOOK)], ["It's four hundred rupees. ", Tool("book_appointment", BOOK)]])
     first = await call.say("A haircut on Tuesday at eleven, for Riya")
     assert await call.say("How much is it?") == f"It's four hundred rupees. {first}"
+
+
+async def test_cutting_into_the_goodbye_keeps_the_call_going(ring):
+    """The agent used to fall silent until the time ran out, because it believed the call was over."""
+    call = ring([["Thanks for calling. Have a lovely day!", Tool("end_call", {})], ["We open at ten."]])
+    await call.say("That's all, thanks")
+    call.talk.interrupted("Thanks for")
+    assert await call.say("Oh wait, when do you open?") == "We open at ten."
+
+
+async def test_a_goodbye_that_was_heard_in_full_stays_the_end(ring):
+    call = ring([["Thanks for calling, bye!", Tool("end_call", {})], ["Hello?"]])
+    await call.say("That's all, thanks")
+    call.talk.interrupted("Thanks for calling, bye!")
+    assert call.talk.ended and await call.say("bye") == ""

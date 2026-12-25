@@ -127,7 +127,7 @@ def delete_account(db: sqlite3.Connection, business: int, user: int, now: dateti
             db.execute("DELETE FROM sign_in_failures WHERE instr(key, ?) > 0", (person["email"].lower(),))
         numbers.release_all(db, business, now)
         db.execute("DELETE FROM access_log WHERE call_id IN (SELECT id FROM calls WHERE business_id = ?)", (business,))
-        for table in ("transcripts", "usage", "follow_ups", "tickets", "actions", "appointment_slots", "appointments", "calls", "check_runs", "versions", "agents", "orders", "reviews", "verified_numbers", "users"):
+        for table in ("transcripts", "usage", "follow_ups", "tickets", "actions", "appointment_slots", "appointments", "calls", "check_runs", "versions", "agents", "orders", "reviews", "verified_numbers", "number_codes", "users"):
             db.execute(f"DELETE FROM {table} WHERE business_id = ?", (business,))
         db.execute("DELETE FROM businesses WHERE id = ?", (business,))
         db.execute("UPDATE history SET detail = '' WHERE business_id = ? AND detail <> ''", (business,))

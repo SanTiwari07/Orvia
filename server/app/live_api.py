@@ -405,8 +405,12 @@ class Ask(BaseModel):
 def preview(owner: Owner, db: Db, config: Config, connection: HTTPConnection) -> dict:
     """Whether "Talk to" can be used here, and why not."""
     desk: LiveCalls = connection.app.state.live
+    if config.twilio_browser_ready and not desk.practice:
+        demo = db.execute("SELECT is_demo FROM businesses WHERE id = ?", (owner["business_id"],)).fetchone()["is_demo"]
+        no = NOT_DEMO if config.ai_is_free and not demo else ""
+        return {"open": not no, "why": no, "practice": False, "voice": "Through Twilio", "twilio": True}
     no = why_not(connection, config, db, owner["business_id"], desk.practice)
-    return {"open": not no, "why": no[1] if no else "", "practice": desk.practice, "voice": VOICE}
+    return {"open": not no, "why": no[1] if no else "", "practice": desk.practice, "voice": VOICE, "twilio": False}
 
 
 @router.post("/api/preview")
@@ -429,6 +433,18 @@ def browser_call(form: Ask, owner: Owner, db: Db, config: Config, now: Now) -> d
     if not version:
         raise Problem(404, "There is no such agent.")
     return {"token": twilio.browser_token(config, f"owner_{owner['id']}", now), "pass": give_pass(db, Person(owner["business_id"], owner["id"]), version["id"], None, now, "browser")}
+
+
+@router.get("/api/calls/live/{sid}")
+def follow(sid: str, owner: Owner, db: Db, connection: HTTPConnection) -> dict:
+    """Captions for a browser call through Twilio, whose sound never passes through here. The call screen asks again and again."""
+    row = db.execute("SELECT id, ended_at, result FROM calls WHERE provider_id = ? AND business_id = ? AND channel = 'browser'", (sid, owner["business_id"])).fetchone()
+    if not row:
+        raise Problem(404, "There is no such call.")
+    call = connection.app.state.phone.going.get(sid)
+    if row["ended_at"] or not call:
+        return {"over": True, "result": row["result"], "lines": [], "reply": "", "notice": ""}
+    return {"over": False, "result": None, "lines": [{"who": who, "text": text} for who, text in call.talk.transcript if text], "reply": call.said if call.working else "", "notice": call.talk.trouble}
 
 
 class AskDemo(BaseModel):
