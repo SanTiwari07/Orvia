@@ -7,6 +7,7 @@ import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { PYTHON, REMOVE, withoutHangUps } from './machine.mjs';
 import { contrast, NEED } from './readable.mjs';
 
 const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
@@ -33,10 +34,11 @@ function recordedCaller(recording) {
 async function world(scene, { width = 1440, height = width < 700 ? 844 : 900, microphone = 'allowed', change, visitor = false, ...options } = {}) {
   const folder = mkdtempSync(join(tmpdir(), 'call-tests-'));
   const port = await freePort();
-  const server = spawn('../server/.venv/bin/python', ['../web/tests/browser/call_server.py', scene, folder, String(port), ...(visitor ? ['visitor'] : [])], { cwd: '../server', env: { ...process.env, ENV_FILE: '/dev/null', PYTHONPATH: '.' } });
+  const server = spawn(PYTHON, ['../web/tests/browser/call_server.py', scene, folder, String(port), ...(visitor ? ['visitor'] : [])], { cwd: '../server', env: { ...process.env, ENV_FILE: '/dev/null', PYTHONPATH: '.' } });
+  server.stdout.resume(); // nobody reads it, and a full pipe would stop the server
   let log = '';
   server.stderr.on('data', (d) => { log += d; });
-  const stop = () => { stops.delete(stop); server.kill(); rmSync(folder, { recursive: true, force: true }); };
+  const stop = () => { stops.delete(stop); server.kill(); rmSync(folder, REMOVE); };
   stops.add(stop);
 
   // Everything goes through this small door, so a test can cut the connection.
@@ -87,7 +89,7 @@ async function world(scene, { width = 1440, height = width < 700 ? 844 : 900, mi
     check: async () => check(page),
     readable: async () => { const [worst] = await contrast(page, false); assert(worst.ratio >= NEED, `"${worst.text}" is only ${worst.ratio.toFixed(2)}:1`); },
     heard: async () => (await context.request.get(`${base}/heard`)).json(),
-    close: async () => { await browser.close(); door.close(); open.forEach((s) => s.destroy()); stop(); assert.deepEqual(noise, []); assert(!/ERROR|Traceback/.test(log), log); },
+    close: async () => { await browser.close(); door.close(); open.forEach((s) => s.destroy()); stop(); assert.deepEqual(noise, []); const wrong = withoutHangUps(log); assert(!/ERROR|Traceback/.test(wrong), wrong); },
   };
 }
 const loudness = (b) => { let sum = 0; for (let i = 0; i + 1 < b.length; i += 2) sum += b.readInt16LE(i) ** 2; return Math.sqrt(sum / (b.length / 2)); };

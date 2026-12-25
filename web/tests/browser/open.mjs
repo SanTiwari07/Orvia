@@ -3,8 +3,9 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { ANGLE, PYTHON } from './machine.mjs';
 export const BASE = process.env.BASE ?? 'http://localhost:5180';
-export const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] });
+export const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', `--use-angle=${ANGLE}`, '--ignore-gpu-blocklist'] });
 export const noise = [];
 const opened = new AsyncLocalStorage();
 
@@ -21,7 +22,7 @@ export const signIn = async (p, { email, password }) => {
 /** What the demo admin's authenticator app would show. Each code works once, so this waits when it has to. */
 export const adminCode = async () => {
   for (let i = 0; i < 35; i++) {
-    const made = spawnSync('../server/.venv/bin/python', ['-m', 'app.cli', 'demo-code'], { cwd: '../server' });
+    const made = spawnSync(PYTHON, ['-m', 'app.cli', 'demo-code'], { cwd: '../server' });
     if (!made.status) return String(made.stdout).trim();
     await new Promise((ok) => setTimeout(ok, 1000));
   }
