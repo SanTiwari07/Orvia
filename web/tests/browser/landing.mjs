@@ -34,6 +34,15 @@ const tests = {
     assert.match(await slip(p), /Listening/);
     assert.equal(await clock(p), '00:00');
   },
+  async 'every button on the card can be clicked, however the card is tilted'() {
+    const p = await openCall();
+    for (const [x, y] of [[5, 95], [1435, 95], [5, 895], [1435, 895]]) {
+      await p.mouse.move(x, y);
+      await p.waitForTimeout(900); // the card leans towards the pointer
+      const missed = await p.evaluate(() => [...document.querySelectorAll('.call-card button')].filter((b) => { const r = b.getBoundingClientRect(); return [0.2, 0.5, 0.8].some((k) => !b.contains(document.elementFromPoint(r.left + r.width * k, r.top + r.height / 2))); }).map((b) => b.getAttribute('aria-label')));
+      assert.deepEqual(missed, [], `pointer at ${x}, ${y}`);
+    }
+  },
   async 'Tuesday is dropped, then only Friday is booked'() {
     const p = await openCall();
     const seen = [];
