@@ -54,6 +54,20 @@ This compares the page with `brand/motion.md`. It is a starting list, not the li
 | Questions | Open instantly | Open and close smoothly |
 | Closing section | Still | A soft entrance |
 
+## The 3D ribbon on the landing page
+
+The ribbon and star from the logo are one 3D object that follows the scroll: logo, the caller's voice, a path behind the examples, the safety gate, a question mark, then the logo again.
+
+| File in `web/src/landing/ribbon/` | What it does |
+|---|---|
+| `shapes.ts` | The shapes. Start here to change a pose |
+| `scene.ts` | Lights, materials, scroll ranges and the pointer |
+| `backdrop.ts` | The pale background and the rings that follow the pointer |
+| `voice.ts` | How the demo call and the safety example drive the ribbon |
+| `RibbonCanvas.tsx` | Loads the 3D after the words, and falls back to `poster.webp` |
+
+Each shape sits where the page has an element marked `data-ribbon`. With less motion turned on, or without WebGL, visitors see the still picture. The only added package is `three`, pinned to one version. Some rows in "Gaps on the landing page" above describe the older page.
+
 ## Where the code is
 
 | File | What it does |
