@@ -1,13 +1,13 @@
 import { Dialog as D, DropdownMenu as M, RadioGroup as R, Select as S, Switch as Sw, Tooltip as T } from 'radix-ui';
 import { Check, ChevronDown, CircleAlert, CircleCheck, CircleDashed, CircleX, X } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 type Variant = 'primary' | 'secondary' | 'outline' | 'quiet' | 'danger' | 'light';
 export const btn = (v: Variant = 'secondary', extra = '') => `btn btn-${v} ${extra}`;
 
-export function Button({ variant = 'secondary', className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+export function Button({ variant = 'secondary', className, ...p }: ComponentProps<'button'> & { variant?: Variant }) {
   return <button type="button" {...p} className={btn(variant, className)} />;
 }
 

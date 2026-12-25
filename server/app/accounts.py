@@ -42,7 +42,7 @@ def _matches(password: str, stored: str) -> bool:
 _NOBODY = hash_password(secrets.token_hex())  # checked when the email is unknown, so both cases take equally long
 
 
-def _fingerprint(token: str) -> str:
+def fingerprint(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -104,7 +104,7 @@ def sign_in(db: sqlite3.Connection, area: str, email: str, password: str, addres
     token = secrets.token_urlsafe(32)
     with transaction(db):
         db.execute("DELETE FROM sessions WHERE expires_at < ?", (stamp(now),))
-        db.execute("INSERT INTO sessions (token_hash, user_id, area, expires_at) VALUES (?, ?, ?, ?)", (_fingerprint(token), user["id"], area, stamp(now + LENGTH[area])))
+        db.execute("INSERT INTO sessions (token_hash, user_id, area, expires_at) VALUES (?, ?, ?, ?)", (fingerprint(token), user["id"], area, stamp(now + LENGTH[area])))
         history.add(db, now, "Signed in", user=user["id"], business=user["business_id"])
     return token
 
@@ -113,8 +113,8 @@ def who(db: sqlite3.Connection, area: str, token: str | None, now: datetime) -> 
     if not token:
         return None
     return db.execute("SELECT u.id, u.email, u.role, u.business_id FROM sessions s JOIN users u ON u.id = s.user_id AND u.role = s.area LEFT JOIN businesses b ON b.id = u.business_id "
-                      "WHERE coalesce(b.status, '') <> 'suspended' AND s.token_hash = ? AND s.area = ? AND s.expires_at > ?", (_fingerprint(token), area, stamp(now))).fetchone()
+                      "WHERE coalesce(b.status, '') <> 'suspended' AND s.token_hash = ? AND s.area = ? AND s.expires_at > ?", (fingerprint(token), area, stamp(now))).fetchone()
 
 
 def sign_out(db: sqlite3.Connection, token: str) -> None:
-    db.execute("DELETE FROM sessions WHERE token_hash = ?", (_fingerprint(token),))
+    db.execute("DELETE FROM sessions WHERE token_hash = ?", (fingerprint(token),))

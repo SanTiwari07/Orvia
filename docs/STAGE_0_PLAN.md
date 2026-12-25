@@ -1,20 +1,20 @@
 # Orvia: Stage 0 plan
 
-Approved on 24 December 2026, with the changes below. The product rules live in [the master plan](../brand/PROJECT_MASTER_PLAN.md).
+Approved on 24 December 2026, with the changes below. Updated on 25 December for zero spending. The product rules live in [the master plan](../brand/PROJECT_MASTER_PLAN.md).
 
 ## 1. What was decided
 
 | # | Decision |
 |---|---|
-| 1 | **Speech:** Google Chirp 3 HD voices and Deepgram. Final only after you listen, and after I measure how fast they start |
-| 2 | **AI model:** test Claude Haiku 5.5 against Claude Sonnet 5.6. Free options are in section 6 |
+| 1 | **Speech:** Deepgram, with one temporary voice. The eight final voices wait for Twilio |
+| 2 | **AI model:** Google Gemini's free tier, only with made-up demo businesses. Claude stays as an unused option |
 | 3 | **Demo business:** a salon. The second agent is order support that never gives refunds |
 | 4 | **Call card:** the Orvia symbol, never a photo of a person |
 | 5 | **Theme:** light only |
 | 6 | **Public demos:** 3 minutes a call, 5 calls a visitor a day. Judges have separate access and their own minutes |
 | 7 | **Public repo:** a new, clean one, when you say so |
 | 8 | **No pricing:** no plans, prices, bills, trials or upgrade messages anywhere. Cost appears only in admin |
-| 9 | **No spending:** free allowances and credits only. I ask before anything that could be charged |
+| 9 | **No spending at all for now:** no Google Cloud, billing, card or paid model |
 | 10 | **Hosting:** decided separately. The project stays easy to host anywhere |
 | 11 | **Real calls first:** the day credits arrive, the current stage pauses and we make one basic real call |
 
@@ -33,7 +33,7 @@ I hired "Maya" for Glow Hair Salon on the current site, using the salon text fro
 | Screen | Address | Stage |
 |---|---|---|
 | Landing page, with hero call card | `/` | 1 |
-| Voice demo call | `/demo` | 3 |
+| "Talk to it yourself", behind a switch that is off | `/demo` | 3D |
 | Sign in | `/sign-in` | 2 |
 | Report an agent | `/report` | 2b |
 
@@ -42,10 +42,10 @@ I hired "Maya" for Glow Hair Salon on the current site, using the salon text fro
 | Screen | Address | Stage |
 |---|---|---|
 | Home | `/app` | 6 |
-| Agents | `/app/agents` | 4 |
+| Agents, to choose one and talk to it | `/app/agents` | 3A, finished in 4 |
 | Hire an agent: role, job, knowledge, limits, voice, check, number, go live | `/app/hire/...` | 4 |
 | Agent: overview, job, knowledge, limits, voice, safety checks, versions | `/app/agents/...` | 4 |
-| Call screen ("Talk to Maya") | opens over the agent page | 3 |
+| Call screen ("Talk to Maya") | opens over the Agents page | 3A |
 | Calls, with a "Needs you" filter | `/app/calls` | 6 |
 | One call | `/app/calls/...` | 6 |
 | Answer a transferred call in the browser | opens over any page | 5 |
@@ -117,66 +117,61 @@ The research folders (`team`, `strategy`, `evidence`, `source`, `output`) stay u
 
 ## 5. Speech provider, cost and limits
 
-**Recommendation: Google Chirp 3: HD for voices, Deepgram for speech-to-text.**
+**Changed on 25 December: nothing is spent for now, so Deepgram does both jobs.**
 
-| | Google + Deepgram | ElevenLabs for both |
+| | Now, for preview calls | Later, with Twilio |
 |---|---|---|
-| Same voices in Conversation Relay | Yes | Yes, and it is Twilio's default |
-| Allowed in a product for other businesses | I found no plan limit in Google's terms. Deepgram's terms cover apps with end users | **Only on Scale, $299 a month, or higher.** Free, Starter, Creator and Pro are excluded |
-| Voices, per 1,000 characters | $0.03 | $0.04 to $0.08 |
-| Speech-to-text, per minute | $0.0077 | About $0.0037 |
-| Free allowance | 1 million characters a month, plus $200 of Deepgram credit | Non-commercial use only |
-| Voices made from a real person | Not that I found. They are Google's own prebuilt voices | Often. Many library voices are shared by their owners |
+| Hearing the caller | Deepgram Flux | Conversation Relay |
+| The voice | One Deepgram voice, labelled **Temporary voice** | The eight voices in section 8 of the master plan, through Conversation Relay |
+| Account or card | A free Deepgram account. No card | Twilio credits |
 
-- **Cost of a preview call:** about 2 cents a minute for speech, and well under 1 cent for Haiku. This assumes the agent talks for half the call.
-- **Free allowance covers:** roughly 2,200 minutes of Google voice a month, and about 26,000 minutes of Deepgram in total.
-- **Storing samples:** I found no rule against it in Google's service terms, and Google does not claim ownership of what is generated. This is my reading, not legal advice.
-- **Sign-up:** Google asks for a payment card, even for free use. Deepgram does not. Read section 7 before adding a card.
-- **Main doubt:** ElevenLabs may sound more natural. I cannot judge that by ear, so please play a few on [Twilio's voice page](https://www.twilio.com/docs/voice/conversationrelay/voice-configuration) and [Google's voice page](https://cloud.google.com/text-to-speech/docs/chirp3-hd). Voices sit in one config file, so changing later is small.
-
-The eight proposed voices, with their backups, are in section 8 of the master plan. Every ID is in Twilio's current docs. The style words need your ear before they are final.
+- **Free credit:** $200, with no card and no expiry date.
+- **What a minute uses:** about $0.03 of that credit, so it covers roughly 7,000 minutes.
+- **Training:** Deepgram may use audio to improve its models unless we opt out. We do, in every request. Deepgram says this no longer changes the listed price. I found nothing that ties it to the free credit, but the pages do not say so directly.
+- **Google Cloud is not used.** The final Google voices play through Twilio, so no Google Cloud account is needed for them either.
 
 **Twilio, for comparison:** a phone call costs $0.0785 a minute and a browser call $0.074. Twilio lists 30 free Conversation Relay minutes, 75 voice minutes and a first month of a US number after you upgrade.
 
-## 6. Is a free AI option good enough for development?
-
-**Partly.** My suggestion:
+## 6. The AI: Google Gemini's free tier
 
 | Work | Use | Cost |
 |---|---|---|
 | Automated tests | A scripted stand-in that always answers the same way | Free, and repeatable |
-| Building conversations | Claude Haiku 5.5 | About $1 for 500 minutes of calls, by my estimate |
-| Choosing the model | Haiku 5.5 against Sonnet 5.6, on the same test calls | About $0.33. It shows the cost and asks first, and stops at the daily limit |
+| Preview calls | A free Gemini model | Free, within Google's limits |
+| Claude | Kept as an unused option. It cannot answer while the paid limit is $0 | Nothing |
 
-- **You may already have free credit.** Claude Max, Ultra and Team plans include monthly API credit ($100 on Max). You claim it on claude.ai under Settings, then Billing. Free and Pro plans do not include it.
-- **Google Gemini's free tier** works for rough testing with made-up data. I would not rely on it: Google uses free-tier conversations to improve its products and people may read them, and passing tests on a different model proves little about ours.
-- **Groq's free tier** allows about 100 requests a day on the models I checked, which is only a handful of calls.
+**Models tried in stage 3B.** All are free, stream their replies and support tools.
 
-## 7. Before you add a card to Google
+| Model | Result on 25 December |
+|---|---|
+| `gemini-3.5-flash-lite` | **Recommended for now.** Typical answer 1.20 seconds |
+| `gemini-3.1-flash-lite` | Allowed. Typical answer 1.02 seconds, but its ordinary calls have not been tested |
+| `gemini-helium` | Refused. An error after 27 seconds |
+| `gemini-3.6-flash` | Refused. About 14 seconds to answer |
 
-**The safest route is the free trial.** A new Google Cloud account gets $300 of credit for 90 days. Google says there are no automatic charges, and the account closes if the credit or time runs out. **Do not press "Upgrade" to a paid account.** The trial is only for people who have never been a paying Google Cloud customer. If you have been, stop and tell me.
+The comparison stopped at our own daily limit, so it has to be finished. The numbers are in the [tracker](STATUS.md#stages-3b-3c-and-3d-real-conversations).
 
-**Then set a budget alert:**
+- **Google may use and read free-tier content.** So the server allows only demo businesses with made-up data while it is in use.
+- **Google does not publish the free limits.** They are shown only in [AI Studio](https://aistudio.google.com/rate-limit). Please put yours in `.env`, using the two lines explained in `.env.example`.
+- **Swapping models** means changing `AI_CALL_MODEL`. Paid Gemini models are refused.
 
-1. In the Google Cloud console, open **Billing**, then **Budgets & alerts**.
-2. Choose **Create budget**, select **Alerts only**, and name it "Orvia".
-3. Under scope, pick the Orvia project.
-4. Set the amount to $1.
-5. Keep the email alerts at 50%, 90% and 100%, then choose **Finish**.
+## 7. Staying free
 
-**An alert does not stop charges.** It only sends an email, and cost data can arrive a day late. Google also has spend caps that pause a service, but they do not cover text-to-speech yet. That is why our own daily limits are the real stop.
+**Billing is not needed for either service.** One thing to check by hand: open [AI Studio](https://aistudio.google.com/api-keys) and make sure the key says **Free**. A key from a project with billing turned on would be charged, and I cannot see that from the key.
 
 **Daily limits in our code**
 
 | Limit | Starting value |
 |---|---|
-| Google voices | 30,000 characters, which keeps a full month under the free 1 million |
-| Deepgram | 120 minutes |
-| AI model | $0.50 |
-| Public demo calls | 60 minutes |
-| Judges' calls | 60 minutes, kept separately |
+| Gemini | 10 requests a minute, 200 a day |
+| Deepgram listening | 60 minutes |
+| Deepgram voice | 30,000 characters |
+| Deepgram credit | Stops at 90% of $200 |
+| Paid AI | $0 |
+| Public demo calls | Switched off |
+| Demo and judges' accounts | 60 minutes |
 
-When one is reached, calls in progress finish and new ones get a polite message saying when to try again.
+We slow down before a limit and stop politely at it, with a message saying when to try again. Nothing retries in a loop.
 
 ## 8. Calls to and from India
 
@@ -210,9 +205,10 @@ Three other installed design skills overlap with frontend-design, so I will not 
 | When | What |
 |---|---|
 | Now | Request the hackathon promo code. Codes are not sent out until after 4 January |
-| During stage 2 | Create an Anthropic API key, after claiming any free credit you have |
-| Before stage 3 | Follow section 7, then create Google Cloud and Deepgram keys. Listen to the voices |
-| When credits arrive | Create and upgrade the Twilio account |
+| Done | Gemini and Deepgram keys in `.env` |
+| Now | Check in AI Studio that the Gemini key says **Free**, and copy its limits into `.env` |
+| Now | Score the ten test calls |
+| When credits arrive | Create and upgrade the Twilio account, then listen to the eight voices |
 | Same day | In the Twilio Console, open Voice settings, then Privacy & Security, and accept the **Predictive and Generative AI/ML Features Addendum**. This is the Conversation Relay onboarding step |
 | Same day | Create a Standard API key (needed for browser calls) and choose a number |
 | Same day | Check that calls to India are on, under Voice, Settings, Geo permissions |
@@ -230,9 +226,12 @@ You put the keys into a local `.env` file yourself. Please do not paste them int
 | **1** | Name from one config value, logo, colours, components, landing page, logo intro, hero card with a labelled demo call | Opening the site at phone and desktop width |
 | **2** | Server, database, separate owner and admin logins, engine, action gate, usage records, all 16 fixes | Running one test command, and signing in as each role |
 | **2b** | Security and trust, added on 24 December: everything in section 16 of the master plan | Approving, suspending and reporting a demo business |
-| **3** | Preview calls, call screen, microphone help, captions, voices and samples, natural speech, public limits, listening test | Talking to an agent and scoring ten calls |
+| **3A** | Call screen and connection, stopping mid-sentence, microphone help, captions, free-service limits. Tested with recorded sound | Making a practice call |
+| **3B** | One real conversation, 20 timed replies, comparing the free Gemini models | Talking to Maya |
+| **3C** | Natural speech: Indian names, times, rupees and phone numbers. Ten test calls | Scoring ten calls |
+| **3D** | "Talk to it yourself", behind a switch that is off | Switching it on for yourself |
 | **4** | Eight-step hiring with spoken job description, ID card, required checks, numbers, go-live block | Hiring an agent, making it fail, then fixing it |
-| **5** | Twilio setup command, browser and phone calls, interruptions, keypad, reconnects, handover to an Indian mobile, "Make a test call" | Calling the number |
+| **5** | The eight final voices and samples, Twilio setup command, browser and phone calls, interruptions, keypad, reconnects, handover to an Indian mobile, "Make a test call" | Calling the number |
 | **6** | Home, calls, "Needs you", usage, second agent | Checking that your calls appear correctly |
 | **7** | Admin area, cost, security review, one start command, README, MIT licence | Starting it from a clean copy using only the README |
 
@@ -240,8 +239,8 @@ You put the keys into a local `.env` file yourself. Please do not paste them int
 
 - **Animations:** first versions of the logo intro and hero card came in stage 1. Stage 4 builds the hiring card, safety check results and go-live screen with simple motion. Sanskar then improves all of them in one go, after the stages.
 - **Moved earlier:** the owner's Settings page and the admin System page came in stage 2, so each login has a real page to open. The one start command came in stage 2 too.
-- The hero demo in stage 1 is silent with captions. Its sound is added in stage 3, once a voice provider is approved.
-- "Talk to it yourself" appears on the landing page in stage 3, when it works.
+- The hero demo in stage 1 is silent with captions. Its sound waits for the final voices, in stage 5.
+- "Talk to it yourself" is built in stage 3D, but stays hidden until you switch it on.
 - Twilio message handling is written with tests in stage 5. It stays marked **unverified** until you make a real call.
 - Pricing, payments and anything marked [Later] are not built.
 - **When Twilio credits arrive,** whatever stage we are in pauses at a safe point for one basic real call.
@@ -252,15 +251,18 @@ You put the keys into a local `.env` file yourself. Please do not paste them int
 |---|---|
 | Credits arrive late | Stages 1 to 4 do not need Twilio. We decide together on 8 January |
 | Stopping the agent mid-sentence in preview calls | Twilio does this for us, but in channel 1 we build it. First thing built in stage 3 |
-| Google voices start slowly | Measure in stage 3 against the 1.5 second target before building on them |
+| A free limit runs out during a demo | We count every request, slow down early and say when calls return |
+| The free AI is weaker at tools than a paid one | The gate and sentence checks do not trust any model. Our own safety calls test each model, and any that has not passed them is refused |
 | A preview call sounds better than a phone | Phone audio is narrower. The listening test is repeated on a real phone in stage 5 |
 | Judges need a working app until 16 February | Hosting is your separate decision. It has to be settled before we submit |
 | The schedule is tight | New features stop on 17 January. The master plan has the cut list |
 
 ## 13. Not checked yet
 
-- No voice has been listened to.
-- No speech, AI or Twilio account has been used.
+- No person has listened to the voice or scored the ten test calls.
+- No person has talked to the agent yet. The callers so far were computer voices.
+- The comparison of the two free Gemini models is not complete.
+- No Twilio account has been used.
 - No call to or from India has been made.
-- Reply speed is a target, not a measurement.
+- Reply speed with Conversation Relay. In preview calls it is 1.91 seconds, slower than the 1.5 second target.
 - Whether the name Orvia is free to use.

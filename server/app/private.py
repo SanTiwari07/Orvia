@@ -198,6 +198,11 @@ def hide(text: str, waiting: str = "") -> tuple[str, bool, str]:
     return (" ".join(out) if found else text), found or offered, waiting
 
 
+def cover_digits(text: str, least: int) -> str:
+    """For words still being said. A run of digits is covered, because we cannot know yet what it will be."""
+    return _RUN.sub(lambda m: "\u2026" if len(digits(m[0])) >= least else m[0], text)
+
+
 def hide_all(value):
     """The same for everything inside a request the AI makes."""
     if isinstance(value, str):

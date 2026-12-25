@@ -2,6 +2,7 @@
 """The one command for this project.
 
   python3 run.py                  Install what is missing, build the website and start everything
+  python3 run.py practice         Try the call screen with a scripted agent. Free, and no key needed
   python3 run.py test             Run every test
   python3 run.py demo             Add the demo salon, with logins for this computer
   python3 run.py owner            Add a business and its owner
@@ -11,7 +12,8 @@
   python3 run.py two-step         Link an admin's authenticator app, for a new phone for example
   python3 run.py demo-code        Show the demo admin's six-digit code. Only on this computer
   python3 run.py example-call     Play the "Tuesday, no, Friday" call. Free, and no key needed
-  python3 run.py compare-models   Compare two AI models. Costs a little, and asks first
+  python3 run.py compare-models   Compare two free AI models. Uses some of today's free requests
+  python3 run.py test-calls       Play the ten test calls and open the page to score them. Free, about eight minutes, on a Mac
   python3 run.py backup-key       Make a key for encrypted backups
   python3 run.py backup           Make an encrypted copy of the database now
   python3 run.py restore <file>   Put a copy back. Asks first
@@ -29,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SERVER, WEB = ROOT / "server", ROOT / "web"
 PYTHON = SERVER / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-COMMANDS = ("start", "test", "demo", "owner", "admin", "judge", "password", "two-step", "demo-code", "example-call", "compare-models", "backup-key", "backup", "restore", "sign-out-everyone")
+COMMANDS = ("start", "practice", "test", "demo", "owner", "admin", "judge", "password", "two-step", "demo-code", "example-call", "compare-models", "test-calls", "backup-key", "backup", "restore", "sign-out-everyone")
 
 
 def run(*command, cwd, **options) -> None:
@@ -76,10 +78,12 @@ def prepare_web() -> None:
 def test() -> None:
     """Server and website tests run side by side, then the browser tests use the real server."""
     prepare_web()
-    trust = sorted(SERVER / "tests" / f"test_{name}.py" for name in ("scan", "private", "transfers", "trust", "forget", "reports", "two_step", "judges", "hosting", "same_moment", "new_name"))
+    trust = sorted(SERVER / "tests" / f"test_{name}.py" for name in ("scan", "private", "transfers", "trust", "forget", "reports", "two_step", "judges", "hosting", "same_moment", "new_name", "live_api"))
+    calls = [SERVER / "tests" / "test_recorded.py"]
     parts = {
         "Server: security and trust": ([PYTHON, "-m", "pytest", *trust], SERVER),
-        "Server: everything else": ([PYTHON, "-m", "pytest", *(f"--ignore={t}" for t in trust)], SERVER),
+        "Server: calls with recorded sound": ([PYTHON, "-m", "pytest", *calls], SERVER),
+        "Server: everything else": ([PYTHON, "-m", "pytest", *(f"--ignore={t}" for t in [*trust, *calls])], SERVER),
         "Website": ([npm(), "test", "--silent"], WEB),
     }
     started = [(name, subprocess.Popen([str(c) for c in command], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for name, (command, cwd) in parts.items()]
@@ -105,10 +109,11 @@ def main() -> None:
     prepare_server()
     if command == "test":
         test()
-    if command == "start":
+    if command in ("start", "practice"):
         prepare_web()
     try:
-        sys.exit(subprocess.run([str(PYTHON), "-m", "app.cli", command, *(str(Path(a).resolve()) if Path(a).is_file() else a for a in sys.argv[2:3])], cwd=SERVER).returncode)
+        program = ("tests.ten_calls",) if command == "test-calls" else ("app.cli", command)
+        sys.exit(subprocess.run([str(PYTHON), "-m", *program, *(str(Path(a).resolve()) if Path(a).is_file() else a for a in sys.argv[2:3])], cwd=SERVER).returncode)
     except KeyboardInterrupt:
         pass
 

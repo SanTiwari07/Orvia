@@ -207,9 +207,9 @@ def test_strange_text_never_freezes_the_scan(text):
     import time
     from app import guard, private
     for f in (lambda t: scan.read(t, "job", "Glow"), guard.keep_private, private.hide):
-        start = time.perf_counter()
+        start = time.process_time()
         f(text)
-        assert time.perf_counter() - start < 0.5
+        assert time.process_time() - start < 0.5
 
 
 @pytest.mark.parametrize("text", [

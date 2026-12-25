@@ -8,7 +8,7 @@ from datetime import datetime
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import admin_api, backup, db as database, forget, hosting, numbers, owner_api, reports
+from . import admin_api, backup, db as database, forget, hosting, live_api, numbers, owner_api, reports
 from .health import Health
 from .settings import Settings, utc_now
 from .web import Problem, protect
@@ -44,12 +44,15 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
         task = asyncio.create_task(every_hour())
         yield
         task.cancel()
+        await app.state.live.close()
 
     app = FastAPI(title=settings.brand, docs_url=None, redoc_url=None, openapi_url=None, lifespan=running)
     app.state.settings, app.state.clock, app.state.health = settings, clock, Health(settings, clock)
+    app.state.live = live_api.LiveCalls(settings, clock)
     protect(app, settings)
     app.include_router(owner_api.router)
     app.include_router(admin_api.router)
+    app.include_router(live_api.router)
 
     @app.get("/health")
     async def health():

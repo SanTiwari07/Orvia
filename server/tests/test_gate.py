@@ -120,7 +120,7 @@ def test_the_read_back_holds_every_detail(gate):
 
 @pytest.mark.parametrize("details, starts", [
     ({"day": "monday"}, "We're closed on Mondays. The nearest I have is Tuesday the fifth of January, at ten in the morning or "),
-    ({"time": "21:00"}, "We're not open at nine in the evening on Friday. I have "),
+    ({"time": "21:00"}, "We're not open at nine at night on Friday. I have "),
     ({"day": "saturday", "time": "09:00"}, "We're not open at nine in the morning on Saturday. I have "),
 ])
 def test_an_impossible_time_is_said_first_then_the_nearest_ones(gate, details, starts):  # problem 4
@@ -170,3 +170,32 @@ def test_a_ticket_is_opened_once_confirmed(db, settings, clock, salon):
     gate = new_gate(db, settings, clock, salon[0], version)
     gate.confirm(gate.request("open_ticket", {"issue": "the box arrived damaged", "name": "Karan", "order_number": "1042"}).pending.id, "yes", heard=True)
     assert [tuple(r) for r in db.execute("SELECT name, order_number, issue FROM tickets")] == [("Karan", "1042", "the box arrived damaged")]
+
+
+def free_times(gate, **details):
+    return gate.request("check_times", {"service": "haircut", "day": "friday"} | details).facts
+
+
+def test_the_ai_is_told_every_free_time_so_it_never_calls_a_free_one_taken(gate, db):  # it once said eleven was gone when it was free
+    assert "every half hour from 10:00 to 19:30" in free_times(gate)
+    gate.confirm(gate.request("book_appointment", BOOK).pending.id, "yes", heard=True)
+    facts = free_times(gate)
+    assert "every half hour from 10:00 to 10:30 and from 11:30 to 19:30" in facts and "any other time is taken" in facts.lower()
+
+
+def test_a_part_of_the_day_still_lists_every_free_time_in_it(gate):
+    facts = free_times(gate, after="17:00")
+    assert "from 17:00 to 19:30" in facts and "10:00" not in facts
+    assert "None are in the part of the day they asked for" in free_times(gate, after="21:00")
+
+
+@pytest.mark.parametrize("heard, kept", [("RIA", "Ria"), ("riya", "Riya"), ("lakshmi narayanan", "Lakshmi Narayanan"), ("AJ", "AJ"), ("McDonald", "McDonald"), (" D'SOUZA ", "D'Souza")])
+def test_a_name_is_kept_as_a_name_so_it_is_not_spelled_out(gate, heard, kept):
+    assert gate.request("book_appointment", {"service": "haircut", "day": "friday", "time": "11:00", "name": heard}).pending.read_back.endswith(f"for {kept}.")
+
+
+@pytest.mark.parametrize("name", ["Caller", "the caller", "Customer", "Unknown", "Guest", "N/A", "Not provided", "Name", "Sir", "?", "..."])
+def test_a_made_up_stand_in_is_not_a_name(gate, name):  # a real call was once read back as "for Caller"
+    for action, more in (("book_appointment", {"service": "haircut", "day": "friday", "time": "11:00"}), ("take_message", {"about": "a colour"})):
+        found = gate.request(action, more | {"name": name})
+        assert not getattr(found, "pending", None) and "name" in found.ask.lower()

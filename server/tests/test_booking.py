@@ -1,5 +1,5 @@
 """Days, times and open slots."""
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -45,3 +45,35 @@ def test_offers_are_spread_through_the_day():
 def test_nearest_open_day_after_a_closed_one():
     day, times = booking.nearest(HOURS, 30, date(2027, 1, 4), lambda d: set(), NOW)
     assert day == date(2027, 1, 5) and times[0] == time(10)
+
+
+def test_free_times_are_told_as_stretches():
+    t = lambda *hours: [time(int(h), round(h % 1 * 60)) for h in hours]  # noqa: E731
+    assert booking.stretches(t(10, 10.5, 11, 13, 14, 14.5)) == [(time(10), time(11)), (time(13), time(13)), (time(14), time(14, 30))]
+    assert booking.stretches([]) == []
+
+
+@pytest.mark.parametrize("said, day", [
+    ("friday the first of january", date(2027, 1, 1)), ("Friday, 1 January", date(2027, 1, 1)), ("January 1st", date(2027, 1, 1)), ("jan 1", date(2027, 1, 1)), ("1st January 2027", date(2027, 1, 1)),
+    ("the twenty-sixth of January", date(2027, 1, 26)), ("the thirty first", date(2026, 12, 31)), ("the 3rd", date(2027, 1, 3)), ("this coming Friday", date(2027, 1, 1)), ("Tuesday the 29th", date(2026, 12, 29)),
+    ("friday the second of january", None), ("the 32nd", None), ("31 February", None), ("January", None), ("friday or saturday", None), ("1 january 2 february", None), ("not friday", None), ("", None),
+])
+def test_dates_in_words_are_understood_the_way_we_say_them(said, day):  # a real call got stuck asking "which Friday?"
+    assert booking.parse_day(said, NOW.date()) == day
+
+
+def test_every_date_and_time_we_say_can_be_read_back():
+    from app.spoken import say_date, say_time
+    for n in range(400):
+        day = NOW.date() + timedelta(days=n)
+        if n < 365:
+            assert booking.parse_day(say_date(day, NOW.date()), NOW.date()) == day
+    for quarter in range(96):
+        at = time(quarter // 4, quarter % 4 * 15)
+        assert booking.parse_time(say_time(at, part=True)) == at
+
+
+@pytest.mark.parametrize("said, at", [("18:00:00", time(18)), ("six in the evening", time(18)), ("half past ten in the morning", time(10, 30)), ("6 in the evening", time(18)), ("eleven am", time(11)), ("noon", time(12)), ("midday", time(12)),
+                                      ("ten thirty in the morning", time(10, 30)), ("eight o'clock at night", time(20)), ("six", None), ("half past six", None), ("later", None), ("ten ten ten am", None)])
+def test_times_in_words(said, at):
+    assert booking.parse_time(said) == at

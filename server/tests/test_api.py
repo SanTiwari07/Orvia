@@ -4,8 +4,9 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
-from app import accounts, agents, calls, db as database
+from app import accounts, agents, calls, db as database, limits
 from app.api import create_app
 from app.model import ScriptedModel, Tool
 
@@ -67,6 +68,9 @@ def test_nothing_is_open_without_signing_in(app, world):
 def test_every_api_address_needs_a_sign_in_unless_it_is_listed_here(app):
     open_to_all = {"/api/sign-in", "/admin/api/sign-in", "/api/sign-out", "/admin/api/sign-out", "/api/reports"}
     checked = 0
+    # A call for visitors. While it is switched off, as here, it says only that, and gives nobody a pass.
+    assert client(app).get("/api/demo").json() == {"open": False} and client(app).post("/api/demo", json={}).status_code == 404
+    open_to_all.add("/api/demo")
     for route in app.openapi()["paths"].items():
         path, methods = route
         if "/api/" not in path or path in open_to_all:
@@ -108,6 +112,7 @@ def test_owners_only_see_their_own_business(app, world):
     asha, omar = client(app, "asha@example.com"), client(app, "omar@example.com")
     assert [a["name"] for a in asha.get("/api/agents").json()] == ["Maya"]
     assert [a["name"] for a in omar.get("/api/agents").json()] == ["Leo"]
+    assert asha.get("/api/agents").json()[0]["number"] is None  # shown only when a number is live
     assert len(asha.get("/api/calls").json()) == 1 and omar.get("/api/calls").json() == []
     for path in (f"/api/calls/{world}", f"/api/calls/{world}/conversation"):
         assert asha.get(path).status_code == 200 and omar.get(path).status_code == 404
@@ -180,37 +185,69 @@ def test_health_reports_each_part_and_gives_nothing_away(app, world, settings):
     assert answer.status_code == 200
     assert answer.json() == {"status": "ok", "parts": {"database": "connected", "ai": "not connected", "speech": "not connected", "phone": "not connected"}}
     parts = client(app, "team@example.com", "/admin").get("/admin/api/health").json()
-    assert next(p for p in parts if p["id"] == "ai")["fix"].startswith("Add ANTHROPIC_API_KEY")
+    assert {p["id"]: p["fix"].split(" to ")[0] for p in parts if p["id"] in ("ai", "speech")} == {"ai": "Add ANTHROPIC_API_KEY", "speech": "Add DEEPGRAM_API_KEY"}
 
 
-@pytest.mark.parametrize("problem, state, fix", [(None, "connected", ""), ("AuthenticationError", "error", "Create a new key"), ("NotFoundError", "error", "Correct AI_CALL_MODEL"), ("APIConnectionError", "error", "internet connection")])
-def test_a_key_is_really_checked_and_not_on_every_visit(settings, clock, db, problem, state, fix):
+KEYS = [("gemini-3.5-flash-lite", "gemini_api_key", "ai", "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite", "x-goog-api-key", "not-a-real-key"),
+        ("claude-haiku-5-5", "anthropic_api_key", "ai", "https://api.anthropic.com/v1/models/claude-haiku-5-5", "x-api-key", "not-a-real-key"),
+        ("gemini-3.5-flash-lite", "deepgram_api_key", "speech", "https://api.deepgram.com/v1/projects", "authorization", "Token not-a-real-key")]
+
+
+@pytest.mark.parametrize("status, state, fix", [(200, "connected", ""), (400, "error", "Create a new key"), (401, "error", "Create a new key"), (403, "error", "Create a new key"), (404, "error", "Correct AI_CALL_MODEL"), (500, "error", "internet connection"), (None, "error", "internet connection")])
+@pytest.mark.parametrize("model, key, part, address, header, value", KEYS)
+def test_a_key_is_really_checked_and_not_on_every_visit(settings, clock, db, status, state, fix, model, key, part, address, header, value):
     import asyncio
 
-    import anthropic
     import httpx2
 
     from app.health import Health
-    settings.anthropic_api_key = type(settings.anthropic_api_key)("not-a-real-key")
+    settings.ai_call_model = model
+    setattr(settings, key, SecretStr("not-a-real-key"))
     asked = []
 
-    async def ask(_):
-        asked.append(1)
-        request = httpx2.Request("GET", "https://example.invalid")
-        if problem == "APIConnectionError":
-            raise anthropic.APIConnectionError(request=request)
-        if problem:
-            raise getattr(anthropic, problem)("no", response=httpx2.Response(400, request=request), body=None)
+    def answer(request):
+        asked.append(request)
+        if status is None:
+            raise httpx2.ConnectError("no internet")
+        return httpx2.Response(status, json={})
 
     async def visit():
-        health = Health(settings, clock, ask)
-        first, second = await asyncio.gather(health.ai(), health.ai())
-        assert first == second and first.state == state and fix in first.fix and len(asked) == 1
+        health = Health(settings, clock, httpx2.MockTransport(answer))
+        first, second = await asyncio.gather(getattr(health, part)(), getattr(health, part)())
+        assert first == second and first.state == state and len(asked) == 1
+        assert fix in first.fix or part == "speech" and status == 404
+        assert str(asked[0].url) == address and asked[0].headers[header] == value and asked[0].method == "GET"
         clock.forward(minutes=6)
-        await health.ai()
+        await getattr(health, part)()
         assert len(asked) == 2
 
     asyncio.run(visit())
+
+
+def test_the_system_page_shows_what_is_left_of_each_free_limit(app, world, db, settings, clock):
+    settings.ai_call_model = "gemini-3.5-flash-lite"
+    limits.add(db, "listen_seconds", 90, clock())
+    limits.add(db, "voice_characters", 1200, clock())
+    limits.add(db, "speech_micros", 1_500_000, clock())
+    db.execute("INSERT INTO ai_requests (at) VALUES (?)", (database.stamp(clock()),))
+    free = client(app, "team@example.com", "/admin").get("/admin/api/usage").json()["free"]
+    assert free == {"ai_requests": 1, "ai_requests_limit": 200, "listening_minutes": 1.5, "listening_limit": 60, "voice_characters": 1200, "voice_limit": 30_000, "credit": 1.5, "credit_limit": 200}
+
+
+def test_a_reached_limit_shows_on_the_system_page(settings, clock, db):
+    import asyncio
+
+    import httpx2
+
+    from app import free
+    from app.health import Health
+    settings.ai_call_model = "gemini-3.5-flash-lite"
+    settings.gemini_api_key = settings.deepgram_api_key = SecretStr("not-a-real-key")
+    free.speech_refused(db, 402, clock())
+    db.executemany("INSERT INTO ai_requests (at) VALUES (?)", [(database.stamp(clock()),)] * 160)
+    health = Health(settings, clock, httpx2.MockTransport(lambda _: httpx2.Response(200, json={})))
+    ai, speech = asyncio.run(health.ai()), asyncio.run(health.speech())
+    assert ai.state == "error" and "free AI limit is used up" in ai.detail and speech.state == "error" and "credit is used up" in speech.detail
 
 
 def test_a_check_call_is_not_shown_to_the_owner_but_its_cost_is_counted(app, world, db):
