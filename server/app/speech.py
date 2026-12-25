@@ -145,7 +145,8 @@ async def _messages(line) -> AsyncIterator[dict | bytes]:
         async for message in line:
             yield message if isinstance(message, bytes) else json.loads(message)
     except ConnectionClosed as e:
-        log.warning("The line to Deepgram dropped: %s", e.rcvd.code if e.rcvd else "no reason")
+        if e.rcvd or not e.sent:  # not when we hung up ourselves
+            log.warning("The line to Deepgram dropped: %s", e.rcvd.code if e.rcvd else "no reason")
 
 
 class DeepgramVoice:
@@ -157,6 +158,7 @@ class DeepgramVoice:
         self._key, self._address, self._line, self._language = key, address, None, language
         self._closed = False
         self._stopping: asyncio.Future | None = None
+        self._leaving: set[asyncio.Task] = set()
 
     async def open(self) -> None:
         self._line = await _open(self._address, self._key, model=VOICES[self._language], encoding="linear16", sample_rate=VOICE_RATE)
@@ -164,12 +166,17 @@ class DeepgramVoice:
         self._making = False  # Deepgram can only stop a reply it is still making
         self._speed = 1.0
 
+    async def _new_line(self) -> None:
+        """Hanging up the old one can take seconds, so nobody waits for that."""
+        old = self._line
+        await self.open()
+        self._leaving = {t for t in self._leaving if not t.done()} | {asyncio.create_task(old.close())}
+
     async def tune(self, language: str, speed: float) -> None:
         """Before a reply: the caller's language, which is another voice on another line, and about their speed."""
         if language != self._language:
-            old, self._language = self._line, language
-            await self.open()
-            await old.close()
+            self._language = language
+            await self._new_line()
         slowest, fastest = SPEEDS[language]
         speed = round(min(max(speed, slowest), fastest) * 20) / 20  # it takes steps of 0.05
         if speed != self._speed:
@@ -208,9 +215,7 @@ class DeepgramVoice:
         if heard is not None:
             self._before, self._bytes, self._making = at, 0, False
         elif self._making:  # it may still be talking, so start again with a clean line
-            old = self._line
-            await self.open()
-            await old.close()
+            await self._new_line()
         return heard
 
     async def sounds(self) -> AsyncIterator[bytes | Finished]:
@@ -246,4 +251,4 @@ class DeepgramVoice:
     async def close(self) -> None:
         self._closed = True
         if self._line:
-            await self._line.close()
+            await asyncio.gather(self._line.close(), *self._leaving, return_exceptions=True)
