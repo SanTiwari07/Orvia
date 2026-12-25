@@ -9,3 +9,16 @@ __pycache__/
 Thumbs.db
 
 /server/data/
+
+# Private recordings and large video files. These never belong in a public repository.
+/Real/
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+
+# Personal editor settings
+/.vscode/
+/.idea/
