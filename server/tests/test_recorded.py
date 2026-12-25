@@ -197,7 +197,7 @@ async def test_a_line_lost_mid_sentence_comes_back_to_the_same_call(ring_up, db)
     r.live.attach(r.phone)
     await r.until(lambda: r.phone.of("speaking"))
     first = r.phone.lines[0][1]
-    assert "Hi, this is Maya".startswith(first[:16]) and len(first) <= heard / 60 + 1
+    assert "Hi, this is Maya".startswith(first[:16]) and len(first.rstrip(",")) <= heard / 60 + 1  # a comma makes no sound
     await r.until(lambda: r.phone.whole is not None and not r.phone.playing)
     r.play(sound)
     await r.until(lambda: ("agent", REPLY) in r.phone.lines)
