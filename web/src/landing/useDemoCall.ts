@@ -20,7 +20,7 @@ export function useDemoCall(card: RefObject<HTMLElement | null>) {
 
   useEffect(() => {
     if (calm()) return;
-    const id = setTimeout(() => setPlaying(true), START_AFTER_INTRO_MS);
+    const id = setTimeout(() => setPlaying(time.current < duration), START_AFTER_INTRO_MS); // not after someone skipped to the end
     return () => clearTimeout(id);
   }, []);
 
