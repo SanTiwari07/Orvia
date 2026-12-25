@@ -108,3 +108,46 @@ export function gated(s: number, box: Box, ring: number, screen: number, time: n
   out.twist = Math.sin(s * 7 - time * 0.6) * 0.8 * calm + 0.25;
   out.width = Math.min(0.72, box.h * 0.2);
 }
+
+/** A line written down as how far each piece has turned and how long it is, instead of where it is. */
+export interface Bend { turn: Float32Array; step: Float32Array; x: number; y: number }
+export const makeBend = (points: number): Bend => ({ turn: new Float32Array(points), step: new Float32Array(points), x: 0, y: 0 });
+
+/** `from` is roughly the way the tail sets off, in radians. It keeps the count of turns steady while the shape moves. */
+export function readBend(line: Point[], from: number, out: Bend) {
+  let turned = from;
+  let x = line[0].x, y = line[0].y;
+  for (let i = 1; i < line.length; i++) {
+    const dx = line[i].x - line[i - 1].x, dy = line[i].y - line[i - 1].y;
+    const off = Math.atan2(dy, dx) - turned;
+    turned += Math.atan2(Math.sin(off), Math.cos(off));
+    out.turn[i] = turned; out.step[i] = Math.hypot(dx, dy);
+    x += line[i].x; y += line[i].y;
+  }
+  out.x = x / line.length; out.y = y / line.length;
+}
+
+const ROUND = 16;
+
+/**
+ * Between two shapes the ribbon uncurls and curls again, like a real one. Moving each point in a
+ * straight line instead would pinch it, fold it or blow it up on the way. `share` says how far each
+ * point has changed, and `middle` how far the ribbon as a whole has travelled.
+ */
+export function unroll(a: Bend, b: Bend, share: Float32Array, middle: number, out: Point[]) {
+  // Half-way there, corners are rounded off by averaging each turn with its neighbours.
+  const run = new Float64Array(out.length);
+  for (let i = 1; i < out.length; i++) run[i] = run[i - 1] + mix(a.turn[i], b.turn[i], (share[i] + share[i - 1]) / 2);
+  let x = 0, y = 0, sumX = 0, sumY = 0;
+  out[0].x = 0; out[0].y = 0;
+  for (let i = 1; i < out.length; i++) {
+    const k = (share[i] + share[i - 1]) / 2;
+    const reach = Math.min(ROUND, i - 1, out.length - 1 - i);
+    const turn = mix(run[i] - run[i - 1], (run[i + reach] - run[i - reach - 1]) / (2 * reach + 1), Math.sin(k * Math.PI)), step = mix(a.step[i], b.step[i], k);
+    x += Math.cos(turn) * step; y += Math.sin(turn) * step;
+    out[i].x = x; out[i].y = y;
+    sumX += x; sumY += y;
+  }
+  const dx = mix(a.x, b.x, middle) - sumX / out.length, dy = mix(a.y, b.y, middle) - sumY / out.length;
+  for (const p of out) { p.x += dx; p.y += dy; }
+}

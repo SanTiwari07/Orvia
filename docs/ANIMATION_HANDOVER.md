@@ -39,20 +39,20 @@ These are Aayush's. Everything else should be quick and quiet.
 
 This compares the page with `brand/motion.md`. It is a starting list, not the limit. Aayush asked for much more improvement, so bring your own ideas too.
 
-| Part | Today | Missing |
+| Part | Today | Still missing |
 |---|---|---|
-| First load | Only the card and logo move. The words are just there | The staged entrance: badge, headline, text, buttons, card |
-| Card turning with scroll | Works in browsers with CSS scroll animations. Others show a fixed tilt | A stronger feeling of depth, a smooth end, and a fallback for other browsers |
-| Card following the pointer | Nothing | A tilt of up to 2 degrees on desktop, added to the scroll turn |
-| Moments in the call | The booking chip swaps quickly. Captions appear word by word | Being cut off, changing from Tuesday to Friday, and "Booked" should each feel like a moment |
-| Who is speaking | A label and a waveform | A clear difference between Maya speaking, listening and call ended |
-| End of the call | The waveform goes flat at once | Settles over about a third of a second |
-| Background shapes | Still | A very slow drift |
-| Four feature cards | Appear with the page. No hover | A gentle reveal and a small lift on hover |
-| How it works | Still | Steps that reveal as you reach them, and examples that show the step happening |
-| Safety checks, version 1 to 2 | Swaps instantly | The failed check visibly becoming a pass |
-| Questions | Open instantly | Open and close smoothly |
-| Closing section | Still | A soft entrance |
+| First load | Badge, headline, text, buttons and card arrive one after another | Nothing on the list |
+| Card turning with scroll | Turns with the scroll, and is almost flat while you read it. Browsers without CSS scroll animations show a small fixed tilt | Nothing on the list |
+| Card following the pointer | Leans up to 2 degrees on a computer, added to the scroll turn | Nothing on the list |
+| Moments in the call | Being cut off, Tuesday to Friday, and "Booked" each have their own movement | Nothing on the list |
+| Who is speaking | The bars and rings are blue for the caller and violet for Maya | Nothing on the list |
+| End of the call | The waveform settles over about a third of a second | Nothing on the list |
+| Background shapes | Replaced by the 3D ribbon, which moves slowly | Nothing on the list |
+| Four feature cards | Arrive gently and lift 3 pixels on hover | Nothing on the list |
+| How it works | Each step and its example arrive as you reach them | Examples that act out the step |
+| Safety checks, version 1 to 2 | The failed check clicks into place, then the ribbon goes through | Real results, in stage 4 |
+| Questions | Open and close smoothly | Nothing on the list |
+| Closing section | Arrives softly | Nothing on the list |
 
 ## The 3D ribbon on the landing page
 
@@ -60,13 +60,18 @@ The ribbon and star from the logo are one 3D object that follows the scroll: log
 
 | File in `web/src/landing/ribbon/` | What it does |
 |---|---|
-| `shapes.ts` | The shapes. Start here to change a pose |
+| `shapes.ts` | The shapes, and how one bends into the next. Start here to change a pose |
+| `turns.ts` | Which way round the ribbon bends for each change of shape |
 | `scene.ts` | Lights, materials, scroll ranges and the pointer |
+| `words.ts` | Fades the ribbon where it passes behind words, so they stay easy to read |
+| `sharpness.ts` | Lowers the sharpness on a computer that is really struggling |
 | `backdrop.ts` | The pale background and the rings that follow the pointer |
 | `voice.ts` | How the demo call and the safety example drive the ribbon |
 | `RibbonCanvas.tsx` | Loads the 3D after the words, and falls back to `poster.webp` |
 
-Each shape sits where the page has an element marked `data-ribbon`. With less motion turned on, or without WebGL, visitors see the still picture. The only added package is `three`, pinned to one version. Some rows in "Gaps on the landing page" above describe the older page.
+Each shape sits where the page has an element marked `data-ribbon`. With less motion turned on, or without WebGL, visitors see the still picture. The only added package is `three`, pinned to one version.
+
+Words that the ribbon can pass behind sit in an element marked `data-words`. If you add a section, mark its words too. The landing test "words stay easy to read" measures them with the 3D on.
 
 ## Where the code is
 
@@ -77,6 +82,7 @@ Each shape sits where the page has an element marked `data-ribbon`. With less mo
 | `web/src/landing/useDemoCall.ts` | Plays, pauses and replays the demo. Stops when off screen |
 | `web/src/landing/demoCall.ts` | The script and timing. No drawing code |
 | `web/src/landing/Landing.tsx` | Every section and its wording |
+| `web/src/landing/useReveal.ts` | Lets a section arrive once, when you first reach it |
 | `web/src/ui/Logo.tsx` | The logo intro. It uncovers the supplied artwork and does not redraw it |
 | `web/src/ui/Waveform.tsx` | The waveform. It takes any sound level, so real calls can use it later |
 | `web/src/index.css` | Colours, speeds, buttons, dialogs and the reduced motion rule |

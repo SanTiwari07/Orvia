@@ -22,10 +22,10 @@ function Slip({ booking }: { booking: Booking | null }) {
   const Icon = s?.icon ?? AudioLines;
   return (
     <div className="slip">
-      <div key={booking ? `${booking.day}${booking.state}` : 'none'} className="slip-in flex items-center gap-3">
-        <Icon size={24} aria-hidden className={cx('shrink-0', s?.tone ?? 'text-primary')} />
+      <div key={booking ? `${booking.day}${booking.state}` : 'none'} data-state={booking?.state} className="slip-in flex items-center gap-3">
+        <Icon size={24} aria-hidden className={cx('slip-icon shrink-0', s?.tone ?? 'text-primary')} />
         <div className="leading-tight">
-          <p className={cx('text-base font-semibold', booking?.state === 'cancelled' && 'line-through decoration-2')}>{booking ? `${booking.day}${booking.time ? `, ${booking.time}` : ''}` : 'Listening'}</p>
+          <p className="text-base font-semibold"><span className={cx(booking?.state === 'cancelled' && 'struck')}>{booking ? `${booking.day}${booking.time ? `, ${booking.time}` : ''}` : 'Listening'}</span></p>
           <p className="text-sm text-ink-2">{s?.note ?? 'No request yet'}</p>
         </div>
       </div>
@@ -49,15 +49,17 @@ export function HeroCard({ ref, onMoment }: { ref: Ref<DemoHandle>; onMoment: (m
     voice.loudness = () => Math.min(1, demo.level(20, 45) * 0.6 + demo.level(24, 45) * 0.6);
     return () => { voice.speaker = null; };
   }, [running, now.speaker, demo.level]);
-  // The card leans a little towards the pointer.
+  // The card leans up to two degrees towards the pointer, on top of its slow turn with the scroll.
   useEffect(() => {
     if (!matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
     const lean = (e: PointerEvent) => {
-      turn.current?.style.setProperty('--lean-x', `${(0.5 - e.clientY / innerHeight) * 5}deg`);
-      turn.current?.style.setProperty('--lean-y', `${(e.clientX / innerWidth - 0.5) * 7}deg`);
+      const x = (e.clientX / innerWidth - 0.5) * 2, y = (e.clientY / innerHeight - 0.5) * 2;
+      if (turn.current) turn.current.style.rotate = `${-y} ${x} 0 ${Math.min(1, Math.hypot(x, y)) * 2}deg`;
     };
+    const rest = () => { if (turn.current) turn.current.style.rotate = ''; };
     addEventListener('pointermove', lean, { passive: true });
-    return () => removeEventListener('pointermove', lean);
+    document.documentElement.addEventListener('pointerleave', rest);
+    return () => { removeEventListener('pointermove', lean); document.documentElement.removeEventListener('pointerleave', rest); };
   }, []);
   useImperativeHandle(ref, () => ({
     watch: () => {
@@ -77,23 +79,23 @@ export function HeroCard({ ref, onMoment }: { ref: Ref<DemoHandle>; onMoment: (m
               <span className="tabular-nums">{now.clock}</span>
             </div>
 
-            <div className={cx('rings', now.phase === 'ringing' && demo.running && 'rings-ringing')}><Symbol size={92} /></div>
+            <div data-voice={ended ? 'ended' : (running && now.speaker) || undefined} className={cx('rings', now.phase === 'ringing' && demo.running && 'rings-ringing')}><Symbol size={92} /></div>
             <p className="text-center text-xl font-bold leading-snug tracking-[-0.02em]">Maya</p>
             <p className="text-center text-ink-2">Front desk, Glow Hair Salon</p>
 
-            <Waveform read={demo.level} active={demo.running} className="mt-4 h-11" />
+            <Waveform read={demo.level} active={demo.running} caller={now.speaker === 'caller'} className="mt-4 h-11" />
 
             <div aria-hidden className="mt-3 h-[5.6rem] text-center">
               {now.phase === 'ringing' && <p className="pt-3 text-ink-2">{demo.playing ? 'Ringing' : 'Ready to play'}</p>}
               {now.phase === 'talking' && (
                 <>
-                  <p className="mb-0.5 flex h-6 items-center justify-center gap-1.5 text-sm font-semibold text-ink-2">
+                  <p key={now.line} className="caption-in mb-0.5 flex h-6 items-center justify-center gap-1.5 text-sm font-semibold text-ink-2">
                     {lines[now.line].who === 'agent' ? <><img src={brand.logo.oneColour} width="16" height="16" alt="" />Maya</> : 'Caller'}
                   </p>
                   <p className="text-balance leading-[1.4]">{now.text}</p>
                 </>
               )}
-              {ended && <p className="px-2 pt-3"><b className="font-semibold">One booking saved.</b><br />Tuesday was dropped the moment Riya changed her mind.</p>}
+              {ended && <p className="caption-in px-2 pt-3"><b className="font-semibold">One booking saved.</b><br />Tuesday was dropped the moment Riya changed her mind.</p>}
             </div>
 
             <div className="mt-3 flex items-center justify-center gap-5">

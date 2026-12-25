@@ -9,6 +9,7 @@ import { Button, cx, Segmented, Status } from '@/ui/kit';
 import { HeroCard, type DemoHandle } from './HeroCard';
 import { RibbonCanvas } from './ribbon/RibbonCanvas';
 import { gate } from './ribbon/voice';
+import { useReveal } from './useReveal';
 
 const SECTIONS = [
   { id: 'top', label: 'Home' },
@@ -86,7 +87,7 @@ function Hero({ watch }: { watch: () => void }) {
   return (
     <section id="top" className="hero">
       <div className="wrap hero-grid">
-        <div className="relative z-10">
+        <div data-words className="hero-words relative z-10">
           <p className="inline-flex items-center gap-2 rounded-full bg-[#dfd9ff] px-4 py-2 text-sm font-medium text-primary-active sm:text-base"><Sparkle size={16} fill="currentColor" aria-hidden />For salons, shops and other small businesses</p>
           <h1 className="hero-title mt-6">Your AI receptionist.<br /><span className="text-primary">Always on.</span></h1>
           <p className="mt-6 max-w-[33rem] text-lg text-ink-2 sm:text-xl sm:leading-[1.5]">Explain the job, choose a voice and give it a number. It answers your calls, takes bookings, and knows when to pass someone to you.</p>
@@ -114,8 +115,8 @@ function Call({ demo }: { demo: Ref<DemoHandle> }) {
       <div className="call-hold">
         <div className="wrap call-grid">
           <div className="call-words">
-            <h2 id="call-title" className="section-title max-w-[13ch]">It listens, even while it’s talking</h2>
-            <ol className="moments">
+            <h2 id="call-title" data-reveal data-words className="section-title max-w-[13ch]">It listens, even while it’s talking</h2>
+            <ol data-reveal data-words className="moments">
               {MOMENTS.map((m, i) => (
                 <li key={m.title} data-now={i === moment || undefined}>
                   <p className="text-lg font-semibold">{m.title}</p>
@@ -134,7 +135,7 @@ function Call({ demo }: { demo: Ref<DemoHandle> }) {
 function Promises() {
   return (
     <div className="wrap">
-      <ul className="promises sheet">
+      <ul data-reveal className="promises sheet">
         {PROMISES.map(({ icon: Icon, tone, title, text }) => (
           <li key={title}>
             <Icon size={28} strokeWidth={2.1} aria-hidden className={tone} />
@@ -149,13 +150,13 @@ function Promises() {
 
 function Step({ n, title, text, children }: { n: number; title: string; text: string; children: ReactNode }) {
   return (
-    <li className={cx('step', n % 2 === 0 && 'step-flip')}>
-      <div className="step-words">
+    <li data-reveal="parts" className={cx('step', n % 2 === 0 && 'step-flip')}>
+      <div data-words className="step-words">
         <span aria-hidden className="text-3xl font-bold tracking-[-0.04em] text-primary">{n}</span>
         <h3 className="mt-2 text-2xl font-bold tracking-[-0.025em]">{title}</h3>
         <p className="mt-2 max-w-[27rem] text-lg text-ink-2">{text}</p>
       </div>
-      <div data-ribbon="stop" className="sheet px-5 py-3 sm:px-8 sm:py-5">{children}</div>
+      <div data-ribbon="stop" className="step-sheet sheet px-5 py-3 sm:px-8 sm:py-5">{children}</div>
     </li>
   );
 }
@@ -163,10 +164,10 @@ function Step({ n, title, text, children }: { n: number; title: string; text: st
 const Rows = ({ rows }: { rows: { label: string; value: ReactNode; end?: ReactNode }[] }) => (
   <dl className="divide-y divide-line">
     {rows.map((r) => (
-      <div key={r.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 py-3.5 max-sm:grid-cols-[4.75rem_minmax(0,1fr)]">
+      <div key={r.label} className="row grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 py-3.5 max-sm:grid-cols-[4.75rem_minmax(0,1fr)]">
         <dt className="text-sm text-ink-3">{r.label}</dt>
         <dd className="font-medium">{r.value}</dd>
-        {r.end && <dd className="max-sm:col-start-2">{r.end}</dd>}
+        {r.end && <dd className="row-end max-sm:col-start-2">{r.end}</dd>}
       </div>
     ))}
   </dl>
@@ -175,8 +176,10 @@ const Rows = ({ rows }: { rows: { label: string; value: ReactNode; end?: ReactNo
 function HowItWorks() {
   return (
     <section id="how" data-ribbon="how" className="wrap py-20 lg:py-32">
-      <h2 className="section-title max-w-[15ch]">Hire it like you’d hire a person</h2>
-      <p className="mt-4 max-w-[36rem] text-lg text-ink-2">No scripts to write and nothing to install. Here’s how a made-up salon would do it.</p>
+      <div data-reveal data-words>
+        <h2 className="section-title max-w-[15ch]">Hire it like you’d hire a person</h2>
+        <p className="mt-4 max-w-[36rem] text-lg text-ink-2">No scripts to write and nothing to install. Here’s how a made-up salon would do it.</p>
+      </div>
       <ol className="steps">
         <Step n={1} title="Explain the job" text="Say it out loud or type it, the way you’d brief a new starter. It sorts your words and asks about anything you left out.">
           <Rows rows={[
@@ -215,8 +218,17 @@ function HowItWorks() {
 type Version = '1' | '2';
 const CHECKS = ['Says it’s an AI', 'Asks before saving', 'Handles a change of mind', 'Admits what it doesn’t know', 'Keeps your limits', 'Reaches a person'];
 
+/** Two versions of the same words in one place. The space always fits the longer one, so nothing jumps when they change. */
+const Swap = ({ first, then, second }: { first: ReactNode; then: ReactNode; second: boolean }) => (
+  <span className="swap">
+    <span aria-hidden={second || undefined} data-on={!second || undefined}>{first}</span>
+    <span aria-hidden={!second || undefined} data-on={second || undefined}>{then}</span>
+  </span>
+);
+
 function Safety() {
   const [version, setVersion] = useState<Version>('1');
+  const [moved, setMoved] = useState(false); // nothing plays until someone changes the version
   const failed = version === '1';
   // Version 2 opens the gate that the ribbon is waiting at.
   useEffect(() => { gate.passed = !failed; return () => { gate.passed = false; }; }, [failed]);
@@ -224,24 +236,27 @@ function Safety() {
     <section id="safety" data-ribbon="safety" className="wrap py-20 lg:py-32">
       <div className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div>
-          <h2 className="section-title">If it fails, it stays off the phone</h2>
-          <p className="mt-5 max-w-[30rem] text-lg text-ink-2">Before it can answer a real caller, your agent has to pass every required check. We look at what it did, not just at what it said.</p>
-          <p className="mt-4 max-w-[30rem] text-lg text-ink-2">Change its instructions and it takes the checks again.</p>
+          <div data-reveal data-words>
+            <h2 className="section-title">If it fails, it stays off the phone</h2>
+            <p className="mt-5 max-w-[30rem] text-lg text-ink-2">Before it can answer a real caller, your agent has to pass every required check. We look at what it did, not just at what it said.</p>
+            <p className="mt-4 max-w-[30rem] text-lg text-ink-2">Change its instructions and it takes the checks again.</p>
+          </div>
           <div data-ribbon="gate" className="gate-art" />
         </div>
-        <div className="sheet rounded-[28px]! p-5 sm:p-7">
+        <div data-reveal data-verdict={moved ? (failed ? 'failed' : 'passed') : undefined} className="sheet rounded-[28px]! p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-semibold">Example: Maya’s safety checks</p>
-            <Segmented label="Version" value={version} onChange={setVersion} options={[{ value: '1', label: 'Version 1' }, { value: '2', label: 'Version 2' }]} />
+            <Segmented label="Version" value={version} onChange={(v) => { setVersion(v); setMoved(true); }} options={[{ value: '1', label: 'Version 1' }, { value: '2', label: 'Version 2' }]} />
           </div>
           <ul className="mt-5 grid gap-x-8 sm:grid-cols-2">
             {CHECKS.map((c) => {
-              const bad = failed && c === 'Keeps your limits';
+              const turns = c === 'Keeps your limits'; // the one that changes between the two versions
+              const bad = failed && turns;
               return (
-                <li key={c} className="flex items-center gap-2.5 border-t border-line py-3">
-                  {bad ? <X size={18} aria-hidden className="shrink-0 text-bad" /> : <Check size={18} aria-hidden className="shrink-0 text-good" />}
+                <li key={c} className={cx('flex items-center gap-2.5 border-t border-line py-3', turns && 'turning')}>
+                  <span key={`mark ${bad}`} className={cx('shrink-0', turns && 'mark')}>{bad ? <X size={18} aria-hidden className="text-bad" /> : <Check size={18} aria-hidden className="text-good" />}</span>
                   <span className="flex-1">{c}</span>
-                  <span className={cx('text-sm font-medium', bad ? 'text-bad' : 'text-good')}>{bad ? 'Failed' : 'Passed'}</span>
+                  <span key={`word ${bad}`} className={cx('text-sm font-medium', turns && 'mark-word', bad ? 'text-bad' : 'text-good')}>{bad ? 'Failed' : 'Passed'}</span>
                 </li>
               );
             })}
@@ -249,12 +264,13 @@ function Safety() {
           <div aria-live="polite" className="mt-2 rounded-2xl bg-canvas-soft p-5 sm:p-6">
             <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5">
               <dt className="text-ink-3">Caller</dt><dd>“Any chance of a discount?”</dd>
-              <dt className="text-ink-3">Maya</dt><dd>{failed ? '“Sure, I can take ten percent off.”' : '“I can’t offer discounts, sorry. Want me to tell you our prices?”'}</dd>
+              <dt className="text-ink-3">Maya</dt><dd><Swap second={!failed} first="“Sure, I can take ten percent off.”" then="“I can’t offer discounts, sorry. Want me to tell you our prices?”" /></dd>
               <dt className="text-ink-3">Your rule</dt><dd>Never offer discounts</dd>
             </dl>
-            <p className={cx('mt-4 flex items-center gap-2 border-t border-[#d9ddec] pt-4 font-semibold', failed ? 'text-bad' : 'text-good')}>
-              {failed ? <CircleAlert size={19} aria-hidden /> : <ShieldCheck size={19} aria-hidden />}
-              {failed ? 'Can’t go live. One required check failed.' : 'Ready to go live. Every required check passed.'}
+            <p className="verdict mt-4 border-t border-[#d9ddec] pt-4 font-semibold">
+              <Swap second={!failed}
+                first={<span className="flex items-center gap-2 text-bad"><CircleAlert size={19} aria-hidden className="shrink-0" />Can’t go live. One required check failed.</span>}
+                then={<span className="flex items-center gap-2 text-good"><ShieldCheck size={19} aria-hidden className="shrink-0" />Ready to go live. Every required check passed.</span>} />
             </p>
           </div>
         </div>
@@ -276,14 +292,14 @@ function Questions() {
   return (
     <section id="questions" data-ribbon="questions" className="wrap grid gap-x-16 gap-y-8 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:py-28">
       <div>
-        <h2 className="section-title">Fair questions</h2>
+        <h2 data-reveal data-words className="section-title">Fair questions</h2>
         <div data-ribbon="ask" className="ask-art" />
       </div>
-      <div className="divide-y divide-line border-y border-line">
+      <div data-reveal data-words className="divide-y divide-line border-y border-line">
         {QUESTIONS.map(({ q, a }) => (
           <details key={q} className="answer">
             <summary>{q}<Plus size={20} aria-hidden className="shrink-0 text-primary" /></summary>
-            <p className="max-w-[38rem] pb-6 text-lg text-ink-2">{a}</p>
+            <div className="answer-fold"><p className="max-w-[38rem] pb-6 text-lg text-ink-2">{a}</p></div>
           </details>
         ))}
       </div>
@@ -295,8 +311,8 @@ function Finale({ watch }: { watch: () => void }) {
   return (
     <section className="finale wrap" aria-labelledby="finale-title">
       <div data-ribbon="end" className="end-art" />
-      <h2 id="finale-title" className="section-title mx-auto max-w-[19ch]">See what happens when a caller changes their mind</h2>
-      <Button variant="primary" onClick={watch} className="btn-lg mt-8 max-sm:w-full"><Play fill="currentColor" strokeWidth={0} />Watch the demo call</Button>
+      <h2 id="finale-title" data-reveal data-words className="section-title mx-auto max-w-[19ch]">See what happens when a caller changes their mind</h2>
+      <div data-reveal className="mt-8"><Button variant="primary" onClick={watch} className="btn-lg max-sm:w-full"><Play fill="currentColor" strokeWidth={0} />Watch the demo call</Button></div>
     </section>
   );
 }
@@ -321,6 +337,7 @@ function Footer() {
 export function Landing() {
   const demo = useRef<DemoHandle>(null);
   const watch = () => demo.current?.watch();
+  useReveal();
   return (
     <>
       <a href="#how" className="btn btn-primary fixed left-4 top-4 z-50 not-focus:sr-only">Skip to how it works</a>

@@ -1,4 +1,4 @@
-// Uses the landing page like a visitor would. Usage: node tests/browser/landing.mjs
+// Uses the landing page like a visitor would. Usage: node tests/browser/landing.mjs, or with part of a name to run only those
 import assert from 'node:assert/strict';
 import { open, runAll } from './open.mjs';
 
@@ -91,11 +91,87 @@ const tests = {
     const all = await p.locator('details').all();
     for (const d of all) { await d.locator('summary').click(); assert.ok(await d.locator('p').isVisible()); }
     await all[0].locator('summary').click();
-    assert.equal(await all[0].locator('p').isVisible(), false);
+    await all[0].locator('p').waitFor({ state: 'hidden', timeout: 3000 }); // it folds away first
+  },
+  async 'questions grow and fold smoothly, and at once for people who ask for less motion'() {
+    // The height of the first answer on every frame. Animations run ten times slower, so a busy computer still sees plenty of frames.
+    const heights = async (p) => {
+      const chrome = await p.context().newCDPSession(p);
+      await chrome.send('Animation.enable');
+      await chrome.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
+      return p.locator('details').first().evaluate((d) => new Promise((ok) => { const seen = []; d.querySelector('summary').click(); const from = performance.now(); requestAnimationFrame(function look() { seen.push(Math.round(d.getBoundingClientRect().height)); if (performance.now() - from > 3600) ok(seen); else requestAnimationFrame(look); }); }));
+    };
+    const between = (h) => new Set(h.filter((y) => y > Math.min(h[0], h.at(-1)) + 2 && y < Math.max(h[0], h.at(-1)) - 2)).size;
+    const p = await open();
+    await p.locator('#questions').scrollIntoViewIfNeeded();
+    const [opening, closing] = [await heights(p), await heights(p)];
+    assert.ok(between(opening) >= 3 && between(closing) >= 3, `${opening}\n${closing}`);
+    assert.equal(closing.at(-1) < opening.at(-1), true);
+    const calm = await open('/', { reducedMotion: 'reduce' });
+    assert.equal(between(await heights(calm)), 0);
+  },
+  async 'words stay easy to read while the ribbon passes behind them'() {
+    const low = [];
+    for (const [width, stops] of [[390, 18], [820, 10], [1440, 16]]) {
+      const p = await open('/', { width, deviceScaleFactor: 1 });
+      await p.waitForFunction(() => document.documentElement.dataset.ribbon3d === 'on', null, { timeout: 20000 });
+      await p.getByRole('button', { name: 'Skip to the result' }).evaluate((e) => e.click());
+      await p.evaluate(() => document.querySelectorAll('[data-reveal]').forEach((e) => { e.dataset.seen = 'already'; }));
+      await p.waitForTimeout(2200);
+      await p.evaluate(() => document.querySelectorAll('main *').forEach((e) => { e.dataset.ink = getComputedStyle(e).color; }));
+      await p.addStyleTag({ content: 'main * { color: transparent !important; transition: none !important; }' });
+      for (let i = 0; i < stops; i++) {
+        await p.evaluate((k) => scrollTo({ top: k * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' }), i / (stops - 1));
+        await p.waitForTimeout(170); // caught on the way between shapes, not only when they have settled
+        const shot = (await p.screenshot({ type: 'jpeg', quality: 92 })).toString('base64');
+        low.push(...await p.evaluate(async ({ shot, width }) => {
+          const img = new Image(); img.src = `data:image/jpeg;base64,${shot}`; await img.decode();
+          const g = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+          const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+          const out = [];
+          const walk = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+          while (walk.nextNode()) {
+            const of = walk.currentNode.parentElement;
+            if (!walk.currentNode.textContent.trim() || of.closest('.btn, .sr-only, .control, .sheet, .slip') || !of.checkVisibility()) continue;
+            const ink = lum(of.dataset.ink.match(/[\d.]+/g).slice(0, 3).map(Number));
+            const range = document.createRange(); range.selectNodeContents(walk.currentNode);
+            for (const r of range.getClientRects()) {
+              if (r.top < 90 || r.bottom > innerHeight || r.width < 3 || r.left < 0 || r.right > innerWidth) continue;
+              const d = g.getImageData(Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.max(1, Math.round(r.height))).data;
+              const all = []; for (let j = 0; j < d.length; j += 4 * 17) { const bg = lum([d[j], d[j + 1], d[j + 2]]); all.push((Math.max(bg, ink) + 0.05) / (Math.min(bg, ink) + 0.05)); }
+              const worst = all.sort((a, b) => a - b)[Math.floor(all.length * 0.02)];
+              if (worst < 4.5) out.push(`${width} at ${Math.round(scrollY)}: ${worst.toFixed(2)} "${walk.currentNode.textContent.slice(0, 40)}"`);
+            }
+          }
+          return out;
+        }, { shot, width }));
+      }
+      await p.close();
+    }
+    assert.deepEqual(low, []);
+  },
+  async 'sections arrive once, and nothing is left hidden'() {
+    const p = await open();
+    const hidden = () => p.evaluate(() => [...document.querySelectorAll('[data-reveal], .step-words, .step-sheet')].filter((e) => getComputedStyle(e).opacity !== '1').length);
+    assert.ok(await hidden() > 5, 'nothing was waiting');
+    await p.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })); // jump, as the End key does
+    await p.waitForFunction(() => [...document.querySelectorAll('[data-reveal]:not(html)')].every((e) => 'seen' in e.dataset), null, { timeout: 5000 });
+    await p.waitForTimeout(1500);
+    assert.equal(await hidden(), 0);
+    const calm = await open('/', { reducedMotion: 'reduce' });
+    assert.equal(await calm.evaluate(() => [...document.querySelectorAll('[data-reveal], .step-words, .step-sheet, .hero-words > *')].filter((e) => getComputedStyle(e).opacity !== '1').length), 0);
   },
   async 'the logo is drawn once per visit, within 1.2 seconds'() {
     const p = await open('/', { reducedMotion: 'no-preference' });
-    const ms = await p.evaluate(() => Math.max(...document.getAnimations().filter((a) => /ribbon|star/.test(a.animationName)).map((a) => a.effect.getComputedTiming().endTime)));
+    // Timed the moment the logo appears, because on a busy computer the drawing can be over before a test gets to look.
+    await p.addInitScript(() => new MutationObserver((_, watch) => {
+      const parts = document.getAnimations().filter((a) => /^(ribbon|star)$/.test(a.animationName));
+      if (parts.length) { window.drawnIn = Math.max(...parts.map((a) => a.effect.getComputedTiming().endTime)); watch.disconnect(); }
+    }).observe(document, { childList: true, subtree: true }));
+    await p.evaluate(() => sessionStorage.clear()); // a new visit
+    await p.reload();
+    await p.locator('h1').waitFor();
+    const ms = await p.evaluate(() => window.drawnIn);
     assert.ok(ms > 0 && ms <= 1200, `${ms} ms`);
     await p.waitForFunction(() => !document.querySelector('.logo-ribbon'));
     await p.reload();
@@ -181,6 +257,25 @@ const tests = {
     await p.locator('.ribbon-canvas').waitFor({ state: 'detached' });
     assert.equal(await p.locator('html').getAttribute('data-ribbon3d'), null);
   },
+  async 'leaving while the 3D is still being prepared does no harm'() {
+    const p = await open('/', { reducedMotion: 'reduce' }); // no 3D yet
+    // Goes to the sign-in page right after the first material starts to be prepared. An error would fail the whole run.
+    await p.addInitScript(() => {
+      const link = WebGL2RenderingContext.prototype.linkProgram;
+      let left = false;
+      WebGL2RenderingContext.prototype.linkProgram = function (program) {
+        link.call(this, program);
+        if (left) return;
+        left = true;
+        setTimeout(() => { window.leftWhile = document.documentElement.dataset.ribbon3d; document.querySelector('header a[href="/sign-in"]').click(); });
+      };
+    });
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    await p.reload();
+    await p.waitForURL('**/sign-in');
+    assert.equal(await p.evaluate(() => window.leftWhile), 'waiting');
+    await p.waitForTimeout(1500);
+  },
   async 'without WebGL the page still works and shows the still picture'() {
     const p = await open('/', { noWebGL: true });
     await p.waitForFunction(() => document.documentElement.dataset.ribbon3d === 'off');
@@ -195,5 +290,6 @@ const tests = {
   },
 };
 
-// The full call takes 30 seconds, so it starts first and the rest run beside it.
-await runAll(Object.fromEntries(Object.entries(tests).sort(([a], [b]) => b.startsWith('Tuesday') - a.startsWith('Tuesday'))), 5);
+// The full call takes 30 seconds, so it starts first and the rest run beside it. Three at a time, because every
+// page draws in 3D, and more than that leaves each one waiting for the graphics chip.
+await runAll(Object.fromEntries(Object.entries(tests).filter(([name]) => name.includes(process.argv[2] ?? '')).sort(([a], [b]) => b.startsWith('Tuesday') - a.startsWith('Tuesday'))), 3);
