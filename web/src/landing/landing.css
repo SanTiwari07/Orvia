@@ -32,7 +32,7 @@
 .call-grid { display: grid; gap: 2.5rem 4rem; }
 @media (min-width: 1024px) {
   .call-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-  .call-story { padding-top: 1.5rem; }
+  .call-words { padding-top: 1.5rem; }
 }
 @media (min-width: 1024px) and (min-height: 780px) {
   .call { height: 175vh; }
