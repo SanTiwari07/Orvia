@@ -12,7 +12,7 @@ Updated 25 December 2026. **This page is the tracker.** Update it at the end of 
 | **3B** | A real conversation on the free services, speed measured, free AI models compared | Done, with two gaps: **the 1.5 second target is not met**, and the model comparison stopped at our daily limit. On GitHub |
 | **3C** | Natural conversation: ten test calls, scored 1 to 5 | Calls made. **Waiting for Aayush's scores** |
 | **3D** | The eight final voices and "Talk to it yourself" | "Talk to it yourself" is built and switched off. The voices wait for Twilio in January |
-| **Landing page animations** | The 3D ribbon, and examples that act out each step | Done, and joined with the voice calls. **Waiting for Aayush to look at it** |
+| **Landing page animations** | The 3D ribbon, and examples that act out each step | Done, and joined with the voice calls. Not yet tried in the real Safari or on a real phone. **Waiting for Aayush to look at it** |
 | **4** | Hiring flow, safety checks, phone numbers, go-live block | Not started |
 | **5** | Twilio: browser and phone calls, interruptions, handover | Not started. Needs Twilio credits |
 | **6** | Owner's home, calls, "Needs you", usage, second agent | Not started |
