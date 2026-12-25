@@ -353,7 +353,7 @@ class Caller:
 
 
 def still_asking(said: str) -> bool:
-    return said.rstrip().endswith("?") and "anything else" not in said.lower()
+    return said.rstrip().endswith("?") and not re.search("anything else|और कुछ|अजून काही", said, re.I)
 
 
 def words(call: TestCall) -> list[array.array]:

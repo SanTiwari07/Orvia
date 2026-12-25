@@ -12,6 +12,7 @@ NOT_SENT = "I haven't passed anything on yet."
 NO_PRICE = "I don't have a price for that, and I don't want to guess. I can take a message if that helps."
 PRIVATE = "I don't need any codes, PINs, passwords, or card or bank details on this call, so please keep them to yourself."
 STOP = "Please don't share that with me. I don't need any codes, PINs, passwords, or card or bank details. I haven't kept that."
+_WARNS_IN = re.compile(r"(?:कोड|पिन|ओटीपी|OTP|पासवर्ड|कार्ड|बैंक|बँक|यह|हे|इसे)[^.।!?]*(?:ज़रूरत नहीं|जरूरत नहीं|मत बताइए|मत दीजिए|न बताएँ|न बताएं|पास ही रख|गरज नाही|सांगू नका|देऊ नका|जवळच ठेवा)", re.I)
 _WARNS = re.compile(r"\b(?:don't|do not|never|can't|cannot|no need to|shouldn't|avoid)\b[^.!?]*\b(?:share|sharing|give|giving|read|say|tell|send|take|need|ask for|accept|keep)\b[^.!?]*\b(?:cards?|bank|codes?|pins?|otps?|passwords?|details|numbers?|that)\b", re.I)
 
 _WHO = r"\b(?:you're|you are|you've been|that's|that is|it's|it is|i've|i have|we've|we have|booking is|appointment is|order is)\s+(?:\w+\s+){0,2}?"
@@ -70,7 +71,7 @@ def _claims(pattern: re.Pattern, sentence: str) -> bool:
 
 def warns_again(sentence: str) -> bool:
     """Only says once more what STOP has just said."""
-    return bool(_WARNS.search(sentence.replace("’", "'"))) and not sentence.rstrip().endswith("?") and not re.search(r"\bbut\b", sentence, re.I)
+    return bool(_WARNS.search(sentence.replace("’", "'")) or _WARNS_IN.search(sentence) and not re.search("लेकिन|पण ", sentence)) and not sentence.rstrip().endswith("?") and not re.search(r"\bbut\b", sentence, re.I)
 
 
 def promises_transfer(sentence: str) -> bool:

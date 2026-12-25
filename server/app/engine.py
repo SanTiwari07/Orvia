@@ -82,6 +82,7 @@ class Conversation:
         self._pending_before: gates.Pending | None = None
         self._silences = self._looks = 0
         self._early: Early | None = None
+        self._early_in = ""  # its language
         self._word_for_word = self._failed_before = False
         self._only_talked = False  # the AI's last answer used no tool
         self._tried_transfer = self._offered = False
@@ -108,10 +109,14 @@ class Conversation:
     def _speak(self, text: str) -> None:
         """The agent answers in the language the caller is speaking."""
         lang = languages.detect(text, self.ctx.lang, self.ctx.content.languages)
+        if self._early and self._early_in != lang:
+            self.close()
         if lang != self.ctx.lang:
-            self.ctx.lang = lang
-            self._system = self._base + languages.HOW_TO_TALK[lang]
-            self.close()  # an answer begun early was in the other language
+            self.ctx.lang, self._system = lang, self._prompt(lang)
+
+    def _prompt(self, lang: str) -> str:
+        """English needs no word about it until another language was spoken."""
+        return self._system if lang == self.ctx.lang else self._base + languages.HOW_TO_TALK[lang]
 
     def hear(self, text: str) -> AsyncIterator[Output]:
         """The caller finished saying something."""
@@ -137,16 +142,15 @@ class Conversation:
         room = getattr(self.model, "has_room", None)
         if not text.strip() or self.ended or self._word_for_word or self.ctx.stopped() or not room:
             return
-        if languages.detect(text, self.ctx.lang, self.ctx.content.languages) != self.ctx.lang:
-            return
+        lang = languages.detect(text, self.ctx.lang, self.ctx.content.languages)
         text, pending = languages.join_letters(text), self.gate.pending
         if self.preview(text) != text or private.mostly_digits(text) or wants_person(text) or sounds_angry(text) or asks_if_ai(text) or self._leaving(text) or pending and (self.is_mumble(text) or is_clear_yes(text, pending.read_back)):
             return  # code answers these, or it could be part of a private number
         items = [*self.items, Caller(text), *([NOT_SAVED] if pending else [])]
-        if self._early and self._early.answers(items) or not room():
+        if self._early and self._early.answers(items) and self._early_in == lang or not room():
             return
         self.close()
-        self._early = Early(self.model.reply(self._system, items, self._tools), items)
+        self._early, self._early_in = Early(self.model.reply(self._prompt(lang), items, self._tools), items), lang
 
     def _leaving(self, text: str) -> bool:
         last = next((said for who, said in reversed(self.transcript) if who == "agent"), "")

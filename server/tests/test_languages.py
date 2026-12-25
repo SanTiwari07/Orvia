@@ -195,3 +195,12 @@ def test_every_fixed_sentence_has_the_same_blanks_in_all_languages():
     for english, (hi, mr) in languages.PHRASES.items():
         blanks = {b.lower() for b in re.findall(r"{(\w+)}", english if english[0] in "{SW" or english[0].isupper() else hi)} - {"those"}
         assert blanks == {b.lower() for b in re.findall(r"{(\w+)}", hi)} == {b.lower() for b in re.findall(r"{(\w+)}", mr)}, english
+
+
+@pytest.mark.parametrize("text, again", [("इस कॉल पर मुझे किसी कोड, पिन, पासवर्ड, कार्ड या बैंक की जानकारी की ज़रूरत नहीं है, इसे अपने पास ही रखिए।", True), ("कृपया तुमचा पिन सांगू नका.", True), ("आपका अपॉइंटमेंट कब चाहिए?", False), ("कार्ड की ज़रूरत नहीं है, लेकिन कल का समय खाली है।", False)])
+def test_a_warning_is_not_said_twice(text, again):
+    assert guard.warns_again(text) is again
+
+
+def test_thanks_and_namaste_at_the_end_is_a_goodbye():
+    assert listening.is_goodbye("ठीक है, धन्यवाद. नमस्ते.") and listening.is_goodbye("धन्यवाद, नमस्कार") and not listening.is_goodbye("नमस्ते")
