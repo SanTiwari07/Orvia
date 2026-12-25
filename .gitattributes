@@ -1,5 +1,3 @@
-# Keep downloaded worksheets byte-identical to the PDF attachments.
+# Keep every file exactly as it was written, on every computer.
 * -text
-*.pdf binary
-*.zip binary
 
