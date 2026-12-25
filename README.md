@@ -22,7 +22,7 @@
 <p align="center">
   <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12+-5535E8?style=flat-square&logo=python&logoColor=white">
   <img alt="React and TypeScript" src="https://img.shields.io/badge/React-TypeScript-5535E8?style=flat-square&logo=react&logoColor=white">
-  <img alt="Speaks English, Hindi and Marathi" src="https://img.shields.io/badge/speaks-English%20·%20हिन्दी%20·%20मराठी-4d8dff?style=flat-square">
+  <img alt="Speaks English, Hindi and Marathi" src="https://img.shields.io/badge/speaks-English,%20Hindi,%20Marathi-4d8dff?style=flat-square">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-0b6b4b?style=flat-square"></a>
 </p>
 
@@ -34,7 +34,7 @@ You run a salon. Your hands are full, and the phone keeps ringing. An AI could a
 
 > *"Make it Saturday, ten o'clock… or can you do Sunday evening?"*
 
-Many phone bots would book Saturday. **Orvia drops Saturday, offers Sunday, reads the details back and waits for a yes.**
+A simple phone bot could book Saturday anyway. **Orvia drops Saturday, offers Sunday, reads the details back and waits for a yes.**
 
 <p align="center">
   <img src="docs/media/booking-call.gif" width="820" alt="A phone shows Maya reading back a haircut on Sunday 27 December at 5 in the evening. The caller says yep, and the booking changes from waiting for a yes to booked."><br>
