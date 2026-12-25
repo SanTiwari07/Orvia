@@ -1,13 +1,13 @@
 # Orvia: Stage 0 plan
 
-Approved on 24 December 2026, with the changes below. Updated on 25 December for zero spending, and again when stages 4 to 7 and the languages were built. The product rules live in [the master plan](../brand/PROJECT_MASTER_PLAN.md).
+Approved on 24 December 2026, with the changes below. Updated on 25 December for zero spending, and again when stages 4 to 7 and the languages were built. The product rules live in [the master plan](master-plan.md).
 
 ## 1. What was decided
 
 | # | Decision |
 |---|---|
 | 1 | **Speech:** Deepgram, with one temporary voice. The eight final voices wait for Twilio |
-| 2 | **AI model:** Google Gemini's free tier, only with made-up demo businesses. Claude stays as an unused option |
+| 2 | **AI model:** Google Gemini's free tier, only with made-up demo businesses. The paid tier stays as an unused option |
 | 3 | **Demo business:** a salon. The second agent is order support that never gives refunds |
 | 4 | **Call card:** the Orvia symbol, never a photo of a person |
 | 5 | **Theme:** light only |
@@ -139,7 +139,7 @@ The research folders (`team`, `strategy`, `evidence`, `source`, `output`) stay u
 |---|---|---|
 | Automated tests | A scripted stand-in that always answers the same way | Free, and repeatable |
 | Preview calls | A free Gemini model | Free, within Google's limits |
-| Claude | Kept as an unused option. It cannot answer while the paid limit is $0 | Nothing |
+| Gemini's paid tier | Kept as an unused option, for real businesses later. It cannot answer while the paid limit is $0 | Nothing |
 
 **Models tried in stage 3B.** All are free, stream their replies and support tools.
 
@@ -150,7 +150,7 @@ The research folders (`team`, `strategy`, `evidence`, `source`, `output`) stay u
 | `gemini-helium` | Refused. An error after 27 seconds |
 | `gemini-3.6-flash` | Refused. About 14 seconds to answer |
 
-The comparison stopped at our own daily limit, so it has to be finished. The numbers are in the [tracker](STATUS.md#stages-3b-3c-and-3d-real-conversations).
+The comparison stopped at our own daily limit, so it has to be finished. The numbers are in the [tracker](status.md#stages-3b-3c-and-3d-real-conversations).
 
 - **Google may use and read free-tier content.** So the server allows only demo businesses with made-up data while it is in use.
 - **Google does not publish the free limits.** They are shown only in [AI Studio](https://aistudio.google.com/rate-limit). Please put yours in `.env`, using the two lines explained in `.env.example`.
@@ -205,7 +205,7 @@ Three other installed design skills overlap with frontend-design, so I will not 
 
 | When | What |
 |---|---|
-| Now | Request the hackathon promo code. Codes are not sent out until after 4 January |
+| Now | Request the Twilio promo code. Codes are not sent out until after 4 January |
 | Done | Gemini and Deepgram keys in `.env` |
 | Now | Check in AI Studio that the Gemini key says **Free**, and copy its limits into `.env` |
 | Now | Score the ten test calls |
@@ -238,7 +238,7 @@ You put the keys into a local `.env` file yourself. Please do not paste them int
 
 **Every stage ends the same way:** all tests run, every changed screen opened at 390 and 1440 pixels and compared with the reference, contrast and keyboard use checked, and a list of anything untested. Then I stop for your approval. Nothing is committed or pushed until you say so.
 
-- **Animations:** first versions of the logo intro and hero card came in stage 1. Stage 4 builds the hiring card, safety check results and go-live screen with simple motion. Sanskar then improves all of them in one go, after the stages.
+- **Animations:** first versions of the logo intro and hero card came in stage 1. Stage 4 builds the hiring card, safety check results and go-live screen with simple motion. All of them are then improved in one go, after the stages.
 - **Moved earlier:** the owner's Settings page and the admin System page came in stage 2, so each login has a real page to open. The one start command came in stage 2 too.
 - The hero demo in stage 1 is silent with captions. Its sound waits for the final voices, in stage 5.
 - "Talk to it yourself" is built in stage 3D, but stays hidden until you switch it on.

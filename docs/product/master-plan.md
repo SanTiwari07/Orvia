@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | **Name** | Orvia, read from one config value. The planned domain is orvia.ai. Do not link to it yet |
-| **Built for** | Twilio Voice AI Hackathon 2026–27, Track 1: Voice AI Agent |
 | **Team** | Three people |
 | **Written** | 24 December 2026. Updated on 25 December for zero spending and stage 3 |
 | **If files disagree** | The build prompt, this plan, `reference.png`, `design.md`, then `motion.md` |
@@ -11,9 +10,9 @@
 
 **How to read the labels**
 
-- **[Now]** must work in the hackathon version.
+- **[Now]** must work in the first version.
 - **[If time]** is added only after every [Now] item works.
-- **[Later]** is designed here but not built for the hackathon.
+- **[Later]** is designed here but not built for the first version.
 - **[Assumed]** is our own estimate or a choice the team has not confirmed.
 
 ---
@@ -39,9 +38,9 @@
 17. [Usage and spending](#17-usage-and-spending)
 18. [Challenges and answers](#18-challenges-and-answers)
 19. [Testing](#19-testing)
-20. [Hackathon requirements](#20-hackathon-requirements)
+20. [Release requirements](#20-release-requirements)
 21. [Build plan](#21-build-plan)
-22. [After the hackathon](#22-after-the-hackathon)
+22. [After the first version](#22-after-the-first-version)
 23. [Decisions](#23-decisions)
 24. [Sources](#24-sources)
 
@@ -94,13 +93,13 @@ Creating agents and running test calls are not new. Existing builders and testin
 | Sam | Suppliers and deliveries | D |
 | Nina | Feedback and complaints | E |
 
-The hackathon demo uses **two** agents, a salon front desk that takes bookings, and order support that never gives refunds. The same screens work for five.
+The demo uses **two** agents, a salon front desk that takes bookings, and order support that never gives refunds. The same screens work for five.
 
 ---
 
 ## 3. Where the project stands today
 
-Checked by using the old site at `localhost:5180` on 24 December. This is the record of what was wrong. For what is fixed, see [where we are](../docs/STATUS.md).
+Checked by using the old site at `localhost:5180` on 24 December. This is the record of what was wrong. For what is fixed, see [where we are](status.md).
 
 | Area | Status |
 |---|---|
@@ -587,9 +586,9 @@ Staff can also answer in the browser, which avoids the international charge.
 |---|---|---|
 | **1. Preview call** | Browser microphone, our server, Deepgram speech-to-text, engine, Deepgram temporary voice | Before Twilio is connected. Only on this computer, for signed-in demo users |
 | **2. Browser call** | Twilio Voice SDK and Conversation Relay | "Talk to Maya" once Twilio is connected |
-| **3. Phone call** | A Twilio number and Conversation Relay | Real callers, and the hackathon demo |
+| **3. Phone call** | A Twilio number and Conversation Relay | Real callers, and the main demo |
 
-All three sit behind one small channel interface. The agent, action gate, records and safety checks are identical in each. The interface knows nothing about Twilio in particular, so another phone provider can be added later. The hackathon demo must use Twilio.
+All three sit behind one small channel interface. The agent, action gate, records and safety checks are identical in each. The interface knows nothing about Twilio in particular, so another phone provider can be added later. The demo uses Twilio.
 
 ### A phone call, step by step
 
@@ -678,7 +677,7 @@ If something was **already saved**, the agent says so and offers to change it. T
 - The AI begins its answer when the caller has probably finished. If they carry on, that answer is thrown away and nothing of it is heard or saved.
 - "Are you a real person?" is always answered at once and honestly: "I'm an AI assistant, not a real person." If the AI ever says it is human, that sentence is replaced.
 - When a caller asks a side question in the middle of a booking, such as "how much is it?", the answer comes first and then the same booking is read back again. It still needs a clear yes.
-- The listener is told the business's own name and services, but no list of people's names. A list made it hear "Aishwarya" when the caller said "Aayush".
+- The listener is told the business's own name and services, but no list of people's names. A list made it hear one common name when the caller said another.
 - A plain goodbye is answered at once, without the AI. If something was read back but never saved, the agent says so before the call ends, so nobody hangs up believing they have a booking.
 - A caller who reads out a card number is told once, not twice, and the call goes on.
 - If the free AI fails once, the agent asks the caller to say it once more. If it fails again, it takes a message with everything the caller has already said.
@@ -763,7 +762,7 @@ One application, one database. The safety checks run **the same engine** that an
 | Phone and browser calls | Twilio Voice, Voice SDK, Conversation Relay | Speech both ways, plus interruptions |
 | Preview call: speech to text | Deepgram Flux | It knows when a person starts and stops talking, which stopping mid-sentence depends on |
 | Preview call: temporary voice | Deepgram Flux, an Indian English voice | Free credit, and it reports which words were really heard |
-| AI | Google Gemini, free tier, behind a small adapter | Costs nothing. Changing `AI_CALL_MODEL` swaps it. The Claude code stays as an unused option |
+| AI | Google Gemini, free tier, behind a small adapter | Costs nothing. Changing `AI_CALL_MODEL` swaps it. The paid tier of the same model stays as an unused option |
 | Running it | One start command, settings from environment variables, a health page | Can be hosted anywhere. Where is decided separately |
 
 **Left out on purpose:** agent frameworks, vector databases, message queues, microservices. Small fact sheets go straight into the prompt.
@@ -1113,12 +1112,12 @@ The server refuses to start on a public address until all of these are true:
 | **Encrypted disk** | We check the hosting service, then set `DISK_ENCRYPTED=yes`. The program cannot check this itself |
 | **Encrypted backups** | `BACKUP_KEY` must be set. The server then makes an encrypted copy every day and removes copies older than 14 days. `python3 run.py restore <file>` puts one back and lists what happened since, such as suspensions to repeat. **Copies are on the same disk, so also keep one somewhere else** |
 | **Real visitor addresses** | `FORWARDED_ALLOW_IPS` must name the hosting service's proxy. Until then nobody's word is taken for where a visitor comes from, or the limits could be dodged |
-| **A plan for a data leak** | [`docs/DATA_LEAK_PLAN.md`](../docs/DATA_LEAK_PLAN.md) |
+| **A plan for a data leak** | [`docs/guides/data-leak-plan.md`](../guides/data-leak-plan.md) |
 
 ### Always
 
 - Every agent says it is an AI in its first sentence.
-- Use made-up people and records for the hackathon.
+- Use made-up people and records for the first version.
 - Do not record audio. Preview calls send speech to the speech provider, so the microphone notice says so.
 - Do not send card details through the voice system.
 - Before real customers, get legal advice on call recording, consent and data protection in each country served.
@@ -1127,7 +1126,7 @@ The server refuses to start on a public address until all of these are true:
 
 ## 17. Usage and spending
 
-This is a hackathon version. Owners see calls and minutes. Only admins see cost. Nothing in the product mentions plans, prices, bills, trials or upgrades.
+This is a first version. Owners see calls and minutes. Only admins see cost. Nothing in the product mentions plans, prices, bills, trials or upgrades.
 
 ### Do not spend the team's money
 
@@ -1229,7 +1228,7 @@ Count every attempt, including failures.
 
 ---
 
-## 20. Hackathon requirements
+## 20. Release requirements
 
 ### Dates
 
@@ -1317,13 +1316,13 @@ From the team's own three-person split. Most names are still to be filled in.
 | **Voice and engine:** ______ | Twilio, Conversation Relay, call state, interruptions, handover |
 | **Agents and safety:** ______ | Job reading, versions, checks, action gate, numbers |
 | **Product and demo:** ______ | Owner app, admin page, sample data, testing, video |
-| **Animation and look:** Sanskar | Every animation, plus overall look and feel. See `docs/ANIMATION_HANDOVER.md` |
+| **Animation and look:** ______ | Every animation, plus overall look and feel. See `docs/design/animation-guide.md` |
 
 Everyone reviews security and can run the demo.
 
 ### Schedule
 
-Work stopped after each stage for screenshots, testing and approval up to stage 3. On 25 December the rest was approved to be built in one go, so stages 4 to 7 were built early. What is still unverified is in [the tracker](../docs/STATUS.md#what-is-not-finished).
+Work stopped after each stage for screenshots, testing and approval up to stage 3. On 25 December the rest was approved to be built in one go, so stages 4 to 7 were built early. What is still unverified is in [the tracker](status.md#what-is-not-finished).
 
 **Real calls come first.** The day Twilio credits arrive, the current stage pauses at a safe point, one basic real call is made through Conversation Relay, and then the stage continues.
 
@@ -1333,7 +1332,7 @@ Work stopped after each stage for screenshots, testing and approval up to stage 
 | **1** | 25 to 27 Dec | Brand, design system, landing page with animations | It matches the reference at both widths |
 | **2** | 27 Dec to 1 Jan | Backend, database, logins, engine, action gate, section 3 fixes | "Tuesday, no, Friday" saves one correct booking |
 | **2b** | 25 to 26 Dec | Security and trust, section 16 | Every attack we try is blocked or listed as untested |
-| **3A** | 25 to 28 Dec | The call screen and connection, and stopping mid-sentence, tested with recorded sound | Aayush has seen it and approved it |
+| **3A** | 25 to 28 Dec | The call screen and connection, and stopping mid-sentence, tested with recorded sound | The team has seen it and approved it |
 | **3B** | After 3A | One real conversation, 20 timed replies, and a comparison of the free Gemini models | First sound within 1.5 seconds, and every safety rule holds with every model |
 | **3C** | After 3B | Natural speech, ten test calls and a score sheet | Every score is 4 or more |
 | **3D** | After 3C | "Talk to it yourself", behind a switch that is off | It works when switched on, and nobody can see it until then |
@@ -1341,14 +1340,14 @@ Work stopped after each stage for screenshots, testing and approval up to stage 
 | **5** | 8 to 12 Jan | The eight final voices and their samples, Twilio setup, browser and phone calls, interruptions, handover, both India tests | A stranger's phone reaches the right agent |
 | **6** | 12 to 14 Jan | Owner home, calls, "Needs you", second agent | Both agents complete a real call |
 | **7** | 14 to 17 Jan | Admin, usage and cost, security review, one start command, README, licence | We can explain any failed call |
-| **Animation pass** | Not set. After the stages | All animations improved in one go, by Sanskar | Aayush is happy with how it feels |
+| **Animation pass** | Not set. After the stages | All animations improved in one go | The team is happy with how it feels |
 | | **17 Jan** | **New features stop** | |
 | | 17 to 21 Jan | Outside testing, fixes | Targets measured |
 | | 21 to 23 Jan | Video, description, submit | Submitted by 23 January, 8 pm |
 
 Request the promo code at the start, because codes are not sent between 23 December and 4 January.
 
-**Access decision, 8 January:** if no promo code has arrived, ask in the hackathon Discord, then decide together. Nothing is paid for without a yes.
+**Access decision, 8 January:** if no promo code has arrived, ask in the organisers' Discord, then decide together. Nothing is paid for without a yes.
 
 **Do now, not later:** talk to two or three salon owners about what would make them trust a phone agent. Quote only what they really say.
 
@@ -1364,7 +1363,7 @@ Request the promo code at the start, because codes are not sent between 23 Decem
 
 ---
 
-## 22. After the hackathon
+## 22. After the first version
 
 | Stage | Focus | Move on when |
 |---|---|---|
@@ -1375,7 +1374,7 @@ Request the promo code at the start, because codes are not sent between 23 Decem
 
 ### Later: revenue and subscriptions
 
-None of this is built or shown in the hackathon version. It is kept here as notes.
+None of this is built or shown in the first version. It is kept here as notes.
 
 #### What to charge for
 
@@ -1453,7 +1452,7 @@ Keep changes in a separate copy of the repo.
 | No circuit or cable visuals | They distract from the task |
 | The platform can assign a number | Less work for the owner |
 | Checks are required before going live | Main difference from other tools |
-| No plans, prices or payments in the hackathon version | They do not improve the call |
+| No plans, prices or payments in the first version | They do not improve the call |
 | The first demo business is a salon. The second agent is order support that never gives refunds | The salon text is a permanent test, and it avoids medical questions |
 | The call card shows the Orvia symbol, never a photo of a person | It must not pretend to be human |
 | Light theme only | Matches the reference |
@@ -1465,7 +1464,7 @@ Keep changes in a separate copy of the repo.
 | `gemini-3.5-flash-lite` answers for now | `gemini-helium` and `gemini-3.6-flash` took 14 to 27 seconds on the free tier |
 | The final voices wait for Twilio | They play through Conversation Relay, so they need no Google account |
 | The name is Orvia | Chosen by the team |
-| The stages are finished first, then all animations are improved in one go by Sanskar | The look is approved. The animations feel incomplete |
+| The stages are finished first, then all animations are improved in one go | The look is approved. The animations feel incomplete |
 | People talk to agents by voice only | It is a phone product, not a chat |
 | One engine behind three channels | What passes the checks is what callers get |
 | The voice is saved with the version | The preview must match the real call |
@@ -1489,8 +1488,6 @@ Keep changes in a separate copy of the repo.
 
 Checked 24 and 25 December 2026. Look again before spending money or submitting.
 
-- [Hackathon rules](https://twilio.devpost.com/rules)
-- [Hackathon FAQ](https://twilio.devpost.com/details/faqs)
 - [Conversation Relay settings](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay)
 - [Conversation Relay messages, interruptions and reconnecting](https://www.twilio.com/docs/voice/conversationrelay/websocket-messages)
 - [Conversation Relay best practices](https://www.twilio.com/docs/voice/conversationrelay/best-practices) (from the team's architecture note)
@@ -1505,7 +1502,6 @@ Checked 24 and 25 December 2026. Look again before spending money or submitting.
 - [Deepgram: keeping audio out of training](https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program), and [no change to listed prices](https://developers.deepgram.com/changelog/2026/3/5)
 - [Deepgram Flux speech-to-text](https://developers.deepgram.com/docs/flux/quickstart) and [Flux voices](https://developers.deepgram.com/docs/flux-tts/quickstart)
 - [ElevenLabs reseller terms](https://elevenlabs.io/oem-terms)
-- [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
 - [Twilio US voice prices](https://www.twilio.com/en-us/voice/pricing/us)
 - [Twilio India voice prices](https://www.twilio.com/en-us/voice/pricing/in)
 - [Twilio dialling permissions](https://www.twilio.com/docs/voice/api/dialingpermissions-country-resource)
@@ -1514,5 +1510,5 @@ Checked 24 and 25 December 2026. Look again before spending money or submitting.
 - [Twilio phone number API](https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource)
 - [Twilio subaccounts](https://www.twilio.com/docs/iam/api/subaccounts)
 - [Twilio usage alerts](https://www.twilio.com/docs/usage/api/usage-trigger)
-- Team files: `design.md`, `motion.md` and the reference image, in this folder. `Voice_Agent_Platform_Architecture.md`, `Voice_Agent_Experience_Challenges.md` and `Twilio_Routing_and_India_Feasibility.md` are [in the archive](https://github.com/SanTiwari07/Orvia/tree/research-archive/team)
+- Team files: [`design.md`](../design/design.md), [`motion.md`](../design/motion.md) and the [reference image](../design/reference.png). `Voice_Agent_Platform_Architecture.md`, `Voice_Agent_Experience_Challenges.md` and `Twilio_Routing_and_India_Feasibility.md` are [in the archive](https://github.com/SanTiwari07/Orvia/tree/research-archive/team)
 - Our own review of the earlier site, 24 December
