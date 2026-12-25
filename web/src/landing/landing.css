@@ -112,7 +112,9 @@
 /* The card turns gently as the page moves. Browsers without scroll animations show a small fixed tilt.
    Leaning towards the pointer happens on .card-lean, around it, so the two add up. */
 .card-enter { position: relative; max-width: 100%; }
-.card-enter, .card-lean { transform-style: preserve-3d; } /* so the depth set on .stage reaches the card */
+/* So the depth set on .stage reaches the card. Half of a tilted card is behind these two, so they must let clicks through. */
+.card-enter, .card-lean { transform-style: preserve-3d; pointer-events: none; }
+.card-turn { pointer-events: auto; }
 .card-turn { position: relative; transform: rotateX(1deg) rotateY(-3deg); }
 @supports ((animation-timeline: view()) and (animation-range: entry)) {
   .call { view-timeline: --call block; }
