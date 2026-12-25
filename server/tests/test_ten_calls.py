@@ -8,7 +8,7 @@ from . import ten_calls as ten
 
 def test_there_are_ten_and_the_sheet_says_the_same():
     assert len(ten.CALLS) == 10
-    assert (ROOT / "docs" / "TEN_TEST_CALLS.md").read_text() == ten.sheet()
+    assert (ROOT / "docs" / "guides" / "ten-test-calls.md").read_text() == ten.sheet()
 
 
 def test_the_sheet_has_room_for_every_score():

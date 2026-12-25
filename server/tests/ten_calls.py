@@ -100,7 +100,7 @@ CALLS = (
 
 
 def sheet() -> str:
-    """docs/TEN_TEST_CALLS.md: what to say and what to listen for, with room for a score."""
+    """docs/guides/ten-test-calls.md: what to say and what to listen for, with room for a score."""
     out = ["# Ten test calls", "",
            "Listen to each call, or make it yourself, and give each part a score from 1 to 5. Anything below 4 gets fixed.", "",
            "- **To listen:** run `python3 run.py test-calls`. It plays the calls below with computer voices, takes about eight minutes and uses about 80 of the day's free AI requests. Then it opens a page with the sound and boxes for your scores.",
@@ -496,7 +496,7 @@ document.querySelector('button').onclick=async b=>{{const t=f.filter(e=>e.value)
 
 def main(settings: Settings, which: str = "") -> None:
     if not shutil.which("say"):
-        sys.exit("The test calls need a Mac, because its voices play the callers. You can still make the calls yourself: see docs/TEN_TEST_CALLS.md.")
+        sys.exit("The test calls need a Mac, because its voices play the callers. You can still make the calls yourself: see docs/guides/ten-test-calls.md.")
     if not (settings.gemini_api_key.get_secret_value() and settings.deepgram_api_key.get_secret_value()):
         sys.exit("This needs both free keys. Add GEMINI_API_KEY and DEEPGRAM_API_KEY to the .env file first.")
     try:
@@ -515,6 +515,6 @@ def main(settings: Settings, which: str = "") -> None:
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["sheet"]:
-        (ROOT / "docs" / "TEN_TEST_CALLS.md").write_text(sheet())
+        (ROOT / "docs" / "guides" / "ten-test-calls.md").write_text(sheet())
     else:
         main(Settings(), (sys.argv[1:] or [""])[0])

@@ -1,4 +1,5 @@
 """What must be true before strangers can reach this server, and what we need on the day something goes wrong."""
+import base64
 import os
 import re
 import sqlite3
@@ -151,8 +152,9 @@ def kept(settings, world):  # noqa: F811
 def test_a_backup_cannot_be_read_without_the_key(kept, clock):
     file = backup.make(kept, clock())
     data = file.read_bytes()
-    assert file.stat().st_mode & 0o777 == 0o600 and len(data) > 10_000
-    assert all(word not in data for word in (b"SQLite", b"Glow", b"asha@example.com", b"Riya"))
+    assert (os.name == "nt" or file.stat().st_mode & 0o777 == 0o600) and len(data) > 10_000
+    locked = base64.urlsafe_b64decode(data)  # as letters, a four-letter word turns up by chance in one backup of thirty
+    assert all(word not in locked for word in (b"SQLite", b"Glow", b"asha@example.com", b"Riya")) and b"asha@example.com" not in data
     assert [f.name for f in file.parent.iterdir()] == [file.name]  # and no readable copy is left beside it
 
 
@@ -247,6 +249,6 @@ def test_every_command_in_the_help_and_the_leak_plan_exists(settings):
     runner = (root / "run.py").read_text()
     allowed = set(re.findall(r'"([a-z-]+)"', re.search(r"COMMANDS = \((.*?)\)", runner, re.S)[1]))
     assert allowed == set(cli.commands(settings)) | {"test", "test-calls"}  # these two live with the tests
-    texts = [runner, *(p.read_text() for p in (root / "docs").glob("*.md")), (root / "README.md").read_text(), (root / ".env.example").read_text()]
+    texts = [runner, *(p.read_text("utf-8") for p in (root / "docs").rglob("*.md")), (root / "README.md").read_text("utf-8"), (root / ".env.example").read_text("utf-8")]
     assert set(re.findall(r"run\.py ([a-z][a-z-]+)", "\n".join(texts))) <= allowed | {"help"}
-    assert "sign-out-everyone" in (root / "docs" / "DATA_LEAK_PLAN.md").read_text()
+    assert "sign-out-everyone" in (root / "docs" / "guides" / "data-leak-plan.md").read_text("utf-8")
