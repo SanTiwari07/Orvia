@@ -1,12 +1,12 @@
-# Animation and look: guide for Sanskar
+# Animation and look
 
-Written 24 December 2026. Read [where we are](STATUS.md) first. It takes two minutes. Tick things off in [the GitHub issue](https://github.com/SanTiwari07/Orvia/issues/4).
+Written 24 December 2026. Read [where we are](../product/status.md) first. It takes two minutes. Tick things off in [the GitHub issue](https://github.com/SanTiwari07/Orvia/issues/4).
 
 ## The short version
 
-- **Your job:** make Orvia's animations feel finished, and polish the overall look and feel.
-- **What Aayush thinks today:** the colours and the look are good. The animations matter a lot and **feel incomplete**.
-- **When:** Aayush wants the remaining stages built first, then all the animations improved in one go. Dates are not set. New features stop on 17 January, so please agree a start date with him.
+- **The goal:** make Orvia's animations feel finished, and polish the overall look and feel.
+- **Today:** the colours and the look are good. The animations matter a lot and **feel incomplete**.
+- **When:** the remaining stages come first, then all the animations are improved in one go. New features stop on 17 January.
 - **What could start sooner:** the landing page does not depend on later stages. The hiring, safety check and go-live animations need screens from stage 4.
 
 ## See it
@@ -19,13 +19,13 @@ npm run dev
 
 Open http://localhost:5180. The shared parts are at http://localhost:5180/design. Changes show at once.
 
-To see the signed-in pages too, follow [Run it](../README.md#run-it) in the main folder.
+To see the signed-in pages too, follow [Run it](../../README.md#run-it) in the main folder.
 
 The logo intro plays once per visit. Open a new tab to see it again.
 
 ## The five signature animations
 
-These are Aayush's. Everything else should be quick and quiet.
+Everything else should be quick and quiet.
 
 | # | Animation | Today | What it should be |
 |---|---|---|---|
@@ -37,7 +37,7 @@ These are Aayush's. Everything else should be quick and quiet.
 
 ## Gaps on the landing page
 
-This compares the page with `brand/motion.md`. It is a starting list, not the limit. Aayush asked for much more improvement, so bring your own ideas too.
+This compares the page with `docs/design/motion.md`. It is a starting list, not the limit. Bring your own ideas too.
 
 | Part | Today | Still missing |
 |---|---|---|
@@ -138,14 +138,14 @@ python3 run.py test
 
 Both need Chrome installed. Together they cover the controls, links, keyboard use, 17 screen widths, layout jumps, reduced motion, accessibility and contrast. If you change something on purpose and a test complains, update the test in the same pull request and say why.
 
-Also look at it yourself at 390 and 1440 pixels, next to `brand/reference.png`.
+Also look at it yourself at 390 and 1440 pixels, next to `docs/design/reference.png`.
 
 ## Finished means
 
-- [x] Every row in "Gaps on the landing page" is done, or you and Aayush agreed to skip it
+- [x] Every row in "Gaps on the landing page" is done, or the team agreed to skip it
 - [ ] All five signature animations work with real data
 - [ ] New screens from stages 3 to 7 use the same quick, quiet motion
 - [ ] Reduced motion works everywhere
 - [ ] Tried on a real phone, and in Safari and Firefox. So far only in Playwright's Firefox and WebKit, on a computer
 - [ ] All the checks above pass
-- [ ] Aayush has seen it and is happy with it
+- [ ] The team has seen it and is happy with it

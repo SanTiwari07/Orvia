@@ -6,7 +6,7 @@
 /* Arial, stretched to Inter's measurements, so text does not move when Inter arrives. */
 @font-face { font-family: 'Inter Fallback'; src: local('Arial'); ascent-override: 90.44%; descent-override: 22.52%; line-gap-override: 0%; size-adjust: 107.12%; }
 
-/* Values come from brand/design.md, with the text colours from section 15 of the master plan. */
+/* Values come from docs/design/design.md, with the text colours from section 15 of the master plan. */
 @theme {
   --font-sans: 'Inter Variable', 'Inter Fallback', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 

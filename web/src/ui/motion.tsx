@@ -2,7 +2,7 @@ import { LazyMotion, MotionConfig, type Transition } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useSyncExternalStore, type ReactNode } from 'react';
 
-// The curves from brand/motion.md, the same ones as in index.css. Lengths are in seconds, as Motion wants them.
+// The curves from docs/design/motion.md, the same ones as in index.css. Lengths are in seconds, as Motion wants them.
 export const enter: Transition = { duration: 0.24, ease: [0.16, 1, 0.3, 1] };
 export const standard: Transition = { duration: 0.24, ease: [0.2, 0.7, 0.2, 1] };
 export const leave: Transition = { duration: 0.14, ease: [0.4, 0, 1, 1] };
