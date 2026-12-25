@@ -1501,5 +1501,5 @@ Checked 24 and 25 December 2026. Look again before spending money or submitting.
 - [Twilio phone number API](https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource)
 - [Twilio subaccounts](https://www.twilio.com/docs/iam/api/subaccounts)
 - [Twilio usage alerts](https://www.twilio.com/docs/usage/api/usage-trigger)
-- Team files: `Voice_Agent_Platform_Architecture.md`, `Voice_Agent_Experience_Challenges.md`, `Twilio_Routing_and_India_Feasibility.md`, `design.md`, `motion.md`, reference image
+- Team files: `design.md`, `motion.md` and the reference image, in this folder. `Voice_Agent_Platform_Architecture.md`, `Voice_Agent_Experience_Challenges.md` and `Twilio_Routing_and_India_Feasibility.md` are [in the archive](https://github.com/SanTiwari07/Orvia/tree/research-archive/team)
 - Our own review of the earlier site, 24 December
