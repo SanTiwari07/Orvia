@@ -286,6 +286,6 @@ Earlier research is not on this branch. It is kept under the tag [`research-arch
 ## Working together
 
 - `main` stays clean. Work on a branch and open a pull request.
-- The newest work is on `stages-4-to-7`. Start yours from it, or from `main` once it is merged.
+- All finished work is on `main`. Start yours from the latest version of it.
 - Never commit keys. They go in a local `.env` file, which Git ignores. [`.env.example`](../.env.example) explains each one.
 - Before opening a pull request, run `python3 run.py test`. It runs everything and takes a few minutes, because the call tests listen in real time.
