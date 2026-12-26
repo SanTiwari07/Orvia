@@ -34,6 +34,20 @@ twilio, conversation-relay, python, fastapi, sqlite, google-gemini, deepgram, re
 https://github.com/SanTiwari07/Orvia
 ```
 
+## Picture gallery
+
+Upload in this order. Each file is under 5 MB, and each caption is under 140 characters. `booking-call.gif` is left out because it is 6 MB.
+
+| Picture | Caption |
+| --- | --- |
+| [banner-light.png](../docs/media/banner-light.png) | Orvia: hire an AI receptionist that has to prove it. Saturday is dropped, and Sunday at 5:00 is booked. |
+| [hiring.gif](../docs/media/hiring.gif) | Explain the job in plain words. Orvia picks out the hours, prices and limits, and fills in the agent's ID card. |
+| [safety-checks.gif](../docs/media/safety-checks.gif) | Test callers try to trip the agent up. One failure keeps it off the phone. (Practice mode, with scripted answers) |
+| [go-live.gif](../docs/media/go-live.gif) | Give Maya a number and press Go live. The ID card turns over once the server confirms it. (Demo number) |
+| [call-result.gif](../docs/media/call-result.gif) | The owner sees what was really saved: one call and one booking, for Sunday at five. The dropped Saturday request never gets in. |
+| [action-gate.gif](../docs/media/action-gate.gif) | A request without a yes is stopped at the gate. Only what the caller agreed to reaches the diary. (Animation of the idea) |
+| [architecture.png](architecture.png) | How a call works: Twilio carries the conversation, the AI suggests, and only the action gate can save a booking. |
+
 ## Before sending
 
 - [ ] Add the video link. The video has to show the project working.
