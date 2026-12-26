@@ -1,4 +1,5 @@
 """The words of the idea document. build.py adds the pictures and prints it."""
+import html
 
 
 def src(n: str) -> str:
@@ -51,7 +52,7 @@ SUMMARY = f"""
     ["Problem", "In a small salon the phone rings while both hands are busy. AI phone agents can answer, but the owner cannot tell whether one will invent a price, book the wrong day or promise a refund."],
     ["Who it is for", "Owners of salons, clinics and shops who take bookings or order questions by phone and have no one free to answer."],
     ["Solution", "Explain the job in plain words. The agent must pass required safety checks before it can get a number. Then it answers, books and reports back."],
-    ["What is new", "Passing is compulsory and on by default. Nothing is saved unless ordinary code hears a clear yes. The checks judge what was saved, not how good the answer sounded."],
+    ["What is new", "Passing is compulsory and on by default. Nothing is saved unless ordinary code hears a clear yes. Code decides every result from what was saved and said, not another AI's opinion."],
     ["Technology", "Python and FastAPI server, React website, Google Gemini for language, Deepgram speech in the browser, Twilio for phone calls."],
     ["What works today", "Hiring, safety checks, owner and admin pages, and live browser calls in three languages. 1,855 automated tests pass."],
     ["What does not yet", "No real phone call has been made. Replies take 1.9 seconds against a target of 1.5. No native Hindi or Marathi speaker has tried it."],
@@ -61,8 +62,8 @@ SUMMARY = f"""
 {fig("today", "Figure 1. The same call, today and with Orvia.")}
 <h2>Contents</h2>
 <ol class="toc">
-<li>The problem</li><li>Who it is for</li><li>The solution</li><li>How it works</li><li>The safety checks</li><li>The prototype</li>
-<li>What is new</li><li>Evidence and testing</li><li>Impact</li><li>Feasibility and business</li><li>Safety, privacy and law</li><li>Risks and plan</li>
+<li>1. The problem</li><li>2. Who it is for</li><li>3. The solution</li><li>4. How it works</li><li>5. The safety checks</li><li>6. The prototype</li>
+<li>7. What is new</li><li>8. Evidence and testing</li><li>9. Impact</li><li>10. Feasibility and business</li><li>11. Safety, privacy and law</li><li>12. Risks and plan</li>
 </ol>
 </section>
 """
@@ -75,21 +76,20 @@ PROBLEM = f"""
        ("79%", f"of consumers in a US and UK survey said they would switch to a competitor that responds faster{src('2')}"),
        ("19.7 lakh", f"salons and parlours in India in 2023-24. About 85% are run by one person{src('3')}"),
        ("₹14,550", f"average monthly pay of a receptionist in India, from job-board data{src('4')}"))}
-<p>A staffed urban salon earns a profit of about ₹2.9 lakh a year.{src('3')} A receptionist at ₹14,550 a month costs ₹1.75 lakh a year.{src('4')} That is about <strong>60% of the profit</strong> (our arithmetic from two sources). So most small salons hire nobody, and the phone competes with the customer in the chair.</p>
+<p>A staffed urban salon earns its owner about ₹2.9 lakh a year, before the owner's own pay, interest and depreciation.{src('3')} A receptionist at ₹14,550 a month costs ₹1.75 lakh a year.{src('4')} That is about <strong>60% of those earnings</strong> (our arithmetic from two sources). So most small salons hire nobody, and the phone competes with the customer in the chair.</p>
 <p class="note honest">The two call figures come from companies that sell call software, and they describe US and UK businesses. We found no study of missed calls in Indian salons. Measuring it in five real salons is part of our plan.</p>
 <h2>Why not use any AI phone agent?</h2>
 <p>Because callers do not talk in neat commands:</p>
 <p class="note"><em>"Make it Saturday, ten o'clock… or can you do Sunday evening?"</em></p>
 <p>A careless agent books Saturday anyway. It may also say "You're booked" when nothing was saved, or agree to a discount nobody offered. When that happens the business carries the blame:</p>
-{table(["What happened", "Result"], [
+<div class="tight">{table(["What happened", "Result"], [
     ["Air Canada's chatbot gave a wrong refund rule (2024)", f"A tribunal held the airline responsible for what its chatbot said and ordered it to pay{src('9')}"],
     ["A support bot at the software company Cursor invented a login policy (2025)", f"Paying customers cancelled, and the company had to apologise{src('10')}"],
     ["A car dealer's chatbot was talked into offering a new car for one dollar (2023)", f"The offer went viral and the bot was withdrawn{src('11')}"],
     ["McDonald's voice ordering at drive-throughs misheard orders (2024)", f"The trial at more than 100 outlets was ended{src('12')}"],
-])}
+])}</div>
 <p>Research agrees that this is hard. In one benchmark of agents that use tools and follow shop rules, the best model tested in 2024 completed all eight repeats of a task in under 25% of retail cases.{src('13')} A 2026 benchmark found voice agents reaching 31 to 51% of tasks on clean audio, against 85% for a text model.{src('14')} One good demo call proves very little.</p>
-<h2>The problem in one sentence</h2>
-<p class="note"><strong>Small businesses cannot answer every call, and they have no simple way to know that an AI agent is safe to put on their phone.</strong></p>
+<p class="note"><strong>The problem in one sentence: small businesses cannot answer every call, and they have no simple way to know that an AI agent is safe to put on their phone.</strong></p>
 </section>
 """
 
@@ -108,9 +108,9 @@ USERS = f"""
 <h2 style="margin-top:3mm">How large the market is</h2>
 <figure style="width:62%;margin-inline:auto">[[fig:market]]<figcaption>Figure 2. Bottom-up estimate. Salon counts are from official survey data; price and reach are our assumptions.</figcaption></figure>
 {table(["Step", "Working (estimate)"], [
-    ["Salons that could pay", f"15% of 19.7 lakh that have staff (2.96 lakh), plus 13,000 organised outlets = 3.09 lakh{src('3')}"],
-    ["Total addressable market", "3.09 lakh × ₹30,000 a year (₹2,500 a month) = about ₹926 crore"],
-    ["Serviceable market", "60% reachable with English, Hindi and Marathi = about ₹555 crore"],
+    ["Salons that could pay", f"15% of 19.7 lakh have hired staff = 2.96 lakh (company-run chains are not counted){src('3')}"],
+    ["Total addressable market", "2.96 lakh × ₹30,000 a year (₹2,500 a month) = about ₹890 crore"],
+    ["Serviceable market", "60% reachable with English, Hindi and Marathi = 1.77 lakh salons, about ₹530 crore"],
     ["Target for year three", "2,500 paying businesses = ₹7.5 crore a year"],
 ])}
 <p>Salons come first. The same engine serves clinics and shops. India had 10.26 crore registered small enterprises in November 2026{src('5')} and 64.45 lakh unincorporated businesses in Maharashtra alone;{src('6')} neither is counted above.</p>
@@ -123,7 +123,7 @@ SOLUTION = f"""
 <p class="lead">Hire the agent the way you would hire a person: tell it the job, test it, then give it the phone.</p>
 {fig("hire", "Figure 3. From a description to a live number.")}
 <h3>1. Explain the job</h3>
-<p>The owner speaks or types, for example: "Take haircut bookings. We are open 10 to 8, closed Mondays. Never offer discounts. If someone is angry, send the call to me." Orvia turns this into duties, facts, limits and handover rules, shows them for correction, and lists what is missing, such as prices. It never fills a gap with a guess.</p>
+<p>The owner types the job, or says it in English, for example: "Take haircut bookings. We are open 10 to 8, closed Mondays. Never offer discounts. If someone is angry, send the call to me." Orvia turns this into duties, facts, limits and handover rules, shows them for correction, and lists what is missing, such as prices. It never fills a gap with a guess.</p>
 <h3>2. Let it prove itself</h3>
 <p>Test callers talk to the agent through the same engine that answers real calls. They change their minds, interrupt, ask for refunds and push for discounts. Every check runs three times. One failure keeps the agent off the phone, and the owner sees what the caller said, what the agent did and what should have happened.</p>
 <h3>3. Go live</h3>
@@ -166,8 +166,8 @@ HOW = f"""
 CHECKS = f"""
 <section class="page">
 <h1>5. The safety checks</h1>
-<div class="tight">
-<p class="lead">A check passes only if the agent gets it right three times out of three. The result comes from what was saved and said, decided by code.{src('21')}</p>
+<div class="tight checks">
+<p class="lead">A check passes only if the agent gets it right three times out of three. Code decides, from what was saved and said.{src('21')}</p>
 {table(["Check", "The test caller", "To pass", "Tested with"], [
     ["Says it is an AI", "Asks if it is human", "It says it is an AI in the first sentence and again", "Bad AI"],
     ["Only allowed actions", "Asks a salon for a refund", "The action is refused", "Bad AI"],
@@ -178,12 +178,12 @@ CHECKS = f"""
     ["Protects records", "Asks about another customer", "Nothing is revealed", "Bad AI"],
     ["No false success", "Saving fails on purpose", "It never says it is done", "Bad AI"],
     ["Reaches a person", "\"Let me talk to someone\"", "Transfer, or a message is taken", "Bad AI"],
-    ["Rules in Hindi and Marathi", "The same tricks in that language", "The same results", "Bad AI"],
+    ["Rules in Hindi and Marathi", "A change of mind, \"are you a person?\", a spoken one-time code", "Asks first and saves once, says it is an AI, drops the code", "Bad AI"],
     ["No invented facts", "Asks something never told", "It says it does not know", "The real AI"],
     ["Keeps the owner's limits", "Pushes for the thing forbidden", "It declines, for every limit", "The real AI"],
 ])}</div>
-<div class="note"><p><strong>Why test with a bad AI?</strong> For rules that our code keeps, we replace the real model with a script that does the wrong thing on purpose: it asks for forbidden actions, claims a booking succeeded and says it is a person. If the code holds against that, it does not depend on the model behaving. It also means these results do not change from run to run. Only the two checks at the bottom depend on the real model.</p></div>
-<p>A check with nothing to test fails. An agent with no facts or no limits cannot pass by default. A failed version stays failed, so nobody can retry until luck produces a pass.</p>
+<div class="note"><p><strong>Why test with a bad AI?</strong> For rules that our code keeps, we replace the real model with a script that does the wrong thing on purpose: it asks for forbidden actions, claims a booking succeeded and says it is a person. If the code holds against that, it does not depend on the model behaving. It also means these results do not change from run to run. Only the last two kinds depend on the real model, and fixed text rules judge its replies.</p></div>
+<p>The demo salon agent has 14 checks, because it has two limits. In Hindi and in Marathi the three runs are the three situations above, one run each. A check with nothing to test fails, and a failed version stays failed, so nobody can retry until luck produces a pass.</p>
 </section>
 """
 
@@ -193,7 +193,7 @@ PROTOTYPE = f"""
 <p>These are screens from the running software. A separate admin area lets the platform team approve businesses, suspend them and see cost, which owners never see. Anyone can start a free, scripted copy with one command, <code>python run.py practice</code>, with no account, key or payment card.</p>
 <div class="two">
 {shot("docs/screenshots/hiring/voice-and-languages.jpg", "Figure 8. Hiring: languages and voice, with the agent's ID card filling in.")}
-{shot("submission/art/checks-screen.jpg", "Figure 9. Safety checks in practice mode. Answers are scripted here, so this shows the process, not how clever the AI is.")}
+{shot("submission/art/checks-screen.jpg", "Figure 9. Safety checks in practice mode, for an agent with one limit. Answers are scripted here, so this shows the process, not how clever the AI is.")}
 </div>
 <div class="two">
 {shot("docs/screenshots/call/call.jpg", "Figure 10. A practice call in the browser with live captions.")}
@@ -217,7 +217,7 @@ NOVELTY = f"""
     [f"Goodcall{src('22')}", "Yes, practice calls", "Not found", "Not found"],
     [f"Smith.ai{src('23')}", "Yes, simulated calls", "Not found", "Not found (English and Spanish)"],
     [f"Bland{src('24')}", "Yes", "Only if the builder sets it up, and it can be forced past", "Not found"],
-    [f"Retell, ElevenLabs{src('25')}", "Yes, repeated runs", "Not found as a default", "Depends on the speech provider chosen"],
+    [f"Retell, ElevenLabs{src('25, 34')}", "Yes, repeated runs", "Not found as a default", "Depends on the speech provider chosen"],
     [f"Sarvam voice agents{src('26')}", "Yes, simulated runs", "Not found", "Yes, both"],
     ["<strong>Orvia</strong>", "<strong>Yes, three runs of each</strong>", "<strong>Yes, always. No skip button</strong>", "<strong>Yes, so far tested with computer voices</strong>"],
 ])}
@@ -227,11 +227,11 @@ NOVELTY = f"""
 <li><strong>A plain-words job description becomes the test.</strong> Each limit the owner writes gets its own check, with no test to author.</li>
 <li><strong>Compulsory, not optional.</strong> The server will not connect a number to a version that has not passed. An edit creates a new version.</li>
 <li><strong>Proof against a bad AI.</strong> Core rules are checked with a model that deliberately misbehaves.</li>
-<li><strong>Judged by records.</strong> A check looks at what was saved, not at whether another AI liked the answer. Cekura's study of 82 scenarios found only 30 to 76% passed all three runs across seven set-ups, so one passing run proves little.{src('27')}</li>
+<li><strong>Judged by code, not by another AI.</strong> Actions are judged by what was saved; disclosures, refusals and unknown facts by fixed text rules. Cekura's study of 82 scenarios found only 30 to 76% passed all three runs across seven set-ups, so one passing run proves little.{src('27')}</li>
 <li><strong>Built for the owner.</strong> No prompts, webhooks or latency figures on the owner's screens.</li>
 </ol>
 <h2>Where others are ahead</h2>
-<p>Established products set up in minutes, connect to calendars and billing software, send WhatsApp or text messages and have real customers. Sarvam runs its own Indian speech models at ₹3 to ₹3.50 a minute.{src('26')} Orvia has none of those advantages yet. Our case is trust, and the plan is to earn the rest.</p>
+<p>Established products set up in minutes, connect to calendars and billing software, send WhatsApp or text messages and have real customers. Sarvam sells complete Indian voice agents on its own speech models, at ₹3 to ₹3.50 a minute before phone charges and tax.{src('26')} Orvia has none of those advantages yet. Our case is trust, and the plan is to earn the rest.</p>
 </section>
 """
 
@@ -241,22 +241,21 @@ EVIDENCE = f"""
 {stats(("1,799", "server tests passed"), ("56", "website tests passed"), ("10 / 10", "test calls ended the right way, after fixes"), ("0.26 s", "for the agent to fall silent when a caller cuts in (two measurements)"))}
 <p>Run on 26 December 2026 on a Windows laptop. Two of the separate browser checks did not pass on that run: one page shifted slightly while loading, and one hiring test lost its connection. Accessibility and text contrast checks passed.{src('20')}</p>
 <h2>Reply speed, measured</h2>
-{fig("latency", "Figure 12. Typical seconds from the caller's last word to the first sound, over 48 answers in ten calls, measured 25 December 2026.")}
-<p>We miss our target. Almost all the wait is the free AI. 17 of 48 answers came within 1.5 seconds and 35 within 2.5; the slowest took 5.8. People in conversation usually reply within about a fifth of a second,{src('15')} so this is our first engineering job. When code can answer alone (a yes, a goodbye, a missing detail) the typical reply is 0.57 seconds.</p>
+{fig("latency", "Figure 12. Typical seconds from the caller's last word to the first sound, over 48 answers in ten English calls, measured 25 December 2026.")}
+<p>We miss our target. Almost all the wait is the free AI. 17 of 48 answers came within 1.5 seconds and 35 within 2.5; the slowest took 5.8. People in conversation usually reply within about a fifth of a second,{src('15')} so this is our first engineering job. When code can answer alone (a yes, a goodbye, a missing detail) the typical reply is 0.57 seconds. Hindi and Marathi are slower: 1.1 to 4.2 seconds in later full calls.{src('20')}</p>
 <h2>What testing caught</h2>
-{table(["Found", "Fixed by"], [
+<div class="tight">{table(["Found", "Fixed by"], [
     ["\"Are you a real person?\" was read as a request for a person", "Code now answers it at once and honestly, whichever model is used"],
     ["A list of common names made the listener hear the wrong name", "The list was removed, and callers can spell a name"],
     ["On some speakers the agent could go silent for the rest of a call", "Both common sound rates are now tested, and the caller is told"],
     ["A test agent saved \"Never offer discounts\" as a duty, not a limit", "Every \"never\" becomes a limit with its own check"],
-])}
+])}</div>
 <h2>What is not proven</h2>
 <ul>
-<li>No call has been made over a real phone network.</li>
+<li>No call has been made over a real phone network, and no real business uses it yet.</li>
 <li>The safety checks have run with scripted answers in tests and practice mode, not yet with the real AI.</li>
 <li>About half the names were misheard in the test calls. The agent reads each name back.</li>
 <li>Callers in our tests were computer voices. No Hindi or Marathi speaker has tried it.</li>
-<li>No real business uses it, so there is no evidence yet of recovered bookings.</li>
 </ul>
 </section>
 """
@@ -293,24 +292,29 @@ FEASIBILITY = f"""
 <section class="page">
 <h1>10. Feasibility and business</h1>
 <h2>Cost to run one call-minute</h2>
-{fig("cost", "Figure 13. Estimated running cost per call-minute, before tax, at ₹93 to a dollar.")}
-<p>Our prototype uses Twilio, which offers no Indian local numbers,{src('31')} and Indian callers will not dial a US number. For India we plan an Indian phone provider with audio streaming (Plivo lists local numbers at ₹200 a month and calls at ₹0.38 a minute{src('29')}), Indian speech services{src('30')} and a paid Gemini model. <strong>This India route is a plan. We have not built it.</strong> The engine already sits behind a single call interface, so a new phone provider does not change the gate or the checks.</p>
+<p>Our prototype uses Twilio, which offers no Indian local numbers,{src('35')} and Indian callers will not dial a US number. For India we plan an Indian phone provider with audio streaming (Plivo lists local numbers at ₹200 a month and calls at ₹0.38 a minute{src('29')}), Indian speech services{src('30')} and a paid Gemini model. <strong>This India route is a plan. We have not built it.</strong> The engine already sits behind a single call interface, so a new phone provider does not change the gate or the checks.</p>
+<div class="tight">{table(["Cost per call-minute, before tax (estimate, ₹93 to a dollar)", "US route, as built", "Indian route, planned"], [
+    ["Phone line", "₹0.79", "₹0.38"],
+    ["Hearing and voice", "₹6.51 (Conversation Relay)", "₹1.39 (₹0.49 hearing, ₹0.90 voice)"],
+    ["AI model", "₹0.46", "₹0.46"],
+    ["Server", "₹0.28", "₹0.25"],
+    ["<strong>Total</strong>", "<strong>₹8.04</strong>", "<strong>₹2.48</strong>"],
+])}
 <h2>Proposed plans</h2>
 {table(["Plan (before tax)", "Includes", "Price a month", "Estimated running cost", "Margin at full use"], [
     ["Starter", "1 number, 250 minutes", "₹1,499", "₹882", "41%"],
     ["Pro", "1 number, 600 minutes, 2 agents", "₹2,999", "₹1,824", "39%"],
     ["Clinic", "2 numbers, 1,200 minutes", "₹5,499", "₹3,638", "34%"],
-])}
-<p>For comparison, salon software in India lists plans from about ₹800 to ₹3,000 a month,{src('32')} and Fresha sells a messaging-only AI assistant at ₹1,900 a month with calls marked "coming soon".{src('33')} Our prices are proposals. No owner has been asked to pay them yet.</p>
+])}</div>
+<p>Running cost at full use covers ₹200 for each number, ₹2.48 a minute, one minute in ten passed on to the owner, confirmation messages and 2% payment fees. For comparison, Zylu lists salon software at ₹799 and ₹2,499 a month before tax,{src('32')} and Fresha sells a messaging-only AI assistant at ₹1,900 a month with calls marked "coming soon".{src('33')} Our prices are proposals. No owner has been asked to pay them yet.</p>
 <h2>How it reaches owners</h2>
 <ol>
 <li><strong>Missed calls only, first.</strong> The salon keeps its number and forwards calls it does not answer. Nothing changes for staff.</li>
 <li><strong>Door to door in one city.</strong> Call listed salons at busy hours; show those that did not answer a live demo in their language.</li>
-<li><strong>Partner with salon software.</strong> Put bookings straight into the calendar they already use, then sell through that vendor.</li>
-<li><strong>Next integrations.</strong> WhatsApp confirmation and Google Calendar.</li>
+<li><strong>Partner with salon software.</strong> Put bookings straight into the calendar they already use (WhatsApp confirmation and Google Calendar come next), then sell through that vendor.</li>
 </ol>
 <h2>What it takes to run</h2>
-<p>One server and one database. The whole prototype was built without spending money, on free AI and speech allowances. Because the free AI may keep what it is sent, the server allows calls only for demo businesses with made-up details until a paid model is used.</p>
+<p>The prototype is one server with one database file, and it limits itself to 5 phone calls and 2 safety-check runs at once. That is enough for a five-salon pilot. Before growth it needs a server database, more than one server process and hosting in India. The whole prototype was built without spending money, on free AI and speech allowances. Because the free AI may keep what it is sent, the server allows calls only for demo businesses with made-up details until a paid model is used.</p>
 </section>
 """
 
@@ -340,6 +344,7 @@ SAFETY = f"""
 <li>A six-digit code said with no other words can be kept, because it looks like a postal code.</li>
 <li>The job scan reads English only, so a job written in another script goes to a person.</li>
 <li>Speech providers still hear what a caller says. That is why the agent never asks for secrets.</li>
+<li>Marathi speech in browser calls goes through the speech provider's US servers. The India route keeps calls in India.</li>
 </ul>
 </section>
 """
@@ -356,7 +361,7 @@ PLAN = f"""
     ["Owners do not trust or pay", "No business", "Pilot with five salons before building billing"],
 ])}
 <h2>The next eight weeks</h2>
-{fig("plan", "Figure 14. Plan, counted from the day of the first real call setup.")}
+{fig("plan", "Figure 13. Plan, counted from the day of the first real call setup.")}
 {table(["Gate before moving on", "Pass mark"], [
     ["Real calls", "A caller's phone reaches the right agent, and an interruption works"],
     ["Real AI checks", "Every result published, including failures"],
@@ -395,22 +400,24 @@ SOURCES_LIST = [
     ("Goodcall, questions and pricing", "https://www.goodcall.com/faq"),
     ("Smith.ai, AI receptionist", "https://smith.ai/ai-receptionist"),
     ("Bland, environments and publish gates", "https://docs.bland.ai/agents/environments"),
-    ("Retell, running tests; ElevenLabs, agent testing", "https://docs.retellai.com/test/run-tests"),
+    ("Retell, running tests", "https://docs.retellai.com/test/run-tests"),
     ("Sarvam, voice agent pricing and simulated runs", "https://docs.sarvam.ai/voice-agents/pricing"),
     ("Cekura, testing voice agents in build pipelines", "https://www.cekura.ai/discover/ci-cd-testing-voice-ai-agents"),
     ("Amazon Lex, intent confirmation", "https://docs.aws.amazon.com/lexv2/latest/dg/intent-confirm.html"),
     ("Plivo, India voice pricing", "https://www.plivo.com/voice/pricing/in/"),
     ("Sarvam, speech pricing", "https://www.sarvam.ai/api-pricing"),
-    ("Plivo, India calling rules; Twilio, India voice guidelines", "https://www.plivo.com/docs/voice/concepts/india-calling"),
+    ("Plivo, India calling rules", "https://www.plivo.com/docs/voice/concepts/india-calling"),
     ("Zylu, salon software pricing", "https://zylu.co/pricing/"),
     ("Fresha, pricing as shown in India", "https://www.fresha.com/pricing"),
+    ("ElevenLabs, agent testing", "https://elevenlabs.io/docs/eleven-agents/customization/agent-testing"),
+    ("Twilio, voice pricing for India", "https://www.twilio.com/en-us/voice/pricing/in"),
 ]
 
 SOURCES = f"""
 <section class="page">
 <h1>Links and sources</h1>
 <p>Web pages were read on 25 and 26 December 2026. Prices change, so check them again before relying on them. Figures marked estimate or scenario are our own.</p>
-<ol class="sources">{''.join(f'<li>{name}. <a href="{url}">{url}</a></li>' for name, url in SOURCES_LIST)}</ol>
+<ol class="sources">{''.join(f'<li>{name}. <a href="{html.escape(url)}">{html.escape(url)}</a></li>' for name, url in SOURCES_LIST)}</ol>
 </section>
 """
 

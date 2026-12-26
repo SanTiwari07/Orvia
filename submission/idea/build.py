@@ -48,10 +48,10 @@ def box(x, y, w, h, title, note="", tone="plain", size=12.5):
     return "".join(out)
 
 
-def arrow(points, label="", dashed=False, colour="#8b84b8", at=None):
+def arrow(points, label="", dashed=False, colour="#8b84b8", at=None, both=False):
     d = "M" + " L".join(f"{x},{y}" for x, y in points)
     dash = ' stroke-dasharray="4 4"' if dashed else ""
-    out = f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="1.4"{dash} marker-end="url(#tip)"/>'
+    out = f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="1.4"{dash} marker-end="url(#tip)"{' marker-start="url(#tip)"' if both else ''}/>'
     if label:
         (x, y) = at or ((points[0][0] + points[-1][0]) / 2, (points[0][1] + points[-1][1]) / 2 - 6)
         out += f'<text x="{x}" y="{y}" text-anchor="middle" font-size="10.5" fill="{MUTED}">{html.escape(label)}</text>'
@@ -93,20 +93,19 @@ def fig_hire():
 
 
 def fig_system():
-    p = [text(4, 12, "Callers", 11, weight=700), text(176, 12, "Channels", 11, weight=700), text(372, 12, "One server", 11, weight=700), text(560, 12, "What is kept", 11, weight=700)]
-    p += [box(0, 30, 130, 46, "Phone caller"), box(0, 100, 130, 46, "Browser caller")]
-    p += [box(172, 30, 150, 46, "Twilio number", "Conversation Relay"), box(172, 100, 150, 46, "Preview call", "Deepgram speech")]
-    p.append('<rect x="362" y="20" width="160" height="300" rx="12" fill="#f7f6ff" stroke="#c9c1ff" stroke-dasharray="5 4"/>')
-    p += [box(374, 34, 136, 52, "Conversation|engine", tone="main", size=12), box(374, 108, 136, 50, "Sentence check", "before it is spoken", "soft"),
-          box(374, 180, 136, 50, "Action gate", "code decides", "main"), box(374, 252, 136, 54, "Safety checks", "use the same engine", "warn")]
-    p += [box(172, 180, 150, 50, "AI model", "Google Gemini|can only ask", "soft")]
-    p += [box(560, 180, 118, 50, "Database", "bookings, messages", "good"), box(560, 34, 118, 52, "Owner pages", "results, who needs|a call back"),
-          box(560, 108, 118, 50, "Admin pages", "faults, cost")]
-    p += [arrow([(130, 53), (170, 53)]), arrow([(130, 123), (170, 123)]), arrow([(322, 53), (372, 56)]), arrow([(322, 123), (348, 123), (348, 72), (372, 72)]),
-          arrow([(372, 80), (340, 80), (340, 196), (324, 196)]), arrow([(442, 86), (442, 106)]), arrow([(442, 158), (442, 178)]),
-          arrow([(510, 205), (558, 205)], "saves once", at=(534, 174)), arrow([(442, 252), (442, 232)], "tests", True, at=(458, 246)),
-          arrow([(619, 180), (619, 160)]), arrow([(678, 205), (692, 205), (692, 60), (680, 60)])]
-    return svg(700, 330, p, "Calls come by phone or browser into one server. The engine asks the AI, checks each sentence, and only the action gate can save.")
+    p = [text(4, 12, "Callers", 11, weight=700), text(154, 12, "Channels", 11, weight=700), text(332, 12, "One server", 11, weight=700), text(586, 12, "Kept and shown", 11, weight=700)]
+    p += [box(0, 30, 122, 46, "Phone caller"), box(0, 100, 122, 46, "Browser caller")]
+    p += [box(150, 30, 140, 46, "Twilio number", "Conversation Relay"), box(150, 100, 140, 46, "Preview call", "Deepgram speech")]
+    p.append('<rect x="324" y="20" width="222" height="242" rx="12" fill="#f7f6ff" stroke="#c9c1ff" stroke-dasharray="5 4"/>')
+    p += [box(364, 30, 140, 50, "Safety checks", "test callers", "warn"), box(364, 108, 140, 52, "Conversation|engine", tone="main", size=12),
+          box(332, 200, 100, 52, "Sentence|check", tone="soft", size=12), box(442, 200, 96, 52, "Action gate", "code decides", "main")]
+    p.append(box(150, 200, 140, 52, "AI model", "Google Gemini|can only ask", "soft"))
+    p += [box(584, 200, 106, 52, "Database", "saved once", "good"), box(584, 104, 106, 60, "Owner and|admin pages", "results, faults")]
+    p += [arrow([(122, 53), (148, 53)]), arrow([(122, 123), (148, 123)]), arrow([(290, 53), (308, 53), (308, 124), (362, 124)]), arrow([(290, 124), (362, 124)]),
+          arrow([(362, 146), (308, 146), (308, 226), (292, 226)], both=True), arrow([(434, 80), (434, 106)]),
+          arrow([(398, 160), (383, 198)]), arrow([(470, 160), (488, 198)]), arrow([(538, 226), (582, 226)]), arrow([(637, 200), (637, 166)])]
+    p += [text(378, 183, "what it says", 10.5, anchor="end"), text(492, 183, "what it does", 10.5)]
+    return svg(692, 266, p, "Calls come by phone or browser into one server. The engine asks the AI, checks each sentence, and only the action gate can save.")
 
 
 def fig_change():
@@ -128,7 +127,7 @@ def fig_change():
 
 def fig_gate():
     asks = ["Is this action on the agent’s list?", "Are the details complete and valid?", "Is this still the caller’s latest request?",
-            "Is it the right person, if records are private?", "Did the caller clearly say yes after the read-back?", "Is it still available?", "Has it already been done?"]
+            "Is it the right person, if records are private?", "Did the caller clearly say yes after the read-back?", "Is it still available?", "Is it new, and not already saved?"]
     p = [box(0, 130, 112, 58, "The AI asks|to book", tone="soft", size=12), arrow([(112, 159), (148, 159)])]
     for i, q in enumerate(asks):
         y = i * 45
@@ -161,22 +160,18 @@ def fig_latency():
                  ("Typical reply, first sound", 1.91, "#e0a526"), ("Our target", 1.5, "#b9b4d6")], " s", fmt="{:.2f}")
 
 
-def fig_cost():
-    return bars([("Built today: US Twilio route", 8.04, "#e0745c"), ("Planned: Indian phone and speech", 2.48, "#0b6b4b")], " a minute", fmt="₹{:.2f}", top=8.04, gap=34)
-
-
 def fig_market():
     p = []
     rows = [(0, 680, "#e9e6ff", INK, "19.7 lakh salons and parlours in India", "about 85% are run by one person"),
-            (90, 500, "#c9c1ff", INK, "3.09 lakh with staff, or in organised chains", "TAM about ₹926 crore a year"),
-            (180, 330, "#8f7bf2", "#fff", "1.85 lakh reachable in our languages", "SAM about ₹555 crore a year"),
+            (90, 500, "#c9c1ff", INK, "2.96 lakh salons with hired staff", "TAM about ₹890 crore a year"),
+            (180, 330, "#8f7bf2", "#fff", "1.77 lakh reachable in our languages", "SAM about ₹530 crore a year"),
             (270, 170, VIOLET, "#fff", "2,500 in year three", "₹7.5 crore a year")]
     for y, w, fill, ink, a, b in rows:
         x = (680 - w) / 2
         p.append(f'<rect x="{x}" y="{y // 1.5}" width="{w}" height="52" rx="10" fill="{fill}"/>')
         p.append(text(340, y // 1.5 + 22, a, 12.5, ink, "middle", 700))
         p.append(text(340, y // 1.5 + 40, b, 11, ink, "middle"))
-    return svg(680, 234, p, "Market: 19.7 lakh salons, 3.09 lakh with staff, 1.85 lakh reachable, 2,500 in year three.")
+    return svg(680, 234, p, "Market: 19.7 lakh salons, 2.96 lakh with staff, 1.77 lakh reachable, 2,500 in year three.")
 
 
 def fig_plan():
@@ -202,7 +197,7 @@ def fig_plan():
 
 
 FIGURES = {"today": fig_today, "hire": fig_hire, "system": fig_system, "change": fig_change, "gate": fig_gate,
-           "latency": fig_latency, "cost": fig_cost, "market": fig_market, "plan": fig_plan}
+           "latency": fig_latency, "market": fig_market, "plan": fig_plan}
 
 CSS = """
 @font-face { font-family: Inter; src: url(%(inter)s) format('woff2'); font-weight: 100 900; }
@@ -222,7 +217,7 @@ a { color: #3920b8; text-decoration: none; }
 sup { font-size: 6.6pt; color: #5535e8; line-height: 0; }
 .page { break-before: page; }
 .tight td { padding-top: 1.35mm; padding-bottom: 1.35mm; }
-.tight td:last-child { white-space: nowrap; }
+.checks td:last-child { white-space: nowrap; }
 .lead { font-size: 11.3pt; line-height: 1.55; }
 table { width: 100%%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 8.8pt; line-height: 1.4; }
 th { text-align: left; background: #eeebff; padding: 1.8mm 2.2mm; font-weight: 650; }
