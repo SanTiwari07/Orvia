@@ -22,3 +22,6 @@ Thumbs.db
 # Hidden folders hold personal editor and tool settings. Only GitHub's own is shared.
 /.*/
 !/.github/
+
+# The idea document page is made again by its build script.
+/submission/idea/idea.html
