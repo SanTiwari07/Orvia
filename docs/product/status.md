@@ -1,6 +1,6 @@
 # Orvia: where we are
 
-Updated 25 December 2026. **This page is the tracker.** Update it at the end of every stage.
+Updated 26 December 2026. **This page is the tracker.** Update it at the end of every stage.
 
 | Stage | What it builds | Status |
 |---|---|---|
@@ -246,6 +246,23 @@ Four full calls were made on the free services, with computer voices as the call
 #### The 16 problems from section 3
 
 All 16 are fixed, with tests, on the server and on screen.
+
+---
+
+## Full test run, 26 December 2026
+
+`python run.py test` on a Windows laptop.
+
+| Tests | Result |
+|---|---|
+| Server | 1,799 passed (661, 11 and 1,127 in three groups) |
+| Website | 56 passed |
+| Browser: landing page, days, trust, calls | Passed |
+| Accessibility and text contrast | No problems found |
+| Browser: app, "no sideways scrolling, and nothing jumps while loading" | **Failed.** The admin page moved by 0.038 while loading |
+| Browser: hiring at 390 pixels wide | **Failed.** The connection to the test server was reset |
+
+The two failures have not been looked into yet.
 
 ---
 
