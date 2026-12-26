@@ -4,8 +4,8 @@ The documents that present the idea. Every number in them comes from the sources
 
 | File | What it is | Use it when |
 | --- | --- | --- |
-| [Orvia-idea-document.pdf](Orvia-idea-document.pdf) | The full written idea, 16 pages | A form asks for a document |
-| [Orvia-idea-submission.pptx](Orvia-idea-submission.pptx) and [PDF](Orvia-idea-submission.pdf) | 14 slides with tables, diagrams and speaker notes | A form asks for an idea presentation |
+| [Orvia-idea-document.pdf](Orvia-idea-document.pdf) | The full written idea, 15 pages | A form asks for a document |
+| [Orvia-idea-submission.pptx](Orvia-idea-submission.pptx) and [PDF](Orvia-idea-submission.pdf) | 15 slides that explain themselves, with sources and speaker notes | A form asks for an idea presentation |
 | [Orvia-pitch-deck.pptx](Orvia-pitch-deck.pptx) and [PDF](Orvia-pitch-deck.pdf) | 11 slides with speaker notes | Presenting to people |
 
 ## Rebuild
@@ -15,7 +15,9 @@ python submission/idea/build.py          the idea document
 python submission/slides/build.py --pdf  both slide decks
 ```
 
-The builds need Python with `python-pptx`, `lxml` and `playwright`, Google Chrome, and `npm install` run once in `web/` for the font. Printing the slides to PDF needs PowerPoint on Windows. The slide backgrounds are drawn with Blender by the scripts in `art/`.
+The builds need Python with `python-pptx`, `lxml`, `pillow`, `pymupdf` and `playwright`, and Google Chrome. Printing the slides needs PowerPoint on Windows, which also puts the fonts inside the files.
+
+The words of the document are in `idea/content.py`, and those of the slides in `slides/pitch.py` and `slides/submission.py`. The fonts are in `fonts/`. The photographs are in `photos/`, and [their credits](photos/CREDITS.md) must stay next to them.
 
 ## Before sending
 
