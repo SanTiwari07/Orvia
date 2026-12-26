@@ -116,7 +116,7 @@ USERS = f"""
 HIRING = f"""
 <h1>What the owner does</h1>
 <h2>Write down the job</h2>
-<p>There are no prompts or settings to learn. The owner writes what they would tell a new employee, or says it aloud in English. This is the entire setup of our demo salon:</p>
+<p>There are no prompts to learn. The owner writes what they would tell a new employee, or says it aloud in English. This is the entire setup of our demo salon:</p>
 {job_note()}
 <p>Orvia shows the owner what it understood and what is missing. If there is no price for a beard trim it asks for one. It does not fill the gap with a guess, and neither does the agent on a call.</p>
 <h2>Let it be tested</h2>
@@ -193,12 +193,12 @@ TODAY = f"""
 EVIDENCE = f"""
 <h1>What we measured</h1>
 <h2>It is slower than we want</h2>
-<p>People in conversation leave about a fifth of a second between turns.{src(15)} We set ourselves 1.5 seconds. Over ten test calls and 48 replies, the typical reply took 1.91.{src(20)}</p>
+<p>People in conversation leave about a fifth of a second between turns.{src(15)} We set ourselves 1.5 seconds. Over ten practice conversations and 48 replies, the typical reply took 1.91.{src(20)}</p>
 {latency()}
 <p>Of the 48 replies, 17 came within our target and 35 within two and a half seconds. The slowest took 5.8. Nearly all of the wait is the free AI plan. When our own code can answer, for a yes, a goodbye or a missing detail, the typical reply is 0.57 seconds. Hindi and Marathi replies took between 1.1 and 4.2 seconds. When a caller cuts in, Maya goes quiet after 0.26 seconds, which we measured twice.</p>
 <h2>The tests, and what they found</h2>
 <p>On 26 December 2026 we ran everything on a Windows laptop. 1,799 server tests and 56 website tests passed. Two of the separate browser checks failed: one page moved slightly while loading, and one hiring test lost its connection. The checks for contrast and screen readers passed.{src(20)}</p>
-<p>We also held ten full test calls with computer voices and the real AI. All ten ended the right way, but only after repairs. Some of what went wrong:</p>
+<p>We also held ten full practice conversations with computer voices and the real AI. All ten ended the right way, but only after repairs. Some of what went wrong:</p>
 <ul>
 <li>"Are you a real person?" was taken as a request to speak to one. Our own code now answers that question.</li>
 <li>To help with Indian names we gave the speech service a list of common ones. It started hearing names from the list that nobody had said, so we removed it.</li>
@@ -206,7 +206,7 @@ EVIDENCE = f"""
 <li>An agent stored "Never offer discounts" as one of its duties. Every "never" is now stored as a limit and tested as one.</li>
 </ul>
 <h2>What we have not shown</h2>
-<p>Nobody has phoned Orvia on a real line. The test calls in section 5 have only been run with scripted answers, not with the real AI. All our callers so far were computer voices, and no native Hindi or Marathi speaker has judged how it sounds. No owner has been asked to pay.</p>
+<p>Nobody has phoned Orvia on a real line. The 14 checks in section 5 have only been run with scripted answers, not with the real AI. All our callers so far were computer voices, and no native Hindi or Marathi speaker has judged how it sounds. No owner has been asked to pay.</p>
 """
 
 OTHERS = f"""

@@ -106,6 +106,6 @@ def money() -> str:
 
 def weeks() -> str:
     """The plan, as pages of a diary."""
-    rows = [("1 – 2", "First calls on a real phone line", "with outside callers"), ("2 – 3", "Test calls with the real AI", "results published"),
+    rows = [("1 – 2", "First calls on a real phone line", "with outside callers"), ("2 – 3", "The 14 checks, real AI", "results published"),
             ("2 – 4", "Listening test", "native speakers"), ("4 – 8", "Five salons", "missed calls only"), ("8", "Decide", "go on, change it, or stop")]
     return '<figure class="register weeks"><table><thead><tr><th>Week</th><td>What</td><td>Note</td></tr></thead><tbody>' + "".join(f"<tr><th>{a}</th><td>{b}</td><td>{c}</td></tr>" for a, b, c in rows) + "</tbody></table></figure>"
