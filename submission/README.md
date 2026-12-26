@@ -1,6 +1,6 @@
 # Submission pack
 
-The documents that present the idea. Every number in them comes from the sources listed at the end of the idea document or from the project's own records in [docs/status.md](../docs/status.md).
+The documents that present the idea. Every number in them comes from the sources listed at the end of the idea document or from the project's own records in [docs/product/status.md](../docs/product/status.md).
 
 | File | What it is | Use it when |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ The builds need Python with `python-pptx`, `lxml` and `playwright`, Google Chrom
 
 ## Before sending
 
+- Push the repository first. The documents link to files in it, including the record of test results.
 - Add team names to a copy if the form asks for them. They are left out of the files here.
 - Check any page or slide limit and file size limit on the form.
 - Run `python run.py test` again and update the test counts if they changed.
