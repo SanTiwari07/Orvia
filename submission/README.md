@@ -7,6 +7,8 @@ The documents that present the idea. Every number in them comes from the sources
 | [Orvia-idea-document.pdf](Orvia-idea-document.pdf) | The full written idea, 15 pages | A form asks for a document |
 | [Orvia-idea-submission.pptx](Orvia-idea-submission.pptx) and [PDF](Orvia-idea-submission.pdf) | 15 slides that explain themselves, with sources and speaker notes | A form asks for an idea presentation |
 | [Orvia-pitch-deck.pptx](Orvia-pitch-deck.pptx) and [PDF](Orvia-pitch-deck.pdf) | 11 slides with speaker notes | Presenting to people |
+| [project-page.md](project-page.md) and [project-story.md](project-story.md) | The name, pitch, story, tags and picture captions | Filling in an online project page |
+| [architecture.png](architecture.png) | How a call moves through Twilio and Orvia | A form asks for a diagram |
 
 ## Rebuild
 
