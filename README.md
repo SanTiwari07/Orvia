@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://orvia-calls.vercel.app/"><img alt="Website: orvia-calls.vercel.app" src="https://img.shields.io/badge/website-orvia--calls.vercel.app-5535E8?style=for-the-badge&logo=vercel&logoColor=white"></a>
+  <a href="https://orvia-calls.duckdns.org/"><img alt="Website: orvia-calls.duckdns.org" src="https://img.shields.io/badge/website-orvia--calls.duckdns.org-5535E8?style=for-the-badge"></a>
 </p>
 
 <p align="center">
