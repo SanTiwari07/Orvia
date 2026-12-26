@@ -20,6 +20,10 @@
 </p>
 
 <p align="center">
+  <a href="https://orvia-calls.vercel.app/"><img alt="Website: orvia-calls.vercel.app" src="https://img.shields.io/badge/website-orvia--calls.vercel.app-5535E8?style=for-the-badge&logo=vercel&logoColor=white"></a>
+</p>
+
+<p align="center">
   <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12+-5535E8?style=flat-square&logo=python&logoColor=white">
   <img alt="React and TypeScript" src="https://img.shields.io/badge/React-TypeScript-5535E8?style=flat-square&logo=react&logoColor=white">
   <img alt="Speaks English, Hindi and Marathi" src="https://img.shields.io/badge/speaks-English,%20Hindi,%20Marathi-4d8dff?style=flat-square">
