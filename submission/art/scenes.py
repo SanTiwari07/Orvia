@@ -212,7 +212,7 @@ def hero():
     for i in range(46):
         col = random.choice([VIOLET, VIOLET, BLUE, LAV, LAV])
         ph, off = random.uniform(0, 6.3), random.uniform(-1, 1)
-        strand(wave(-8.5, 3.9, lambda t, o=off: o * 2.2 * (1 - smooth(0.25, 1.0, t)) - 2.35 * (1 - smooth(0.2, 0.9, t)) + o * 0.14,
+        strand(wave(-8.5, 2.5, lambda t, o=off: o * 2.2 * (1 - smooth(0.25, 1.0, t)) - 2.35 * (1 - smooth(0.2, 0.9, t)) + o * 0.14,
                     random.uniform(0.12, 0.5), random.uniform(0.9, 2.2), ph, random.uniform(-0.6, 0.6),
                     envelope=lambda t: 1 - 0.93 * smooth(0.45, 1.0, t)), col, random.uniform(0.006, 0.02), random.uniform(0.7, 1.6))
     for r, a in ((2.6, 0.5), (3.2, 0.28), (3.85, 0.14)):
@@ -284,10 +284,10 @@ def gate():
 
 
 def checks():
-    """Thirteen gates in a row. An agent goes through all of them or none."""
+    """Fourteen gates in a row, one for each check of the demo salon agent. It goes through all of them or none."""
     random.seed(9)
-    for i in range(13):
-        x = -6.0 + i * 1.0
+    for i in range(14):
+        x = -6.5 + i * 1.0
         ring((x, 0, -1.55), 0.82, 0.03, TEAL, 1.15, turn=math.radians(66))
         dot((x, 0, -2.75), 0.07, TEAL, 1.5)
     for i in range(14):
