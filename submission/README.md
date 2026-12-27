@@ -4,7 +4,7 @@ The documents that present the idea. Every number in them comes from the sources
 
 | File | What it is | Use it when |
 | --- | --- | --- |
-| [Orvia-idea-document.pdf](Orvia-idea-document.pdf) | The full written idea, 15 pages | A form asks for a document |
+| [Orvia-idea-document.docx](Orvia-idea-document.docx) and [PDF](Orvia-idea-document.pdf) | The full written idea for every kind of service business, 12 pages | A form asks for a document |
 | [Orvia-idea-submission.pptx](Orvia-idea-submission.pptx) and [PDF](Orvia-idea-submission.pdf) | 15 slides that explain themselves, with sources and speaker notes | A form asks for an idea presentation |
 | [Orvia-pitch-deck.pptx](Orvia-pitch-deck.pptx) and [PDF](Orvia-pitch-deck.pdf) | 11 slides with speaker notes | Presenting to people |
 | [project-page.md](project-page.md) and [project-story.md](project-story.md) | The name, pitch, story, tags and picture captions | Filling in an online project page |
@@ -13,13 +13,13 @@ The documents that present the idea. Every number in them comes from the sources
 ## Rebuild
 
 ```
-python submission/idea/build.py          the idea document
+python submission/idea/build.py          the idea document, as Word and PDF
 python submission/slides/build.py --pdf  both slide decks
 ```
 
-The builds need Python with `python-pptx`, `lxml`, `pillow`, `pymupdf` and `playwright`, and Google Chrome. Printing the slides needs PowerPoint on Windows, which also puts the fonts inside the files.
+The builds need Python with `python-docx`, `python-pptx`, `lxml`, `pillow`, `pymupdf` and `playwright`, and Google Chrome. The document needs Word on Windows and printing the slides needs PowerPoint. They also put the fonts inside the files.
 
-The words of the document are in `idea/content.py`, and those of the slides in `slides/pitch.py` and `slides/submission.py`. The fonts are in `fonts/`. The photographs are in `photos/`, and [their credits](photos/CREDITS.md) must stay next to them.
+The words of the document are in `idea/content.py`, its drawings in `idea/figures.py`, and the words of the slides in `slides/pitch.py` and `slides/submission.py`. The calls and check counts in the document come from `idea/trades.py`, which plays ten made-up businesses through the server code. Run it with the server's Python packages after changing the engine. The fonts are in `fonts/`. The photographs are in `photos/`, and [their credits](photos/CREDITS.md) must stay next to them.
 
 ## Before sending
 
