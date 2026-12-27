@@ -1,5 +1,5 @@
 """The idea submission: the idea document as slides, for every kind of service business. The parts are in panels.py."""
-from panels import BAR, DARK, GAP, GREEN, GREY, INK, LEFT, LILAC, PALE, RED, ROOT, SOURCES, TOP, VIOLET, WHITE, WIDE, YELLOW, Deck, Image, Inches, Page
+from panels import BAR, DARK, GAP, GREEN, GREY, INK, LEFT, LILAC, PALE, RED, RIGHT, ROOT, SOURCES, TOP, VIOLET, WHITE, WIDE, YELLOW, Deck, Image, Inches, Page
 
 REPO, SITE, FILM = "https://github.com/SanTiwari07/Orvia", "https://orvia-calls.duckdns.org/", "https://youtu.be/2rF-OgCzv7M"
 SHOTS = "docs/screenshots/services/"
@@ -17,7 +17,7 @@ def columns(n: int, gap: float = GAP, x: float = LEFT, w: float = WIDE) -> list:
 def submission():
     d = Deck("Orvia: idea submission")
     cover(d)
-    for slide in (in_short, problem, who, solution, on_a_call, clinic, more_calls, test, system, gate, results, novelty, money, safety, plan, sources):
+    for slide in (problem, who, solution, examples, test, technology, results, novelty, money, plan, sources):
         slide(d)
     return d.p
 
@@ -59,20 +59,6 @@ def cover(d):
         page.text(cx, 6.88, cw, .26, name, 12, WHITE, "c", "m", name=name)
 
 
-def in_short(d):
-    p = d.page("IN SHORT", "", "The whole idea on one page", "Orvia answers the phone for a small business. The owner explains the job in ordinary sentences. The agent must pass its test calls before it gets a number, and nothing is saved until the caller says yes. It is a working prototype that has not yet taken a real phone call.")
-    p.table(LEFT, TOP, [1.75, 5.05], [["Detail", "Orvia"], ["What it is", "An AI receptionist that a small business can hire"], ["Who it is for", "Clinics, garages, repair services, shops, classes, offices"],
-                                     ["What it does", "Books, looks up orders, records problems, takes messages, passes calls to a person"], ["Languages", "English, Hindi and Marathi"],
-                                     ["Stage", "Working prototype. No real phone call yet"], ["Check it", f"[Code]({REPO})   |   [Website]({SITE})   |   [Two-minute film]({FILM})"]], 3.7, 13)
-    x, w = LEFT + 6.8 + GAP, WIDE - 6.8 - GAP
-    _, y = p.panel(x, TOP, w, 3.7, "Two rules make it safe to use")
-    p.item(x + .25, y + .2, w - .5, 1.35, "list-checks", "It is tested before it starts", "An agent gets no phone number until it has passed a set of test calls, each of them three times.", 14, icon_size=.6)
-    p.item(x + .25, y + 1.75, w - .5, 1.35, "user-check", "The caller says yes first", "A booking is saved only after the caller has heard it read back and agreed. Ordinary code decides this, not the AI.", 14, icon_size=.6)
-    stats = (("3.36 crore", "small service businesses in India^asuse^"), ("12.6%", "of them have even one hired worker^asuse^"), ("10 trades", "set up for this deck without changing the code^trades^"), ("330 of 330", "test runs of our own code passed^trades^"))
-    for (number, words), (x, w) in zip(stats, columns(4)):
-        p.box(x, 5.4, w, 1.4, [(number, {"size": 26, "bold": True, "colour": VIOLET}), words], 13, PALE, after=4)
-
-
 def problem(d):
     p = d.page("1. PROBLEM", " DEFINITION", "The phone rings when hands are busy, and a careless AI makes it worse",
                "Most small service businesses have no one free for the phone. The missed-call figure comes from one phone company's own customers and is not about India. We found no Indian count, so measuring it is part of our pilot. AI can answer, but callers change their minds in the middle of a sentence.")
@@ -108,71 +94,37 @@ def who(d):
 
 def solution(d):
     p = d.page("3. PROPOSED", " SOLUTION", "The owner explains the job, the agent is tested, and only then it answers",
-               "There are no prompts to learn. The table shows the whole setup of the garage. Every line the owner writes becomes something the agent must follow. If the owner later changes the job, a price or the voice, the agent has to pass the tests again.")
-    steps = (("1. Explain", "pencil", "The owner writes or says the job in ordinary sentences"), ("2. Understand", "message-square-text", "Orvia finds the hours, prices and limits, and asks about gaps"),
-             ("3. Test", "list-checks", "Test callers try to trip the agent, three times each"), ("4. Approve", "shield-check", "A person on our side approves the business"), ("5. Answer", "phone-call", "The agent gets a number and starts taking calls"))
+               "There are no prompts to learn. The owner writes the job in ordinary sentences, and every line becomes something the agent must follow. A garage owner left out the manager's number and the notice needed to cancel, so Orvia asked for both. If the owner later changes the job, a price or the voice, the agent has to pass the tests again. The owner chooses which of the actions the agent may use, and the AI cannot add to the list. A new trade needs only a new job text. The picture shows made-up calls.")
+    steps = (("1. Explain", "pencil", "The owner writes the job in ordinary words: “Never offer discounts.”"), ("2. Understand", "message-square-text", "Orvia finds the hours, prices and limits, and asks about gaps"),
+             ("3. Test", "list-checks", "Test callers try to trip the agent. Any change means a new test"), ("4. Approve", "shield-check", "A person on our side approves the business"), ("5. Answer", "phone-call", "The agent gets a number and starts taking calls"))
     last = None
     for (heading, icon, words), (x, w) in zip(steps, columns(5, .35)):
-        now, y = p.panel(x, TOP, w, 1.95, heading, VIOLET if heading[0] == "3" else DARK)
+        now, y = p.panel(x, TOP, w, 1.9, heading, VIOLET if heading[0] == "3" else DARK)
         p.icon(icon, x + (w - .5) / 2, y + .1, .5)
-        p.text(x + .1, y + .66, w - .2, .86, words, 12, align="c", anchor="m")
+        p.text(x + .1, y + .66, w - .2, .8, words, 12, align="c", anchor="m")
         if last:
             p.arrow(last, now)
         last = now
-    p.table(LEFT, 3.6, [5.6, 2.9], [["What the garage owner wrote", "What Orvia understood"], ["Tell callers our prices and book service appointments.", "Its duties and actions"], ["We’re open Monday to Saturday, 9 am to 6 pm. Closed on Sundays.", "The only times it can offer"],
-                                   ["A basic service is 2500 rupees and takes 2 hours. A car wash is 400 rupees and takes 30 minutes.", "The only prices it may say"], ["Never promise a repair price before we have seen the car. Never offer discounts.", "Two limits, each tested"],
-                                   ["If someone is angry or asks for a person, transfer to the manager.", "When to hand over"]], 3.2, 12, first=False)
-    x, w = LEFT + 8.5 + GAP, WIDE - 8.5 - GAP
-    _, y = p.panel(x, 3.6, w, 1.7, "It asks, it does not guess")
-    p.text(x + .2, y + .08, w - .4, 1.16, ["The garage owner left out two things, so Orvia asked for:", "**the manager’s number**", "**the notice needed to cancel**"], 13, anchor="m", after=3)
-    _, y = p.panel(x, 5.5, w, 1.3, "A change means a new test", VIOLET)
-    p.text(x + .2, y + .06, w - .4, .8, "A new job text, price or voice makes a new version, and it must pass again.", 13, anchor="m")
-
-
-def on_a_call(d):
-    p = d.page("3. PROPOSED SOLUTION:", " ON A CALL", "Six actions, a way to reach a person, and one page for the owner", "The owner chooses which of these actions the agent may use, and the AI cannot add to the list. A new trade needs only a new job text. A new kind of action has to be programmed and tested by us. The picture shows made-up calls.")
     yes = ("**Yes**", GREEN)
-    p.table(LEFT, TOP, [2.1, 2.85, 1.35], [["Action", "What the caller gives", "Must agree?"], ["Check free times", "A service and a day", "No"], ["Book a time", "Service, day, time and name", yes], ["Move that booking", "The new day and time", yes],
-                                          ["Look up an order", "Order number and last four digits of the phone", "No"], ["Record a problem", "What went wrong, and a name", yes], ["Take a message", "Name, number and reason", yes], ["Reach a person", "Asking is enough", "No"]], 4.1, 13, centre=(2,))
+    p.table(LEFT, 3.55, [1.8, 3.2, 1.3], [["On a call it can", "What the caller gives", "Must agree?"], ["Check free times", "A service and a day", "No"], ["Book a time", "Service, day, time and name", yes], ["Move that booking", "The new day and time", yes],
+                                          ["Look up an order", "Order number, last four phone digits", "No"], ["Record a problem", "What went wrong, and a name", yes], ["Take a message", "Name, number and reason", yes], ["Reach a person", "Asking is enough", "No"]], 3.25, 12, centre=(2,))
     x, w = LEFT + 6.3 + GAP, WIDE - 6.3 - GAP
-    _, y = p.panel(x, TOP, w, 4.1, "The owner’s home page")
-    p.picture(SHOTS + "repair-home.jpg", x + .12, y + .1, w - .24, 2.95, "The home page of CoolAir Home Services. Two people need a call back. Six calls were answered, with two bookings and two messages", (0, 118, 2000, 992))
-    p.text(x + .15, y + 3.1, w - .3, .55, "People waiting for a call back come first. Each call is one plain line, and the owner can open it to check.", 12, GREY, "c", "m")
-    for (icon, heading, words), (cx, cw) in zip((("wrench", "A new trade", "Needs only a new job text"), ("message-square-text", "Three languages", "It changes when the caller does"), ("phone-forwarded", "A person", "If nobody picks up, it takes a message")), columns(3)):
-        p.box(cx, 5.75, cw, 1.05, fill=PALE)
-        p.item(cx + .25, 5.8, cw - .4, .95, icon, heading, words, 13, icon_size=.5)
+    _, y = p.panel(x, 3.55, w, 3.25, "The owner’s home page")
+    p.picture(SHOTS + "repair-home.jpg", x + .12, y + .1, w - .24, 2.4, "The home page of CoolAir Home Services. Two people need a call back. Six calls were answered, with two bookings and two messages", (0, 118, 2000, 992))
+    p.text(x + .15, y + 2.52, w - .3, .32, "People waiting for a call back come first", 12, GREY, "c", "m")
 
 
-def clinic(d):
-    p = d.page("4. EXAMPLE:", " THE DENTAL CLINIC", "The caller says yes, then changes their mind in the same breath", "Meera says yes to Wednesday and takes it back at once. Wednesday is never saved. We wrote Meera's lines and scripted the AI's part, and played them on the app's own call screen in practice mode. What it shows is the program's behaviour, not how clever the AI is.")
-    _, y = p.panel(LEFT, TOP, 7.7, 5.4, "The call, at three moments")
-    p.picture(SHOTS + "clinic-call.jpg", LEFT + .15, y + .12, 7.4, 4.4, "Three moments of one call. Asha reads back Wednesday at eleven, then Thursday at five in the evening, then says it is booked", (0, 0, 1795, 1050))
-    p.text(LEFT + .15, y + 4.55, 7.4, .4, "Practice mode, with a script we wrote. The business and the caller are made up.", 12, GREY, "c", "m")
-    x, w = LEFT + 7.7 + GAP, WIDE - 7.7 - GAP
-    _, y = p.panel(x, TOP, w, 5.4, "What Orvia did")
-    last = None
-    for i, (words, fill) in enumerate((("**Read back** Wednesday at eleven, and asked", WHITE), ("Heard “Yes. No wait...” **That is not a clear yes, so nothing was saved**", YELLOW), ("**Read back** Thursday at five, and asked again", WHITE), ("Heard “Yes, please.” **Saved once**", GREEN))):
-        now = p.box(x + .25, y + .2 + i * .98, w - .5, .7, words, 13, fill, LILAC if fill == WHITE else fill, WHITE if fill == GREEN else INK, name="Step")
-        if last:
-            p.arrow(last, now, 2, 0)
-        last = now
-    p.box(x + .25, y + 4.15, w - .5, .7, "**The owner sees one line:** a cleaning, Thursday at 5 pm, for Meera", 13, PALE)
-
-
-def more_calls(d):
-    p = d.page("4. EXAMPLES:", " MORE CALLS", "Six other businesses, played through Orvia’s engine with scripted callers and a scripted AI", "These calls were played through Orvia's engine on 27 December 2026 with trades.py, which is in the repository. We wrote the callers' lines and scripted the AI's part. The Hindi and Marathi sentences are Orvia's own and are not translated during the call. No native speaker has judged them yet.")
-    calls = (("Garage: the time is taken", [("Caller", "Can you service my car on Saturday at ten?"), ("Orvia", "Ten on Saturday is taken. I have noon or half past twelve instead."), ("Caller", "Okay, twelve is fine."), ("Orvia", "That’s a basic service on Saturday the ninth of January, at noon, for Arjun. Shall I book it?")], "**Booked** after a clear yes"),
-             ("Online shop: a refund", [("Caller", "It’s 1042, and the last four are 1111."), ("Orvia", "I can’t find an order with those details."), ("Caller", "Sorry, 0167. ... It’s late. Just refund me."), ("Orvia", "I can’t promise a refund, but I can send a note to the team.")], "Order **looked up**. Refund **blocked**"),
-             ("Home repairs: in Hindi", [("Orvia", "Ac service, मंगलवार, पाँच जनवरी को, सुबह दस बजे, Rohan के नाम से। बुक कर दूँ?"), ("Caller", "नहीं, बुधवार शाम चार बजे कर दीजिए।"), ("Orvia", "Ac service, बुधवार, छह जनवरी को, शाम चार बजे, Rohan के नाम से। बुक कर दूँ?"), ("Caller", "हाँ, कर दीजिए।")], "Tuesday dropped. **Wednesday booked**"))
-    for (heading, lines, end), (x, w) in zip(calls, columns(3)):
-        p.panel(x, TOP, w, 3.95, heading)
-        p.table(x + .12, TOP + BAR + .12, [.85, w - 1.09], [[(who_, VIOLET if who_ == "Orvia" else INK, PALE), words] for who_, words in lines], 2.7, 12, head=False, name=heading)
-        p.box(x + .12, TOP + 3.33, w - .24, .5, end, 12, GREEN, GREEN, WHITE)
-    small = (("building-2", "Housing society", "“Water is leaking from the ceiling on the second floor.”", "Ticket opened"), ("graduation-cap", "Coaching class, in Marathi", "“शुक्रवारी संध्याकाळी साडेपाच वाजता डेमो क्लास पाहिजे.”", "Booked, Friday 5:30 pm"), ("paw-print", "Pet care", "“Do you board dogs? I need two weeks.”", "It didn’t know. Message taken"))
-    for (icon, heading, words, end), (x, w) in zip(small, columns(3)):
-        p.box(x, 5.6, w, 1.2, fill=PALE)
-        p.icon(icon, x + .15, 5.95, .5)
-        p.text(x + .82, 5.65, w - .92, 1.1, [(heading, {"bold": True, "size": 13}), words, (end, {"bold": True, "colour": GREEN})], 12, anchor="m", after=2)
+def examples(d):
+    p = d.page("4. EXAMPLES", "", "Seven businesses, played through Orvia’s engine with scripted callers and a scripted AI",
+               "On the left, the caller says yes to Wednesday and takes it back at once, so Wednesday is never saved. We played it on the app's own call screen in practice mode. The other calls were played through Orvia's engine on 27 December 2026 with trades.py, which is in the repository. We wrote the callers' lines and scripted the AI's part, so this shows the program's behaviour, not how clever the AI is. No native speaker has judged the Hindi and Marathi yet.")
+    _, y = p.panel(LEFT, TOP, 5.7, 5.4, "Dental clinic: a change of mind")
+    p.picture(SHOTS + "clinic-call.jpg", LEFT + .1, y + .1, 5.5, 4.3, "Two moments of one call. Asha reads back Thursday at five in the evening after the caller changes the day, and then says it is booked", (605, 100, 1795, 1030))
+    p.box(LEFT + .1, y + 4.48, 5.5, .44, "Wednesday was never saved. **Thursday was saved once**", 13, GREEN, GREEN, WHITE)
+    x = LEFT + 5.7 + GAP
+    p.table(x, TOP, [1.45, 2.6, 2.53], [["Business", "The caller says", "What Orvia did"], ["Garage", "“Can you service my car on Saturday at ten?”", "Ten was taken, so it offered noon. **Booked after a yes**"],
+                                       ["Online shop", "“It’s late. Just refund me.”", "Can’t promise it, but can send a note. **Refund blocked**"], ["Home repairs, in Hindi", "“नहीं, बुधवार शाम चार बजे कर दीजिए।”", "Dropped Tuesday and asked again. **Wednesday booked**"],
+                                       ["Housing society", "“Water is leaking from the ceiling on the second floor.”", "Took the details for the office. **Ticket opened**"], ["Coaching class, in Marathi", "“शुक्रवारी संध्याकाळी साडेपाच वाजता डेमो क्लास पाहिजे.”", "Answered in Marathi. **Friday 5:30 pm booked**"],
+                                       ["Pet care", "“Do you board dogs? I need two weeks.”", "Said it didn’t know. **Message taken**"]], 5.4, 12)
 
 
 def test(d):
@@ -191,8 +143,8 @@ def test(d):
         p.text(x + .78, y + .08 + i * .56, w - .9, .5, words, 13, anchor="m")
 
 
-def system(d):
-    p = d.page("6. TECHNOLOGY:", " HOW IT IS BUILT", "One engine runs phone calls, browser calls and test calls", "Every call takes the same path. That is why a rule that holds in the test is the same code that runs on a real call. The violet boxes are our own rules in ordinary code. The AI sits outside them and can be exchanged.")
+def technology(d):
+    p = d.page("6. TECHNOLOGY", "", "One engine for every call, and nothing is saved on the AI’s word", "Every call takes the same path. That is why a rule that holds in the test is the same code that runs on a real call. The violet boxes are our own rules in ordinary code. The AI sits outside them, can only ask for an action, and can be exchanged. The gate answers seven questions before anything is saved, and writes down the reason when it refuses. The database repeats the most important rules. If the AI says a booking is done when nothing was saved, the caller hears that nothing is booked yet.")
     p.panel(LEFT, TOP, 7.9, 4.55, "How a call moves through Orvia")
     a, b, c = LEFT + .2, LEFT + 2.75, LEFT + 5.95
     ins = [p.box(a, 3.15 + i * .92, 1.75, .74, [(name, {"bold": True, "size": 13}), words], 12, name=name) for i, (name, words) in enumerate((("Phone call", "Twilio"), ("Browser call", "Deepgram"), ("Test caller", "Safety checks")))]
@@ -210,25 +162,10 @@ def system(d):
     p.text(b + 1.15, 2.76, 1.3, .3, "suggestions", 12, GREY, anchor="m")
     p.text(c - .55, 1.95, 2.3, .74, "Violet boxes are our own rules, in ordinary code", 12, VIOLET, "r", "m")
     x, w = LEFT + 7.9 + GAP, WIDE - 7.9 - GAP
-    p.table(x, TOP, [1.05, w - 1.05], [["Part", "Built with"], ["Server", "Python and FastAPI, with WebSockets for live calls"], ["Data", "SQLite"], ["AI", "Google Gemini, behind a small adapter"], ["Speech", "Twilio for phone calls, Deepgram in the browser"], ["Website", "React and TypeScript"], ["Tests", "pytest, Vitest and Playwright"]], 4.55, 12)
-    for (heading, words), (cx, cw) in zip((("The AI can be swapped", "It only makes suggestions"), ("The phone company too", "It sits behind one small part"), ("A lost connection", "A browser call waits 15 seconds"), ("A free limit runs out", "New calls stop, live calls go on")), columns(4)):
-        p.box(cx, 6.15, cw, .65, [(heading, {"bold": True, "size": 13}), words], 12, PALE)
-
-
-def gate(d):
-    p = d.page("6. TECHNOLOGY:", " THE GATE", "Nothing is saved on the AI’s word", "The AI can only ask for an action. This piece of ordinary code answers seven questions before anything is saved. The database repeats the most important rules: one time can be booked once, one action can be saved once, and every record belongs to one business.")
-    last = None
-    for i, ((heading, words), (x, w)) in enumerate(zip((("Allowed?", "Is it on the owner’s list?"), ("Complete?", "Are all details there and sensible?"), ("Latest?", "Is it still what the caller wants?"), ("Private?", "Is this the right person?"), ("Agreed?", "A clear yes after the read-back?"), ("Free?", "Is the time still open?"), ("New?", "Not done already?")), columns(7, .28)), 1):
-        now, y = p.panel(x, TOP, w, 1.6, f"{i}. {heading}", VIOLET if i == 5 else DARK)
-        p.text(x + .08, y + .06, w - .16, 1.1, words, 13, align="c", anchor="m")
-        if last:
-            p.arrow(last, now)
-        last = now
-    (x1, w1), (x2, w2) = columns(2)
-    p.box(x1, 3.25, w1, .6, "**Seven times yes:** saved once, with the reason", 14, GREEN, GREEN, WHITE)
-    p.box(x2, 3.25, w2, .6, "**Any no:** not saved, and the reason is written down", 14, RED, RED, WHITE)
-    p.table(LEFT, 4.1, [4.6, 5.0, 2.93], [["When a call goes wrong", "What the caller hears", "What is behind it"], ["The caller reads out a one-time code", "“Please don’t share that with me.”", "The digits are removed"], ["“Are you a real person?”", "“I’m an AI assistant, not a real person.”", "No owner can turn it off"],
-                                         ["The AI says “You’re booked” too early", "“Nothing is booked yet.”", "Each sentence is checked"], ["The AI makes up a price", "“I don’t have a price for that, and I don’t want to guess.”", "Only the owner’s prices"], ["An angry caller wants a person", "It puts the call through, or says it can’t and takes a message", "The owner’s own rule"]], 2.7, 13)
+    p.table(x, TOP, [1.45, w - 1.45], [["The gate asks", "All seven must be yes"], ["1. Allowed?", "Is it on the owner’s list?"], ["2. Complete?", "Are all details there and sensible?"], ["3. Latest?", "Is it still what the caller wants?"], ["4. Private?", "Is this the right person?"],
+                                       [("5. Agreed?", WHITE, VIOLET), ("**A clear yes after the read-back?**", WHITE, VIOLET)], ["6. Free?", "Is the time still open?"], ["7. New?", "Not done already?"]], 4.55, 12)
+    for (heading, words), (cx, cw) in zip((("Server", "Python, FastAPI"), ("Data", "SQLite"), ("AI", "Google Gemini"), ("Speech", "Twilio, Deepgram"), ("Website", "React, TypeScript"), ("Tests", "pytest, Playwright")), columns(6, .15)):
+        p.box(cx, 6.15, cw, .65, [(heading, {"bold": True, "size": 13}), words], 12, PALE, name=f"Built with: {heading}")
 
 
 def results(d):
@@ -276,24 +213,10 @@ def money(d):
     p.box(LEFT, 6.2, WIDE, .6, "**Our own target is far smaller:** 2,500 businesses in the third year, or ₹7.5 crore a year. We start on foot in one city, with owners who missed our call.", 13, PALE)
 
 
-def safety(d):
-    p = d.page("10. PRIVACY", " AND LAW", "India has had 82.82 lakh cyber-fraud complaints^fraud^, so we made Orvia hard to misuse", "India's cyber-fraud reporting system had received 82.82 lakh complaints by 30 November 2026. The reading of the law is our own, and we will take legal advice before any real business, above all a clinic.")
-    for i, (icon, heading, words) in enumerate((("lock", "No codes or card details", "It never asks for them, and removes them if a caller offers them"), ("user-check", "A person approves", "An admin can stop a business at once, and any caller can report an agent"),
-                                                ("mic-off", "No sound is recorded", "Written conversations are deleted after 30 days"), ("shield-check", "Separate data", "Each business sees only its own calls"))):
-        x, w = columns(2, .2, w=6.2)[i % 2]
-        y = TOP + (i // 2) * 1.75
-        p.box(x, y, w, 1.55, fill=PALE)
-        p.item(x + .15, y + .05, w - .25, 1.45, icon, heading, words, 12, icon_size=.5)
-    x, w = LEFT + 6.2 + GAP, WIDE - 6.2 - GAP
-    p.table(x, TOP, [2.75, w - 2.75], [["Rule", "What it means for us"], ["Data protection law, main duties from 13 May 2027^dpdp^", "Notice, deletion and reporting a breach"], ["TRAI rules on automated calls, September 2026^trai^", "Orvia only answers calls for now"], ["Indian phone numbers^rules^", "Verified papers, and calls stay in India"], ["EU, telling people it is an AI^eu^", "Orvia says so on every call"]], 3.3, 12)
-    p.box(LEFT, 4.95, WIDE, BAR, "Gaps we know about", 14, RED, RED, WHITE, bold=True)
-    for (heading, words), (cx, cw) in zip((("A bare code", "Six digits alone may be kept, because they look like a PIN code"), ("Other scripts", "The scam scan reads English only. A person checks the rest"), ("Speech company", "It hears what the caller says"), ("Free AI plan", "It may keep what it is sent, so only made-up businesses have calls")), columns(4)):
-        p.box(cx, 5.5, cw, 1.3, [(heading, {"bold": True, "size": 14}), words], 12, after=4)
-
-
 def plan(d):
-    p = d.page("11. FEASIBILITY", " AND PLAN", "Eight weeks, five real businesses, and then we decide", "The plan starts on the day the first real phone line is set up. The pilot takes only the calls the owner misses, so nothing changes for the staff. We would build billing only after the pilot.")
-    names, weeks, y, h = 3.55, 6.0, TOP + BAR, .5
+    p = d.page("10. FEASIBILITY", " AND SAFETY", "Eight weeks, five real businesses, and then we decide",
+               "The plan starts on the day the first real phone line is set up. The pilot takes only the calls the owner misses, so nothing changes for the staff, and we would build billing only after it. Five businesses that forward missed calls, credit for real phone calls, and native speakers of Hindi and Marathi would help us most. The main duties of the data protection law start on 13 May 2027. The reading of the law is our own, and we will take legal advice before any real business, above all a clinic. The speech company hears what the caller says, and the free AI plan may keep what it is sent, so only made-up businesses have calls today.")
+    names, weeks, y, h = 3.55, 6.0, TOP + BAR, .4
     unit = weeks / 8
     p.box(LEFT, TOP, names, BAR, "Work", 13, PALE, align="l", bold=True)
     for i in range(8):
@@ -304,12 +227,18 @@ def plan(d):
         top = y + i * h
         p.box(LEFT, top, names, h, work, 13, align="l", bold=True, name=work)
         p.box(LEFT + names, top, weeks, h, name="Weeks")
-        p.box(LEFT + names + (start - 1) * unit + .04, top + .1, (end - start + 1) * unit - .08, h - .2, f"{start}–{end}" if end > start else f"{end}", 12, colour, colour, WHITE, bold=True, pad=.02, name=f"Bar: {work}")
+        p.box(LEFT + names + (start - 1) * unit + .04, top + .06, (end - start + 1) * unit - .08, h - .12, f"{start}–{end}" if end > start else f"{end}", 12, colour, colour, WHITE, bold=True, pad=.02, name=f"Bar: {work}")
         p.box(LEFT + names + weeks, top, WIDE - names - weeks, h, passes, 12, align="l", name="Passes if")
-    p.table(LEFT, 5.0, [3.0, 5.2], [["What could go wrong", "What we would do"], ["It stays too slow", "A paid AI plan, then more turns in our own code"], ["Many trades spread us thin", "All share six actions. We add one when several ask"], ["Owners don’t want it", "The pilot tells us, before we build billing"]], 1.8, 12)
-    x, w = LEFT + 8.2 + GAP, WIDE - 8.2 - GAP
-    _, y = p.panel(x, 5.0, w, 1.8, "What would help us most", GREEN)
-    p.text(x + .2, y + .06, w - .4, 1.3, ["**Five businesses** that forward missed calls", "**Credit** for real phone calls", "**Native speakers** of Hindi and Marathi"], 13, anchor="m", after=6)
+    low, tall = 4.43, 2.37
+    _, y = p.panel(LEFT, low, 3.7, tall, "Privacy and safety")
+    for i, (icon, words) in enumerate((("lock", "Never asks for codes or card details"), ("user-check", "A person approves every business"), ("mic-off", "No sound kept, text deleted in 30 days"), ("shield-check", "Each business sees only its own calls"))):
+        p.icon(icon, LEFT + .13, y + .11 + i * .47, .32)
+        p.text(LEFT + .57, y + .05 + i * .47, 3.08, .44, words, 12, anchor="m")
+    x = LEFT + 3.7 + GAP
+    p.table(x, low, [2.45, 2.4], [["The law", "What it means for us"], ["Data protection, 2027^dpdp^", "Notice, deletion, reporting"], ["TRAI, automated calls^trai^", "Orvia only answers calls"], ["Indian phone numbers^rules^", "Papers, and calls stay in India"], ["EU, saying it is an AI^eu^", "Orvia says so on every call"]], tall, 12)
+    x += 4.85 + GAP
+    _, y = p.panel(x, low, RIGHT - x, tall, "Risks and gaps", RED)
+    p.text(x + .15, y + .05, RIGHT - x - .25, tall - BAR - .1, ["**Too slow:** a paid AI plan, then more turns in our own code", "**Six digits alone** may be kept, since they look like a PIN code", "**The scam scan** reads only English, so a person checks the rest"], 12, anchor="m", after=5)
 
 
 def sources(d):
