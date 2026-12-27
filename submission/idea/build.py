@@ -17,7 +17,8 @@ import pymupdf
 from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.style import WD_STYLE_TYPE
-from docx.enum.text import WD_TAB_ALIGNMENT
+from docx.enum.table import WD_ALIGN_VERTICAL
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
@@ -29,7 +30,7 @@ import figures
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "submission" / "Orvia-idea-document.docx"
-INK, GREY, VIOLET, LINE = "101426", "555C78", "5535E8", "D5D3E2"
+INK, GREY, VIOLET, LINE, PALE = "101426", "4A5069", "5535E8", "8E88B3", "EFECFD"
 MARKUP = re.compile(r"(\*\*.+?\*\*|\*[^*]+?\*|\[[^\]]+\]\([^)]+\)|`[^`]+`|\^[a-z,]+\^)")
 
 
@@ -73,8 +74,8 @@ class Doc:
 
     def styles(self):
         self.style("Normal", 10.5, after=5.5)
-        self.style("Heading 1", 20, face="Mukta SemiBold", before=17, after=4, line=0.8, keep=True)
-        self.style("Heading 2", 12.5, face="Mukta SemiBold", before=9, after=2.5, line=0.82, keep=True)
+        self.style("Heading 1", 20, bold=True, before=17, after=6, line=0.8, keep=True)
+        self.style("Heading 2", 12.5, bold=True, before=9, after=3, line=0.82, keep=True)
         self.style("Title", 33, "FFFFFF", "Mukta SemiBold", line=0.74, after=12)
         self.style("Cover", 14, "FFFFFF", line=0.84)
         self.style("Table", 9.5, line=0.84)
@@ -84,18 +85,23 @@ class Doc:
         self.style("Footer", 8.8, GREY)
         self.style("toc 1", 10.5, line=0.8, base="Normal")
         self.style("List Bullet", 10.5, after=2.5)
-        self.style("List Number", 10.5, after=0.5)
+        for name in ("Normal", "List Bullet"):  # straight edges on both sides
+            self.d.styles[name].paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        for name in ("Title", "Cover", "Table", "Note", "Quote", "Source", "Footer", "toc 1"):
+            self.d.styles[name].paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
         title = self.d.styles["Title"].element.pPr  # the line Word draws under a title
         for border in title.findall(qn("w:pBdr")):
             title.remove(border)
-        for name in ("List Bullet", "List Number"):
-            self.d.styles[name].paragraph_format.left_indent, self.d.styles[name].paragraph_format.first_line_indent = Mm(5), Mm(-5)
+        bullets = self.d.styles["List Bullet"].paragraph_format
+        bullets.left_indent, bullets.first_line_indent = Mm(5), Mm(-5)
         numbering = self.d.part.numbering_part.element  # section numbers
         numbering.insert(0, parse_xml(f'<w:abstractNum {nsdecls("w")} w:abstractNumId="90"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:pStyle w:val="Heading1"/>'
                                       f'<w:lvlText w:val="%1"/><w:lvlJc w:val="left"/><w:pPr><w:tabs><w:tab w:val="num" w:pos="680"/></w:tabs><w:ind w:left="680" w:hanging="680"/></w:pPr><w:rPr><w:color w:val="{VIOLET}"/></w:rPr></w:lvl></w:abstractNum>'))
         numbering.append(parse_xml(f'<w:num {nsdecls("w")} w:numId="90"><w:abstractNumId w:val="90"/></w:num>'))
         heading = self.d.styles["Heading 1"].element.get_or_add_pPr()
         heading.get_or_add_numPr().get_or_add_numId().val = 90
+        heading.insert_element_before(parse_xml(f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="10" w:space="2" w:color="{VIOLET}"/></w:pBdr>'),
+                                      "w:shd", "w:tabs", "w:suppressAutoHyphens", "w:spacing", "w:ind", "w:contextualSpacing", "w:jc", "w:outlineLvl")
 
     def footer(self, section):
         line = section.footer.paragraphs[0]
@@ -192,9 +198,14 @@ class Doc:
         self.d.paragraphs[-1].paragraph_format.space_after = Pt(7)
 
     def numbers(self, items):
-        for item in items:
-            self.para(item, "List Number")
-        self.d.paragraphs[-1].paragraph_format.space_after = Pt(7)
+        table = self.grid([10, 156], len(items))
+        for i, (row, item) in enumerate(zip(table.rows, items), 1):
+            number, words = row.cells
+            self.cell(number, str(i), VIOLET, True, fill=PALE).alignment = WD_ALIGN_PARAGRAPH.CENTER
+            self.cell(words, item)
+            for cell in row.cells:
+                cell.paragraphs[0].paragraph_format.keep_with_next = i < len(items)
+        self.gap()
 
     def h1(self, text, numbered=True):
         p = self.d.add_heading(text, 1)
@@ -217,7 +228,16 @@ class Doc:
         table = self.d.add_table(rows=rows, cols=len(widths))
         table.autofit = False
         props = table._tbl.tblPr
-        props.append(parse_xml(f'<w:tblCellMar {nsdecls("w")}><w:top w:w="45" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="45" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar>'))
+        edge = f'w:val="single" w:sz="4" w:space="0" w:color="{LINE}"'
+        for part in (f'<w:tblInd {nsdecls("w")} w:w="100" w:type="dxa"/>',  # Word starts a table one cell margin to the left
+                     f'<w:tblBorders {nsdecls("w")}><w:top {edge}/><w:left {edge}/><w:bottom {edge}/><w:right {edge}/><w:insideH {edge}/><w:insideV {edge}/></w:tblBorders>',
+                     f'<w:tblLayout {nsdecls("w")} w:type="fixed"/>',
+                     f'<w:tblCellMar {nsdecls("w")}><w:top w:w="35" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="35" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar>'):
+            new = parse_xml(part)
+            for old in props.findall(new.tag):
+                props.remove(old)
+            props.append(new)
+        props.append(props.find(qn("w:tblLook")))  # Word wants this one last
         for col, width in zip(table.columns, widths):
             col.width = Mm(width)
             for cell in col.cells:
@@ -226,16 +246,13 @@ class Doc:
             row._tr.get_or_add_trPr().append(el("w:cantSplit"))
         return table
 
-    def cell(self, cell, text, color=None, bold=False, line=None, top=None):
+    def cell(self, cell, text, color=None, bold=False, fill=None):
         p = cell.paragraphs[0]
         p.style = "Table"
         self.words(p, text, bold, color)
-        edges = OxmlElement("w:tcBorders")
-        if top:
-            edges.append(el("w:top", val="single", sz=8, space=0, color=top))
-        if line:
-            edges.append(el("w:bottom", val="single", sz=4, space=0, color=line))
-        cell._tc.get_or_add_tcPr().append(edges)
+        if fill:
+            cell._tc.get_or_add_tcPr().append(el("w:shd", val="clear", color="auto", fill=fill))
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         return p
 
     def gap(self, points=7):
@@ -245,15 +262,20 @@ class Doc:
 
     def table(self, head, rows, widths):
         table = self.grid(widths, len(rows) + bool(head))
+        figures = [all(re.fullmatch(r"[*]*[₹\d.,]+( s|%)?[*]*", row[i]) for row in rows) for i in range(len(widths))]
         if head:
-            for cell, text in zip(table.rows[0].cells, head):
-                self.cell(cell, text, VIOLET, True, line=INK).paragraph_format.keep_with_next = True
+            for i, (cell, text) in enumerate(zip(table.rows[0].cells, head)):
+                p = self.cell(cell, text, INK, True, PALE)
+                p.paragraph_format.keep_with_next = True
+                if figures[i]:
+                    p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             table.rows[0]._tr.get_or_add_trPr().append(el("w:tblHeader"))
-        body = table.rows[bool(head):]
-        for i, (row, texts) in enumerate(zip(body, rows)):
-            for cell, text in zip(row.cells, texts):
-                p = self.cell(cell, text, line=LINE, top=LINE if not head and i == 0 else None)
+        for i, (row, texts) in enumerate(zip(table.rows[bool(head):], rows)):
+            for j, (cell, text) in enumerate(zip(row.cells, texts)):
+                p = self.cell(cell, text, fill=PALE if not head and j == 0 else None)
                 p.paragraph_format.keep_with_next = i < len(rows) - 1 and (len(rows) < 9 or i in (0, len(rows) - 2))
+                if figures[j]:
+                    p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         self.gap()
 
     def talk(self, agent, caller, lines):
@@ -261,8 +283,8 @@ class Doc:
         table = self.grid([18, 102, 46], len(lines))
         for i, (row, (who, words, note)) in enumerate(zip(table.rows, lines)):
             ours = who == "a"
-            for cell, text, color, bold in zip(row.cells, (agent if ours else caller, words, note), (VIOLET if ours else GREY, None, GREY), (True, False, False)):
-                self.cell(cell, text, color, bold).paragraph_format.keep_with_next = i < len(lines) - 1
+            for cell, text, color, bold, fill in zip(row.cells, (agent if ours else caller, words, note), (VIOLET if ours else INK, None, GREY), (True, False, False), (PALE, None, None)):
+                self.cell(cell, text, color, bold, fill).paragraph_format.keep_with_next = i < len(lines) - 1
         self.gap(5)
 
     # pictures
@@ -276,6 +298,7 @@ class Doc:
 
     def framed(self, source, caption, width, alt, border):
         p = self.d.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.keep_with_next, p.paragraph_format.space_before, p.paragraph_format.space_after, p.paragraph_format.line_spacing = True, Pt(4), 0, 1.0
         shape = self.image(p, source, width, alt)
         if border:
@@ -357,7 +380,7 @@ $app.DisplayAlerts = 0
 try {{
   $doc = $app.Documents.Open('{path}', $false, $false, $false)
   $doc.TablesOfContents | ForEach-Object {{ $_.Update(); $_.Range.Paragraphs }} | ForEach-Object {{
-    $_.TabStops.ClearAll(); [void]$_.TabStops.Add(24); [void]$_.TabStops.Add(470, 2, 1) }}
+    $_.SpaceAfter = 2; $_.TabStops.ClearAll(); [void]$_.TabStops.Add(24); [void]$_.TabStops.Add(470, 2, 1) }}
   $doc.EmbedTrueTypeFonts = $true; $doc.SaveSubsetFonts = $true
   $doc.RemovePersonalInformation = $true
   $doc.Save()
