@@ -1,35 +1,18 @@
-"""The two drawings in the idea document. Chrome turns them into pictures for the Word file."""
+"""The logo and the drawing in the idea document. Chrome turns them into pictures for the Word file."""
 import base64
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-INK, GREY, VIOLET, PALE, LINE = "#101426", "#555C78", "#5535E8", "#EFECFD", "#C9C6DC"
-
-CALLS = [  # what callers say in section 4, and what the owner is left with
-    ("Can you service my car on Saturday?", "Garage", "Booked for noon"),
-    ("Make it Thursday at five.", "Dental clinic", "Booked for Thursday"),
-    ("Water is leaking on the second floor.", "Housing society", "Ticket opened"),
-    ("एसी सर्विस चाहिए।", "Home repairs", "Booked for Wednesday"),
-    ("Where is my order?", "Online shop", "On its way"),
-    ("डेमो क्लास पाहिजे.", "Coaching class", "Booked for Friday"),
-    ("Do you board dogs?", "Pet care", "Message taken"),
-]
+INK, GREY, VIOLET, LINE = "#101426", "#555C78", "#5535E8", "#C9C6DC"
 
 
-def cover() -> str:
-    """A whole page: the logo at the top and the calls at the bottom. The title goes over it as real text."""
-    logo = base64.b64encode((ROOT / "brand/logo-one-colour.svg").read_text("utf-8").replace(VIOLET, "#fff").encode()).decode()
-    rows = "".join(f"<tr><td class=said>{said}</td><td class=who>{who}</td><td class=done>{done}</td></tr>" for said, who, done in CALLS)
-    return f"""<style>
-    #art {{ width: 794px; height: 1123px; background: {VIOLET}; position: relative; color: #fff }}
-    #art img {{ position: absolute; left: 76px; top: 66px; height: 60px }}
-    #art b {{ position: absolute; left: 146px; top: 76px; font-size: 28px; font-weight: 600; line-height: 40px }}
-    table {{ position: absolute; left: 83px; width: 628px; top: 590px; border-collapse: collapse; color: #fff }}
-    td {{ border-top: 1px solid #8B74F2; padding: 8px 0 7px; line-height: 1.35; vertical-align: baseline }}
-    .said {{ font-size: 21px; font-weight: 500 }} .who {{ font-size: 14px; color: #DAD3FF; width: 122px }} .done {{ font-size: 14px; font-weight: 600; width: 150px }}
-    </style><div id=art><img src="data:image/svg+xml;base64,{logo}"><b>Orvia</b><table>{rows}</table></div>"""
+def logo() -> str:
+    """The logo and the name, for the cover."""
+    mark = base64.b64encode((ROOT / "brand/logo-main.svg").read_bytes()).decode()
+    return f"""<div id=art style="display:inline-flex;align-items:center;gap:6px;color:{INK};font-size:34px;font-weight:600;line-height:56px;padding-right:4px">
+    <img style="height:56px" src="data:image/svg+xml;base64,{mark}">Orvia</div>"""
 
 
 def system() -> str:
@@ -75,7 +58,7 @@ def draw(folder: Path) -> dict:
     done = {}
     with sync_playwright() as play:
         browser = play.chromium.launch(channel="chrome")
-        for name, html, scale in (("cover", cover(), 3), ("system", system(), 4)):
+        for name, html, scale in (("logo", logo(), 5), ("system", system(), 4)):
             page = browser.new_page(viewport={"width": 900, "height": 1200}, device_scale_factor=scale)
             page.set_content(f"<style>{faces} body{{margin:0;font-family:Mukta}} text{{font-family:Mukta}}</style>{html}")
             page.evaluate("document.fonts.ready")
