@@ -78,7 +78,7 @@ def write(d) -> None:
     d.p("A garage and a coaching class do very different work, but four kinds of call come up in both: *Can I come at this time? How much is it? What happened to my order or my repair? Can someone call me back?* Orvia handles those four and leaves the expert work to people.")
     d.table(["Business", "A caller says", "What Orvia does", "A limit its owner set"], [
         ["**Dental clinic**", "“A cleaning on Thursday?”", "Books it", "Never give medical advice"],
-        ["**Garage**", "“Can you service my car?”", "Offers free times and books", "Never promise a repair price"],
+        ["**Garage**", "“Can you service my car?”", "Offers times and books", "Never promise a repair price"],
         ["**Home repairs**", "“The AC you fixed leaks again.”", "Records it for a call back", "Never offer discounts"],
         ["**Online shop**", "“Where is my order?”", "Checks who asks, then says", "Never promise a refund"],
         ["**Coaching class**", "“Can my daughter try a class?”", "Books a demo class", "Never promise marks or a rank"],
@@ -127,7 +127,7 @@ def write(d) -> None:
     d.p("In the 2011 census, Hindi was the mother tongue of 43.6% of Indians and Marathi of 6.9%.^census^ A business in Pune can expect calls in both, and in English. Orvia answers in the owner’s first choice and changes when the caller does. The sentences that matter most, such as the read-back, are written out by us in each language and are not translated during the call. Small things need care: half past five is साढ़े पाँच in Hindi and साडेपाच in Marathi.")
 
     d.h1("Calls from six businesses")
-    d.p("We played these calls through Orvia’s engine on 27 December 2026.^trades^ We wrote the callers’ lines and scripted the AI’s part, so they do not show how clever the AI is. They do show what the program does with what it is given. Replies in *italics* are ours, standing in for the AI. Every other reply is Orvia’s own. The notes on the right are what it wrote down.")
+    d.p("We played these calls through Orvia’s engine on 27 December 2026.^trades^ We wrote the callers’ lines and scripted the AI’s part, so they do not show how clever the AI is. They do show what the program does with what it is given. Replies in *italics* are ours, standing in for the AI. Every other reply is Orvia’s own. The notes on the right say what it did.")
     d.h2("The clinic: a change of mind")
     d.picture(SHOTS + "clinic-call.jpg", "Meera says yes to Wednesday and takes it back in the same breath. Wednesday is never saved. Thursday is saved only after its own yes. (The same script, played on the app’s call screen in practice mode.)", 134, crop=(0, 0, 1795, 1050), alt="Three moments of one call on a phone. Asha reads back Wednesday at eleven, then Thursday at five in the evening, then says it is booked")
     d.h2("The garage: a time that is taken, and a question in the middle")
@@ -174,7 +174,7 @@ def write(d) -> None:
     d.h2("Five awkward moments")
     d.table(["What happens", "What the caller hears"], [
         ["A caller at the tax office reads out a one-time code", "“Please don’t share that with me. I don’t need any codes, PINs, passwords, or card or bank details. I haven’t kept that.” The digits are removed from the record"],
-        ["“Are you a real person?”", "“I’m an AI assistant, not a real person.” The owner can’t switch this off"],
+        ["“Are you a real person?”", "“I’m an AI assistant, not a real person.” No owner can turn this off"],
         ["The AI at the photo studio says “You’re booked” when nothing was saved", "“Nothing is booked yet.” The false sentence is never spoken"],
         ["The AI makes up a price for a wedding album", "“I don’t have a price for that, and I don’t want to guess. I can take a message if that helps.”"],
         ["“I’m really angry, let me talk to a person.”", "It puts the call through. If it can’t, it says so and takes a message"],
@@ -264,13 +264,13 @@ def write(d) -> None:
     d.p("Testing a voice agent is not a new idea, and neither is asking a caller to confirm. On 26 December 2026 we read the public pages of similar products to see one thing: *must* the agent pass before it takes calls?")
     d.table(["", "Test calls", "Must pass first", "Hindi and Marathi"], [
         ["Goodcall, Smith.ai^goodcall,smith^", "Yes", "Not found", "Not found"],
-        ["Bland^bland^", "Yes", "Only if set up, and can be forced", "Not found"],
+        ["Bland^bland^", "Yes", "Only if set up; can be forced", "Not found"],
         ["Retell, ElevenLabs^retell,eleven^", "Yes", "Not found as a default", "Depends on the voice"],
         ["Sarvam^sarvam^", "Yes", "Not found", "Yes"],
         ["**Orvia**", "**Yes, three times each**", "**Always**", "**Yes**"],
-    ], [42, 34, 48, 42])
+    ], [42, 40, 48, 36])
     d.note("“Not found” means that the pages we read did not mention it. The feature may still exist.")
-    d.p("Cekura can also stop a release, for engineering teams that build it in,^cekura^ and Amazon Lex has a confirmation step that developers can switch on.^lex^ What we did not find is all of this made compulsory for every owner: the job becomes the test, it can’t be skipped, and editing the job means taking it again. We think that is new.")
+    d.p("Cekura can also stop a release, for engineering teams that build it in,^cekura^ and Amazon Lex has a confirmation step that developers can switch on.^lex^ What we did not find is all of this made compulsory for every owner: the job becomes the test, it can’t be skipped, and editing the job means a new test. We think that is new.")
     d.p("The others are ahead of us in most other ways. They have paying customers, and links to calendars and billing. Sarvam sells Indian voice agents for ₹3 to ₹3.50 a minute before phone charges.^sarvam^")
 
     d.h1("Costs, prices and market")
