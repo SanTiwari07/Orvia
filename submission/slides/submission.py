@@ -4,7 +4,7 @@ from panels import BAR, DARK, GAP, GREEN, GREY, INK, LEFT, LILAC, PALE, RED, ROO
 REPO, SITE, FILM = "https://github.com/SanTiwari07/Orvia", "https://orvia-calls.duckdns.org/", "https://youtu.be/2rF-OgCzv7M"
 SHOTS = "docs/screenshots/services/"
 SHORT = {"trades": "Orvia repository: the ten businesses and their calls", "asuse": "Ministry of Statistics, business survey (ASUSE) 2025, May 2026"}
-TRADES = [("stethoscope", "Dental clinic"), ("car", "Garage"), ("wrench", "Home repairs"), ("shopping-bag", "Online shop"), ("graduation-cap", "Coaching class"),
+TRADES = [("stethoscope", "Dental clinic"), ("car", "Garage"), ("wrench", "Home repairs"), ("shopping-bag", "Online shop"), ("graduation-cap", "Coaching"),
           ("building-2", "Housing society"), ("activity", "Physio"), ("calculator", "Tax consultant"), ("paw-print", "Pet care"), ("camera", "Photo studio")]
 
 
@@ -26,18 +26,37 @@ def cover(d):
     s = d.p.slides.add_slide(d.front)
     d._heading(s.placeholders[0], [("Orvia", None)])
     d._heading(s.placeholders[1], [("A phone receptionist that small service businesses can hire, test and trust", None)])
-    s.notes_slide.notes_text_frame.text = "Orvia is an AI phone receptionist for small service businesses. The ten businesses at the bottom are the made-up ones we set up and ran through the program for this submission."
-    page = Page(d, s)
+    s.notes_slide.notes_text_frame.text = "Orvia is an AI phone receptionist for small service businesses. The words on the phone are from the dental clinic call later in this deck. The ten businesses at the bottom are the made-up ones we set up and ran through the program for this submission."
+    page, x, w = Page(d, s), .6, 6.6
     logo = ROOT / "submission/art/brand-main.png"
-    w, h = Image.open(logo).size
-    shape = s.shapes.add_picture(str(logo), Inches((13.333 - 1.5 * w / h) / 2), Inches(.95), height=Inches(1.5))
+    wide, tall = Image.open(logo).size
+    shape = s.shapes.add_picture(str(logo), Inches(x - .04), Inches(.6), height=Inches(1.05))
     shape.name = "Orvia logo"
     shape._element.nvPicPr.cNvPr.set("descr", "Orvia logo")
-    for (icon, name), (x, wide) in zip(TRADES, columns(10, .13)):
-        page.box(x, 4.85, wide, 1.2, fill=PALE, line=LILAC, name=f"Tile: {name}")
-        page.icon(icon, x + (wide - .46) / 2, 4.99, .46)
-        page.text(x + .04, 5.53, wide - .08, .46, name, 12, INK, "c", "m", name=name)
-    page.text(LEFT, 6.55, WIDE, .32, f"Idea submission, December 2026   |   [Code]({REPO})   |   [Website]({SITE})   |   [Film]({FILM})", 13, GREY, "c", "m")
+    page.text(x, 3.15, w, .6, "It picks up when the owner’s hands are busy, books the time or takes the message, and saves nothing until the caller says yes.", 15, GREY, anchor="m")
+    for (icon, heading, words), (cx, cw) in zip((("message-square-text", "3 languages", "English, Hindi, Marathi"), ("list-checks", "Tested first", "Before it gets a number"), ("user-check", "Asks first", "Before it saves anything")), columns(3, .2, x, w)):
+        page.box(cx, 4.05, cw, .95, name=heading)
+        page.icon(icon, cx + .12, 4.325, .4)
+        page.text(cx + .62, 4.05, cw - .67, .95, [(heading, {"bold": True, "size": 14}), words], 12, anchor="m", after=1)
+    page.text(x, 5.3, w, .3, f"Idea submission, December 2026   |   [Code]({REPO})   |   [Website]({SITE})   |   [Film]({FILM})", 13, GREY, anchor="m")
+
+    # the call, on a phone that stands behind the strip
+    page.box(7.6, 0, 5.733, 5.95, fill=PALE, line=None, name="Right side")
+    page.box(8.87, .4, 3.2, 6.2, fill=DARK, line=None, round_=.11, name="Phone")
+    page.box(8.99, .52, 2.96, 6.0, fill=WHITE, line=None, round_=.09, name="Screen")
+    shape = s.shapes.add_picture(str(logo), Inches(10.47 - .25 * wide / tall), Inches(.72), height=Inches(.5))
+    shape.name = "Orvia logo on the phone"
+    shape._element.nvPicPr.cNvPr.set("descr", "")
+    page.text(9.1, 1.27, 2.74, .5, [("Asha", {"bold": True, "size": 15}), ("Receptionist, Smile Dental Clinic", {"colour": GREY})], 11, align="c", anchor="m")
+    for bx, by, bw, bh, words, fill, line, colour in ((8.0, 1.95, 3.55, .72, "That’s a cleaning on **Wednesday**... Shall I book it?", WHITE, LILAC, INK), (9.75, 2.82, 3.18, .72, "Yes. No wait, make it **Thursday at five** in the evening.", YELLOW, YELLOW, INK),
+                                                      (8.0, 3.69, 3.55, .72, "That’s a cleaning on **Thursday**... Shall I book it?", WHITE, LILAC, INK), (11.45, 4.56, 1.48, .42, "Yes, please.", YELLOW, YELLOW, INK)):
+        page.box(bx, by, bw, bh, words, 14, fill, line, colour, "l", pad=.15, round_=.2, name="Said on the call")
+    page.box(8.0, 5.13, 4.93, .5, "**Booked once:** Thursday at five, for Meera", 14, GREEN, GREEN, WHITE, round_=.2, name="Result")
+
+    page.box(0, 5.95, 13.333, 1.55, fill=DARK, line=None, name="Ten businesses")
+    for (icon, name), (cx, cw) in zip(TRADES, columns(10, 0, .5, 12.333)):
+        page.icon(icon, cx + (cw - .48) / 2, 6.29, .48, WHITE)
+        page.text(cx, 6.88, cw, .26, name, 12, WHITE, "c", "m", name=name)
 
 
 def in_short(d):
