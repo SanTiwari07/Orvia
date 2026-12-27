@@ -44,7 +44,15 @@ SHOTS = "docs/screenshots/services/"
 def write(d) -> None:
     """`d` is the document in build.py. Each line below adds one thing to it."""
     d.cover("A phone receptionist that small service businesses can hire, test and trust",
-            "Orvia answers calls for clinics, garages, repair services, classes, shops and offices. It speaks English, Hindi and Marathi, and it has to pass its test calls before it gets a phone number.")
+            "Orvia answers calls for clinics, garages, repair services, classes, shops and offices. It speaks English, Hindi and Marathi, and it has to pass its test calls before it gets a phone number.", [
+        ["“Can you service my car on Saturday?”", "Garage", "Booked for noon"],
+        ["“Make it Thursday at five.”", "Dental clinic", "Booked for Thursday"],
+        ["“Water is leaking on the second floor.”", "Housing society", "Ticket opened"],
+        ["“एसी सर्विस चाहिए।”", "Home repairs", "Booked for Wednesday"],
+        ["“Where is my order?”", "Online shop", "On its way"],
+        ["“डेमो क्लास पाहिजे.”", "Coaching class", "Booked for Friday"],
+        ["“Do you board dogs?”", "Pet care", "Message taken"],
+    ])
 
     d.h1("In short", numbered=False)
     d.p("When a mechanic is under a car, a dentist is with a patient or an electrician is up a ladder, the phone rings and nobody picks it up. Small service businesses live on those calls, and few have anyone free to answer.")
