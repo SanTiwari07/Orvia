@@ -76,8 +76,8 @@ class Doc:
         self.style("Normal", 10.5, after=5.5)
         self.style("Heading 1", 20, bold=True, before=17, after=6, line=0.8, keep=True)
         self.style("Heading 2", 12.5, bold=True, before=9, after=3, line=0.82, keep=True)
-        self.style("Title", 33, "FFFFFF", "Mukta SemiBold", line=0.74, after=12)
-        self.style("Cover", 14, "FFFFFF", line=0.84)
+        self.style("Title", 31, bold=True, line=0.74, after=16)
+        self.style("Cover", 13, GREY, line=0.86)
         self.style("Table", 9.5, line=0.84)
         self.style("Note", 8.8, GREY, before=3, after=8, line=0.84)
         self.style("Quote", 12, VIOLET, "Mukta Medium", before=1, after=6)
@@ -314,33 +314,23 @@ class Doc:
     def figure(self, name, caption, width, alt=""):
         self.framed(str(self.drawings[name]), caption, width, alt, False)
 
-    def cover(self, title, line):
+    def cover(self, title, line, calls):
         p = self.d.add_paragraph()
-        p.paragraph_format.space_after = Pt(74)
-        inline = self.image(p, str(self.drawings["cover"]), 210, "Things callers say to seven businesses, and what came of each call. A garage, a dental clinic, a housing society, a home repair company, an online shop, a coaching class and a pet care shop")._inline
-        anchor = parse_xml(f'<wp:anchor {nsdecls("wp")} distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>'
-                           '<wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:wrapNone/></wp:anchor>')
-        extent, info, frame, graphic = inline.extent, inline.docPr, inline.find(qn("wp:cNvGraphicFramePr")), inline.graphic
-        extent.set("cy", str(Mm(297)))
-        graphic.graphicData.pic.spPr.find(qn("a:xfrm")).find(qn("a:ext")).set("cy", str(Mm(297)))
-        anchor.insert(3, extent)
-        for part in (info, frame, graphic):
-            anchor.append(part)
-        inline.getparent().replace(inline, anchor)
-        self.d.add_paragraph(title, "Title")
+        p.alignment, p.paragraph_format.line_spacing, p.paragraph_format.space_after = WD_ALIGN_PARAGRAPH.LEFT, 1.0, Pt(104)
+        self.image(p, str(self.drawings["logo"]), 38, "Orvia")
+        p = self.d.add_paragraph(title, "Title")
+        p._p.get_or_add_pPr().append(parse_xml(f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="10" w:space="10" w:color="{VIOLET}"/></w:pBdr>'))
         p = self.d.add_paragraph(line, "Cover")
-        p.paragraph_format.right_indent = Mm(14)
+        p.paragraph_format.space_after, p.paragraph_format.right_indent = Pt(60), Mm(16)
+        self.table(["A caller says", "Business", "What comes of it"], calls, [82, 38, 46])
         foot = self.d.add_paragraph(style="Cover")  # held at the bottom of the page by a frame
-        foot._p.get_or_add_pPr().insert(1, el("w:framePr", w=9400, hAnchor="page", vAnchor="page", x=1247, y=15300, wrap="around", hRule="auto"))
-        run = foot.add_run("Idea document, December 2026")
-        run.font.size = Pt(11)
+        foot._p.get_or_add_pPr().insert(1, el("w:framePr", w=9412, hAnchor="page", vAnchor="page", x=1247, y=15300, wrap="around", hRule="auto"))
+        foot.add_run("Idea document, December 2026").font.size = Pt(10.5)
         for text, address in (("Code", content.REPO), ("Website", content.SITE), ("Film", content.VIDEO)):
-            foot.add_run("     ").font.size = Pt(11)
+            foot.add_run("     ").font.size = Pt(10.5)
             self.link(foot, text, address)
             for run in foot._p[-1].iter(qn("w:r")):
-                props = run.get_or_add_rPr()
-                props.find(qn("w:color")).set(qn("w:val"), "FFFFFF")
-                props.append(el("w:sz", val=22)), props.append(el("w:u", val="single"))
+                run.get_or_add_rPr().append(el("w:sz", val=21))
 
     def sources(self, line):
         self.p(line)
