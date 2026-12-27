@@ -79,13 +79,13 @@ class Deck:
         part._blob = etree.tostring(xml, xml_declaration=True, encoding="UTF-8", standalone=True)
 
     def _layouts(self):
-        """Keeps two layouts: the cover, and a page with a centred heading, a line under it, the logo and the page number."""
+        """Keeps two layouts: the cover, with its words on the left, and a page with a centred heading, a line under it, the logo and the page number."""
         layouts = self.p.slide_layouts
         self.front, self.inside = layouts[0], layouts[1]
         for old in list(layouts)[2:]:
             layouts.remove(old)
         self.front.name, self.inside.name = "Cover", "Page"
-        for layout, places in ((self.front, ((0, 1.2, 2.55, 10.93, .95, 44, INK), (1, 1.7, 3.5, 9.93, .85, 20, GREY))), (self.inside, ((0, 2.2, .14, 8.93, .55, 26, INK), (1, 2.2, .68, 8.93, .38, 14, GREY)))):
+        for layout, places in ((self.front, ((0, 1.85, .6, 5.25, 1.05, 60, INK), (1, .6, 1.95, 6.6, 1.0, 25, INK))), (self.inside, ((0, 2.2, .14, 8.93, .55, 26, INK), (1, 2.2, .68, 8.93, .38, 14, GREY)))):
             for shape in list(layout.placeholders):
                 place = next((p for p in places if p[0] == shape.placeholder_format.idx), None)
                 if not place:
@@ -95,7 +95,7 @@ class Deck:
                 shape.left, shape.top, shape.width, shape.height = map(Inches, (x, y, w, h))
                 body = shape._element.txBody
                 body.replace(body.find(qn("a:bodyPr")), parse_xml(f'<a:bodyPr {nsdecls("a")} lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:normAutofit/></a:bodyPr>'))
-                style = parse_xml(f'<a:lstStyle {nsdecls("a")}><a:lvl1pPr marL="0" indent="0" algn="ctr"><a:spcBef><a:spcPts val="0"/></a:spcBef><a:buNone/><a:defRPr sz="{size * 100}" b="{int(place[0] == 0)}"><a:solidFill><a:schemeClr val="{"tx1" if colour == INK else "tx2"}"/></a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle>')
+                style = parse_xml(f'<a:lstStyle {nsdecls("a")}><a:lvl1pPr marL="0" indent="0" algn="{"l" if layout is self.front else "ctr"}"><a:spcBef><a:spcPts val="0"/></a:spcBef><a:buNone/><a:defRPr sz="{size * 100}" b="{int(place[0] == 0 or layout is self.front)}"><a:solidFill><a:schemeClr val="{"tx1" if colour == INK else "tx2"}"/></a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle>')
                 old = body.find(qn("a:lstStyle"))
                 body.replace(old, style) if old is not None else body.insert(1, style)
         tree = self.inside.shapes._spTree
@@ -182,10 +182,10 @@ class Page:
 
     # boxes
 
-    def box(self, x, y, w, h, words="", size=14, fill=WHITE, line=LILAC, colour=INK, align="c", anchor="m", pad=.1, after=0, bold=False, weight=1.0, name="Box", round_=False):
+    def box(self, x, y, w, h, words="", size=14, fill=WHITE, line=LILAC, colour=INK, align="c", anchor="m", pad=.1, after=0, bold=False, weight=1.0, name="Box", round_=0.0):
         shape = self.s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE if round_ else MSO_SHAPE.RECTANGLE, *map(Inches, (x, y, w, h)))
         if round_:
-            shape.adjustments[0] = .08
+            shape.adjustments[0] = round_
         shape.name, shape.shadow.inherit = name, False
         shape.fill.solid()
         shape.fill.fore_color.theme_color = fill
