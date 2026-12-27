@@ -5,7 +5,7 @@ The documents that present the idea. Every number in them comes from the sources
 | File | What it is | Use it when |
 | --- | --- | --- |
 | [Orvia-idea-document.docx](Orvia-idea-document.docx) and [PDF](Orvia-idea-document.pdf) | The full written idea for every kind of service business, 12 pages | A form asks for a document |
-| [Orvia-idea-submission.pptx](Orvia-idea-submission.pptx) and [PDF](Orvia-idea-submission.pdf) | The same idea on 17 slides, with tables, diagrams, charts, sources and speaker notes | A form asks for an idea presentation |
+| [Orvia-idea-submission.pptx](Orvia-idea-submission.pptx) and [PDF](Orvia-idea-submission.pdf) | The same idea on 12 slides, with tables, diagrams, charts, sources and speaker notes | A form asks for an idea presentation |
 | [Orvia-pitch-deck.pptx](Orvia-pitch-deck.pptx) and [PDF](Orvia-pitch-deck.pdf) | 11 slides with speaker notes, told through one example, a salon | Presenting to people |
 | [project-page.md](project-page.md) and [project-story.md](project-story.md) | The name, pitch, story, tags and picture captions | Filling in an online project page |
 | [architecture.png](architecture.png) | How a call moves through Twilio and Orvia | A form asks for a diagram |
